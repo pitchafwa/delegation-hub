@@ -134,9 +134,9 @@
   "4278355:2026-11-27:deanthony melton:today": "2026-11-27"
  },
  "plan_rebuild": {
-  "at": "2026-11-28T18:00:37+00:00",
+  "at": "2026-11-28T19:40:33+00:00",
   "sig": "6430,3133626,3135045,3907497,4065648,4065733,4066436,4395724,4431680,4431785,4432194,4433083,4433134,4594327,4683678,4684740,5041939,5041955,5105565",
-  "why": "NBA injury report: Grayson Allen Questionable to Probable"
+  "why": "scheduled build at 19:07Z did not run (plan from 18:17Z)"
  },
  "report_rebuild_sig": "2026-11-28:Grayson Allen Questionable to Probable",
  "rosterfix_sent": {},
