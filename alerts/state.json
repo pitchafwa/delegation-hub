@@ -10,7 +10,10 @@
  "fa_high": {},
  "fa_official": {
   "date": "2026-11-28",
-  "st": {}
+  "st": {
+   "deanwade": "Out",
+   "dominickbarlow": "Out"
+  }
  },
  "irback_sent": {
   "3135045:2026-11-25": "2026-11-25",
