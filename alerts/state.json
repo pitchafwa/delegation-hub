@@ -9,10 +9,11 @@
  },
  "fa_high": {},
  "fa_official": {
-  "date": "2026-11-28",
+  "date": "2026-11-29",
   "st": {
-   "deanwade": "Out",
-   "dominickbarlow": "Out"
+   "devincarter": "Out",
+   "isaiahstewart": "Questionable",
+   "svimykhailiuk": "Questionable"
   }
  },
  "irback_sent": {
@@ -20,99 +21,99 @@
  },
  "last_status": {
   "3133626": {
-   "date": "2026-11-28",
+   "date": "2026-11-29",
    "espn": "ACTIVE",
    "official": null
   },
   "3135045": {
-   "date": "2026-11-28",
+   "date": "2026-11-29",
    "espn": "ACTIVE",
-   "official": "Available"
-  },
-  "3907497": {
-   "date": "2026-11-28",
-   "espn": "OUT",
    "official": null
   },
+  "3907497": {
+   "date": "2026-11-29",
+   "espn": "OUT",
+   "official": "Out"
+  },
   "4065648": {
-   "date": "2026-11-28",
+   "date": "2026-11-29",
    "espn": "ACTIVE",
    "official": null
   },
   "4065733": {
-   "date": "2026-11-28",
+   "date": "2026-11-29",
    "espn": "ACTIVE",
    "official": null
   },
   "4066436": {
-   "date": "2026-11-28",
+   "date": "2026-11-29",
    "espn": "ACTIVE",
    "official": null
   },
   "4395724": {
-   "date": "2026-11-28",
+   "date": "2026-11-29",
    "espn": "DAY_TO_DAY",
-   "official": null
+   "official": "Questionable"
   },
   "4431680": {
-   "date": "2026-11-28",
+   "date": "2026-11-29",
    "espn": "ACTIVE",
    "official": null
   },
   "4431785": {
-   "date": "2026-11-28",
+   "date": "2026-11-29",
    "espn": "OUT",
-   "official": null
+   "official": "Out"
   },
   "4432194": {
-   "date": "2026-11-28",
+   "date": "2026-11-29",
    "espn": "ACTIVE",
    "official": null
   },
   "4433083": {
-   "date": "2026-11-28",
+   "date": "2026-11-29",
    "espn": "ACTIVE",
    "official": null
   },
   "4433134": {
-   "date": "2026-11-28",
+   "date": "2026-11-29",
    "espn": "ACTIVE",
    "official": null
   },
   "4594327": {
-   "date": "2026-11-28",
+   "date": "2026-11-29",
    "espn": "ACTIVE",
    "official": null
   },
   "4683678": {
-   "date": "2026-11-28",
+   "date": "2026-11-29",
    "espn": "ACTIVE",
    "official": null
   },
   "4684740": {
-   "date": "2026-11-28",
+   "date": "2026-11-29",
    "espn": "ACTIVE",
    "official": null
   },
   "5041939": {
-   "date": "2026-11-28",
+   "date": "2026-11-29",
    "espn": "ACTIVE",
    "official": null
   },
   "5041955": {
-   "date": "2026-11-28",
+   "date": "2026-11-29",
    "espn": "ACTIVE",
    "official": null
   },
   "5105565": {
-   "date": "2026-11-28",
+   "date": "2026-11-29",
    "espn": "ACTIVE",
    "official": null
   },
   "6430": {
-   "date": "2026-11-28",
+   "date": "2026-11-29",
    "espn": "OUT",
-   "official": null
+   "official": "Out"
   }
  },
  "league_req": "2026-10-26",
