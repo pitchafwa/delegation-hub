@@ -47,7 +47,7 @@
   },
   "4066436": {
    "date": "2026-11-30",
-   "espn": "ACTIVE",
+   "espn": "DAY_TO_DAY",
    "official": null
   },
   "4395724": {
@@ -131,9 +131,9 @@
   "4278355:2026-11-27:deanthony melton:today": "2026-11-27"
  },
  "plan_rebuild": {
-  "at": "2026-11-30T20:20:38+00:00",
+  "at": "2026-11-30T22:40:34+00:00",
   "sig": "6430,3133626,3135045,3907497,4065648,4065733,4066436,4395724,4431680,4431785,4432194,4433083,4433134,4594327,4683678,4684740,5041939,5041955,5105565",
-  "why": "NBA injury report: Dejounte Murray not listed to Out"
+  "why": "scheduled build at 22:07Z did not run (plan from 20:22Z)"
  },
  "report_rebuild_sig": "2026-11-30:Dejounte Murray not listed to Out",
  "rosterfix_sent": {},
