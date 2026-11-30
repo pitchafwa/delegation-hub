@@ -33,7 +33,7 @@
   "3907497": {
    "date": "2026-11-30",
    "espn": "OUT",
-   "official": null
+   "official": "Out"
   },
   "4065648": {
    "date": "2026-11-30",
@@ -131,11 +131,11 @@
   "4278355:2026-11-27:deanthony melton:today": "2026-11-27"
  },
  "plan_rebuild": {
-  "at": "2026-11-30T19:40:37+00:00",
+  "at": "2026-11-30T20:20:38+00:00",
   "sig": "6430,3133626,3135045,3907497,4065648,4065733,4066436,4395724,4431680,4431785,4432194,4433083,4433134,4594327,4683678,4684740,5041939,5041955,5105565",
-  "why": "scheduled build at 19:07Z did not run (plan from 16:45Z)"
+  "why": "NBA injury report: Dejounte Murray not listed to Out"
  },
- "report_rebuild_sig": "2026-11-29:Isaiah Stewart Questionable to Available",
+ "report_rebuild_sig": "2026-11-30:Dejounte Murray not listed to Out",
  "rosterfix_sent": {},
  "sent": {
   "daily": "2026-10-23",
