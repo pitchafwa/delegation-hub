@@ -1,22 +1,22 @@
 {
- "date": "2026-11-29",
- "day": "2026-11-28",
+ "date": "2026-11-30",
+ "day": "2026-11-29",
  "dff": {
-  "laptop": 129,
-  "cloud": 133,
-  "matched": 129,
+  "laptop": 151,
+  "cloud": 158,
+  "matched": 151,
   "only_laptop": 0,
-  "only_cloud": 4,
-  "cloud_minus_laptop_median_min": 0.5,
+  "only_cloud": 7,
+  "cloud_minus_laptop_median_min": 0.6,
   "cloud_later_by_15min_plus": 0
  },
  "injuries": {
-  "laptop": 85,
-  "cloud": 91,
-  "matched": 85,
+  "laptop": 56,
+  "cloud": 57,
+  "matched": 56,
   "only_laptop": 0,
-  "only_cloud": 6,
-  "cloud_minus_laptop_median_min": 0.5,
+  "only_cloud": 1,
+  "cloud_minus_laptop_median_min": 0.6,
   "cloud_later_by_15min_plus": 0
  }
 }
