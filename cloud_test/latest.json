@@ -1,51 +1,50 @@
 {
- "date": "2026-11-29",
- "at": "2026-11-29T08:22-05:00",
+ "date": "2026-11-30",
+ "at": "2026-11-30T08:29-05:00",
  "recheck": false,
  "cloud_run": {
   "ok": true,
   "note": "",
   "failed": [],
-  "minutes": 6.8,
+  "minutes": 13.9,
   "steps": {
    "hashtag_mkt": 1,
-   "espn_adp": 3,
+   "espn_adp": 4,
    "espn_positions": 2,
    "injury_reports": 2,
-   "espn_box": 45,
-   "rotation_status": 0,
-   "gamelogs_unify": 2,
-   "form_split": 2,
-   "matchup_context": 1,
-   "kalman_inputs": 3,
-   "kalman_trajectories": 54,
-   "prospect_trajectories": 31,
-   "asset_value": 4,
-   "injury_rows": 22,
-   "injury_episodes": 11,
-   "injury_risk": 5,
-   "build_hub_data": 2,
-   "build_trades": 24,
+   "espn_box": 46,
+   "rotation_status": 1,
+   "gamelogs_unify": 3,
+   "form_split": 4,
+   "matchup_context": 2,
+   "kalman_inputs": 4,
+   "kalman_trajectories": 120,
+   "prospect_trajectories": 83,
+   "asset_value": 8,
+   "injury_rows": 55,
+   "injury_episodes": 28,
+   "injury_risk": 11,
+   "build_hub_data": 3,
+   "build_trades": 42,
    "darko_log": 1,
-   "build_redraft": 5,
-   "pull_player_news": 13,
-   "trade_context": 3,
-   "trade_board": 172
+   "build_redraft": 9,
+   "pull_player_news": 12,
+   "trade_board": 397
   }
  },
  "laptop_run": {
-  "finished": "2026-11-29T06:13:03-05:00",
+  "finished": "2026-11-30T06:16:15-05:00",
   "failed": [],
   "today": true
  },
  "box": {
-  "date": "2026-11-29",
-  "through": "2026-11-28",
-  "games_nba": 286,
-  "games_espn": 286,
-  "player_games_nba": 6373,
-  "player_games_espn": 6375,
-  "matched": 6373,
+  "date": "2026-11-30",
+  "through": "2026-11-29",
+  "games_nba": 296,
+  "games_espn": 296,
+  "player_games_nba": 6581,
+  "player_games_espn": 6583,
+  "matched": 6581,
   "only_nba": [],
   "only_nba_n": 0,
   "only_espn": [
@@ -54,11 +53,11 @@
   ],
   "only_espn_n": 2,
   "stat_diffs": {
-   "MIN": 24,
+   "MIN": 25,
    "PTS": 0,
-   "REB": 2,
+   "REB": 0,
    "AST": 0,
-   "STL": 2,
+   "STL": 0,
    "BLK": 0,
    "TOV": 1,
    "FG3M": 0,
@@ -67,39 +66,35 @@
    "FGM": 0,
    "FGA": 0,
    "OREB": 0,
-   "DREB": 2,
+   "DREB": 0,
    "PF": 0
   },
-  "fp_exact": 0.9992,
-  "fp_within_2": 0.9997,
-  "fp_mean_abs": 0.002,
-  "fp_max": 3.0,
+  "fp_exact": 0.9998,
+  "fp_within_2": 1.0,
+  "fp_mean_abs": 0.0,
+  "fp_max": 1.0,
   "fp_worst": [
-   "2026-11-28 Larry Nance Jr.: NBA 16.5, ESPN 13.5",
-   "2026-11-28 Jalen Slawson: NBA 9.0, ESPN 12.0",
-   "2026-11-28 Shai Gilgeous-Alexander: NBA 48.0, ESPN 49.5",
-   "2026-11-28 Jared McCain: NBA 18.5, ESPN 17.0",
    "2026-10-20 Shai Gilgeous-Alexander: NBA 71.0, ESPN 70.0"
   ],
   "reasons": {
    "coach -> away": 5,
    "coach -> g_league": 3,
-   "coach -> injury": 14,
+   "coach -> injury": 15,
    "coach -> not listed": 2,
    "coach -> played": 6,
    "g_league -> coach": 40,
    "g_league -> not listed": 1,
    "injury -> away": 1,
-   "injury -> coach": 42,
-   "not listed -> away": 22,
-   "not listed -> coach": 347,
-   "not listed -> g_league": 487,
-   "not listed -> injury": 1271,
+   "injury -> coach": 43,
+   "not listed -> away": 23,
+   "not listed -> coach": 357,
+   "not listed -> g_league": 520,
+   "not listed -> injury": 1325,
    "not listed -> played": 1
   },
-  "reasons_same": 7813,
-  "rotation_out_nba": 57,
-  "rotation_out_espn": 97,
+  "reasons_same": 8067,
+  "rotation_out_nba": 62,
+  "rotation_out_espn": 103,
   "rotation_only_nba": [],
   "rotation_only_espn": [
    "aday mara",
@@ -110,6 +105,7 @@
    "bryce hopkins",
    "caleb love",
    "cam whitmore",
+   "carson cooper",
    "chaney johnson",
    "christopher cenac jr",
    "colin castleton",
@@ -121,13 +117,13 @@
    "ebuka okorie",
    "enrique freeman",
    "felix okpara",
-   "isaac jones",
+   "graham ike",
    "ja morant",
-   "jalen pickett",
    "jaylin sellers",
    "jonathan mogbo",
    "jr ernest udeh",
    "julian reese",
+   "karim lopez",
    "keshad johnson",
    "kobe brown",
    "kylan boswell",
@@ -138,31 +134,31 @@
    "rafael castro",
    "rayan rupert",
    "riley minix",
-   "ryan nembhard",
    "tobe awaka",
+   "tre donaldson",
    "tyler bilodeau",
    "zack austin"
   ]
  },
  "dff": {
-  "date": "2026-11-29",
-  "day": "2026-11-28",
+  "date": "2026-11-30",
+  "day": "2026-11-29",
   "dff": {
-   "laptop": 129,
-   "cloud": 133,
-   "matched": 129,
+   "laptop": 151,
+   "cloud": 158,
+   "matched": 151,
    "only_laptop": 0,
-   "only_cloud": 4,
-   "cloud_minus_laptop_median_min": 0.5,
+   "only_cloud": 7,
+   "cloud_minus_laptop_median_min": 0.6,
    "cloud_later_by_15min_plus": 0
   },
   "injuries": {
-   "laptop": 85,
-   "cloud": 91,
-   "matched": 85,
+   "laptop": 56,
+   "cloud": 57,
+   "matched": 56,
    "only_laptop": 0,
-   "only_cloud": 6,
-   "cloud_minus_laptop_median_min": 0.5,
+   "only_cloud": 1,
+   "cloud_minus_laptop_median_min": 0.6,
    "cloud_later_by_15min_plus": 0
   }
  },
@@ -173,7 +169,7 @@
    "only_cloud": 0,
    "tol": 0.5,
    "within": 1.0,
-   "mean_abs": 0.0,
+   "mean_abs": 0.001,
    "max": 0.1,
    "worst": []
   },
@@ -183,7 +179,7 @@
    "only_cloud": 0,
    "tol": 0.5,
    "within": 1.0,
-   "mean_abs": 0.002,
+   "mean_abs": 0.001,
    "max": 0.3,
    "worst": []
   },
@@ -218,7 +214,7 @@
    "worst": []
   },
   "rest_of_season_ppg": {
-   "n": 486,
+   "n": 487,
    "only_pc": 0,
    "only_cloud": 0,
    "tol": 0.5,
@@ -228,37 +224,38 @@
    "worst": []
   },
   "next_days": {
-   "n": 486,
+   "n": 487,
    "only_pc": 0,
    "only_cloud": 0,
    "tol": 0.5,
-   "within": 0.9959,
-   "mean_abs": 0.009,
-   "max": 1.1,
+   "within": 0.9938,
+   "mean_abs": 0.018,
+   "max": 5.2,
    "worst": [
+    "Svi Mykhailiuk: laptop 20.4, cloud 25.6",
     "Caleb Love: laptop 12.9, cloud 11.8",
     "Nique Clifford: laptop 14.5, cloud 15.1"
    ]
   },
   "last10": {
-   "n": 479,
+   "n": 480,
    "only_pc": 0,
    "only_cloud": 0,
    "tol": 0.5,
    "within": 0.9979,
-   "mean_abs": 0.01,
+   "mean_abs": 0.008,
    "max": 3.8,
    "worst": [
     "Justin Edwards: laptop 7.2, cloud 3.4"
    ]
   },
   "minutes10": {
-   "n": 479,
+   "n": 480,
    "only_pc": 0,
    "only_cloud": 0,
    "tol": 0.5,
    "within": 0.9958,
-   "mean_abs": 0.008,
+   "mean_abs": 0.009,
    "max": 2.2,
    "worst": [
     "Justin Edwards: laptop 7.3, cloud 5.1",
@@ -266,31 +263,36 @@
    ]
   },
   "games_left": {
-   "n": 486,
+   "n": 487,
    "only_pc": 0,
    "only_cloud": 0,
    "tol": 0.5,
-   "within": 1.0,
-   "mean_abs": 0.0,
-   "max": 0.0,
-   "worst": []
+   "within": 0.9959,
+   "mean_abs": 0.024,
+   "max": 7.1,
+   "worst": [
+    "Kevin Porter Jr.: laptop 33.2, cloud 40.3",
+    "Svi Mykhailiuk: laptop 27.6, cloud 32.3"
+   ]
   },
   "rank": {
-   "n": 486,
+   "n": 487,
    "only_pc": 0,
    "only_cloud": 0,
    "tol": 2,
-   "within": 0.9959,
-   "mean_abs": 0.07,
-   "max": 7.0,
+   "within": 0.9918,
+   "mean_abs": 0.411,
+   "max": 45.0,
    "worst": [
-    "Pacome Dadiet: laptop 401.0, cloud 408.0",
-    "Caleb Love: laptop 377.0, cloud 383.0"
+    "Svi Mykhailiuk: laptop 371.0, cloud 326.0",
+    "Kevin Porter Jr.: laptop 73.0, cloud 35.0",
+    "Caleb Love: laptop 368.0, cloud 377.0",
+    "Pacome Dadiet: laptop 380.0, cloud 387.0"
    ]
   },
   "rotation": {
-   "out_pc": 57,
-   "out_cloud": 96,
+   "out_pc": 62,
+   "out_cloud": 102,
    "only_pc": [],
    "only_cloud": [
     "aday mara",
@@ -301,70 +303,58 @@
     "bryce hopkins",
     "caleb love",
     "cam whitmore",
+    "carson cooper",
     "chaney johnson",
     "christopher cenac",
     "colin castleton",
     "dailyn swain",
     "dalton knecht",
-    "daron holmes",
-    "devin carter"
+    "daron holmes"
    ]
   },
   "form": {
-   "pc": 417,
-   "cloud": 417,
+   "pc": 420,
+   "cloud": 420,
    "only_pc": [],
    "only_cloud": []
   },
   "trade_target_score": {
-   "n": 139,
+   "n": 137,
    "only_pc": 0,
    "only_cloud": 0,
    "tol": 0.3,
-   "within": 0.964,
-   "mean_abs": 0.087,
-   "max": 0.99,
-   "worst": [
-    "Isaiah Hartenstein: laptop -0.9, cloud 0.1",
-    "Joel Embiid: laptop 7.3, cloud 6.4",
-    "Victor Wembanyama: laptop -2.6, cloud -3.0",
-    "Luka Doncic: laptop 11.9, cloud 12.3",
-    "Nikola Jokic: laptop 14.8, cloud 15.1"
-   ]
+   "within": 1.0,
+   "mean_abs": 0.0,
+   "max": 0.03,
+   "worst": []
   },
   "trade_tags": {
-   "n": 214,
-   "same": 0.9112,
-   "worst": [
-    "Joel Embiid: laptop ['Keeper asset', 'Seller', 'Their keeper', 'Title-week target', 'Underperforming'], cloud ['Keeper asset', 'Their keeper', 'Title-week target', 'Underperforming']",
-    "Tyler Herro: laptop ['Keeper asset', 'Rising role', 'Seller'], cloud ['Keeper asset', 'Rising role']",
-    "Ausar Thompson: laptop ['Overperforming', 'Seller'], cloud ['Overperforming']",
-    "Fred VanVleet: laptop ['Seller'], cloud []",
-    "Alperen Sengun: laptop ['Keeper asset', 'Seller', 'Their keeper', 'Title-week target'], cloud ['Keeper asset', 'Their keeper', 'Title-week target']"
-   ]
+   "n": 217,
+   "same": 1.0,
+   "worst": []
   },
   "trade_fit": {
    "pc": {
     "n": 150,
-    "a": 0.0036073980819663685,
-    "b": 0.073049811159819,
-    "sim_a": 0.001999999999999998,
-    "sim_b": 0.04049999999999998,
-    "scale": 1.804,
+    "a": 0.004901240423919828,
+    "b": 0.09871172474993088,
+    "sim_a": 0.0025384615384615363,
+    "sim_b": 0.05112500000000001,
+    "scale": 1.931,
     "fallback": false,
-    "holdout_rank_corr": 0.936,
-    "mean_abs_err": 2.58
+    "holdout_rank_corr": 0.895,
+    "mean_abs_err": 5.41
    },
    "cloud": {
     "n": 150,
-    "a": 0.003567877428708888,
-    "b": 0.07224951793135502,
-    "sim_a": 0.001999999999999998,
-    "sim_b": 0.04049999999999998,
-    "scale": 1.784,
+    "a": 0.004921378459165181,
+    "b": 0.09911730783098975,
+    "sim_a": 0.0025384615384615363,
+    "sim_b": 0.05112500000000001,
+    "scale": 1.939,
     "fallback": false,
-    "holdout_rank_corr": 0.941,
-    "mean_abs_err": 2.65
+    "holdout_rank_corr": 0.894,
+    "mean_abs_err": 5.46
    }
   },
   "team_matchup": {
@@ -372,55 +362,97 @@
    "only_pc": 0,
    "only_cloud": 0,
    "tol": 0.01,
-   "within": 0.7688,
-   "mean_abs": 0.01,
-   "max": 0.1,
+   "within": 0.957,
+   "mean_abs": 0.003,
+   "max": 0.05,
    "worst": [
-    "ATL.fpC: laptop 55.7, cloud 55.6",
-    "PHI.fpF: laptop 104.7, cloud 104.8",
-    "OKC.fpC: laptop 47.2, cloud 47.1",
-    "PHI.fpC: laptop 48.8, cloud 48.7",
-    "OKC.fpF: laptop 107.3, cloud 107.4"
+    "OKC.pace: laptop 112.4, cloud 112.5",
+    "OKC.drtg: laptop 98.5, cloud 98.5",
+    "SAS.fpG: laptop 121.9, cloud 121.8",
+    "SAS.fpF: laptop 93.6, cloud 93.6",
+    "WAS.fpG: laptop 135.3, cloud 135.3"
    ]
   }
  },
  "plan": {
   "days": [
    {
-    "date": "2026-11-29",
+    "date": "2026-11-30",
+    "same": true,
+    "only_pc": [],
+    "only_cloud": []
+   },
+   {
+    "date": "2026-12-01",
+    "same": true,
+    "only_pc": [],
+    "only_cloud": []
+   },
+   {
+    "date": "2026-12-02",
+    "same": true,
+    "only_pc": [],
+    "only_cloud": []
+   },
+   {
+    "date": "2026-12-03",
+    "same": true,
+    "only_pc": [],
+    "only_cloud": []
+   },
+   {
+    "date": "2026-12-04",
+    "same": true,
+    "only_pc": [],
+    "only_cloud": []
+   },
+   {
+    "date": "2026-12-05",
+    "same": true,
+    "only_pc": [],
+    "only_cloud": []
+   },
+   {
+    "date": "2026-12-06",
     "same": true,
     "only_pc": [],
     "only_cloud": []
    }
   ],
-  "starters_same_days": 1,
-  "n_days": 1,
-  "moves_pc": [],
-  "moves_cloud": [],
+  "starters_same_days": 7,
+  "n_days": 7,
+  "moves_pc": [
+   "+Bilal Coulibaly -De'Anthony Melton",
+   "+Kyle Filipowski -Bilal Coulibaly",
+   "+Sidy Cissoko -Kenrich Williams"
+  ],
+  "moves_cloud": [
+   "+Bilal Coulibaly -De'Anthony Melton",
+   "+Kyle Filipowski -Bilal Coulibaly",
+   "+Sidy Cissoko -Kenrich Williams"
+  ],
   "moves_same": true,
   "ir_pc": [
-   "stay_ir Grayson Allen",
-   "return Dejounte Murray"
+   "activate_swap Grayson Allen"
   ],
   "ir_cloud": [
-   "stay_ir Grayson Allen",
-   "return Dejounte Murray"
+   "activate_swap Grayson Allen"
   ],
   "ir_same": true,
   "tonight_pc": [
-   "Terrence Shannon Jr.",
-   "Javon Small",
-   "Brice Sensabaugh"
+   "Herbert Jones",
+   "Walter Clayton Jr.",
+   "Danny Wolf"
   ],
   "tonight_cloud": [
-   "Terrence Shannon Jr.",
-   "Javon Small",
-   "Brice Sensabaugh"
+   "Herbert Jones",
+   "Walter Clayton Jr.",
+   "Danny Wolf"
   ],
   "tonight_same": true,
-  "win_pc": 0.858,
-  "win_cloud": 0.858,
-  "expected_pc": 1883.9,
-  "expected_cloud": 1883.9
+  "win_pc": 0.769,
+  "win_cloud": 0.761,
+  "expected_pc": 1431.8,
+  "expected_cloud": 1430.7
  }
 }
