@@ -177,7 +177,8 @@ for gd, eid in events:
                         game_date=gd.isoformat(), season_year=season)
             if a.get("didNotPlay") or not a.get("stats"):
                 why = (a.get("reason") or "").upper()
-                cm = next((v for k, v in REASON if k in why), "DNP - " + (a.get("reason") or "").title()) if why else "DNP"
+                # any other reason is a body part ("LEFT HAMSTRING STRAIN"): the NBA box calls those "DND - Injury/Illness" (weekly review 2026-11-30)
+                cm = next((v for k, v in REASON if k in why), "DNP - Rest" if "REST" in why else "DND - Injury/Illness") if why else "DNP"
                 box.append(dict(base, comment=cm, minutes=None))
                 continue
             s = dict(zip(keys, a["stats"]))
