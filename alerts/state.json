@@ -9,10 +9,11 @@
  },
  "fa_high": {},
  "fa_official": {
-  "date": "2026-11-30",
+  "date": "2026-12-01",
   "st": {
-   "demarderozan": "Out",
-   "devincarter": "Out"
+   "dominickbarlow": "Probable",
+   "isaiahstewart": "Questionable",
+   "robertwilliams": "Questionable"
   }
  },
  "irback_sent": {
@@ -21,94 +22,94 @@
  },
  "last_status": {
   "3135045": {
-   "date": "2026-11-30",
+   "date": "2026-12-01",
    "espn": "ACTIVE",
    "official": null
   },
   "3907497": {
-   "date": "2026-11-30",
+   "date": "2026-12-01",
    "espn": "OUT",
-   "official": "Out"
+   "official": null
   },
   "4065648": {
-   "date": "2026-11-30",
+   "date": "2026-12-01",
    "espn": "ACTIVE",
    "official": null
   },
   "4065733": {
-   "date": "2026-11-30",
+   "date": "2026-12-01",
    "espn": "ACTIVE",
    "official": null
   },
   "4066436": {
-   "date": "2026-11-30",
+   "date": "2026-12-01",
    "espn": "DAY_TO_DAY",
-   "official": null
+   "official": "Questionable"
   },
   "4395724": {
-   "date": "2026-11-30",
+   "date": "2026-12-01",
    "espn": "ACTIVE",
    "official": null
   },
   "4431680": {
-   "date": "2026-11-30",
+   "date": "2026-12-01",
    "espn": "ACTIVE",
    "official": null
   },
   "4431785": {
-   "date": "2026-11-30",
+   "date": "2026-12-01",
    "espn": "OUT",
-   "official": null
+   "official": "Out"
   },
   "4432194": {
-   "date": "2026-11-30",
+   "date": "2026-12-01",
    "espn": "ACTIVE",
    "official": null
   },
   "4433083": {
-   "date": "2026-11-30",
+   "date": "2026-12-01",
    "espn": "ACTIVE",
    "official": null
   },
   "4433134": {
-   "date": "2026-11-30",
+   "date": "2026-12-01",
    "espn": "ACTIVE",
    "official": null
   },
   "4594327": {
-   "date": "2026-11-30",
+   "date": "2026-12-01",
    "espn": "ACTIVE",
    "official": null
   },
   "4683678": {
-   "date": "2026-11-30",
+   "date": "2026-12-01",
    "espn": "ACTIVE",
    "official": null
   },
   "4684740": {
-   "date": "2026-11-30",
+   "date": "2026-12-01",
    "espn": "ACTIVE",
    "official": null
   },
   "5041939": {
-   "date": "2026-11-30",
+   "date": "2026-12-01",
    "espn": "ACTIVE",
    "official": null
   },
   "5041955": {
-   "date": "2026-11-30",
+   "date": "2026-12-01",
    "espn": "ACTIVE",
    "official": null
   },
   "5105565": {
-   "date": "2026-11-30",
+   "date": "2026-12-01",
    "espn": "ACTIVE",
    "official": null
   },
   "6430": {
-   "date": "2026-11-30",
+   "date": "2026-12-01",
    "espn": "OUT",
-   "official": null
+   "official": "Out"
   }
  },
  "league_req": "2026-10-26",
