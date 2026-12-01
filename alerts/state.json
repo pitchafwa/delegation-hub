@@ -125,9 +125,9 @@
   "4684806:2026-12-01:keegan murray:today": "2026-12-01"
  },
  "plan_rebuild": {
-  "at": "2026-12-01T21:00:37+00:00",
+  "at": "2026-12-01T22:20:53+00:00",
   "sig": "6430,3135045,3907497,4065648,4065733,4066436,4395724,4431680,4431785,4432194,4433083,4433134,4683678,4684740,4684806,5041939,5041955,5105565",
-  "why": "NBA injury report: Robert Williams III Questionable to Out"
+  "why": "plan target taken: Mo Bamba"
  },
  "report_rebuild_sig": "2026-12-01:Robert Williams III Questionable to Out",
  "rosterfix_sent": {},
@@ -147,5 +147,7 @@
   "4593125:2026-11-06": "2026-11-06",
   "4594327:2026-11-08": "2026-11-08"
  },
- "target_gone": {}
+ "target_gone": {
+  "4277919:2026-12-03": "2026-12-01"
+ }
 }
