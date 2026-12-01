@@ -12,7 +12,7 @@
   "date": "2026-12-01",
   "st": {
    "dominickbarlow": "Available",
-   "isaiahstewart": "Questionable",
+   "isaiahstewart": "Available",
    "robertwilliams": "Out"
   }
  },
@@ -125,11 +125,11 @@
   "4684806:2026-12-01:keegan murray:today": "2026-12-01"
  },
  "plan_rebuild": {
-  "at": "2026-12-01T23:00:35+00:00",
+  "at": "2026-12-01T23:40:36+00:00",
   "sig": "6430,3135045,3907497,4065648,4065733,4066436,4395724,4431680,4431785,4432194,4433083,4433134,4683678,4684740,4684806,5041939,5041955,5105565",
-  "why": "NBA injury report: Dominick Barlow Probable to Available"
+  "why": "NBA injury report: Isaiah Stewart Questionable to Available"
  },
- "report_rebuild_sig": "2026-12-01:Dominick Barlow Probable to Available",
+ "report_rebuild_sig": "2026-12-01:Isaiah Stewart Questionable to Available",
  "rosterfix_sent": {},
  "sent": {
   "daily": "2026-10-23",
