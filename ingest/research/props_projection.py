@@ -99,6 +99,10 @@ def fantasy(means, espn_avg, espn_applied):
 # rate for that stat, says how many minutes the market expects; average those (points weigh most, his DELCO minutes count as a prior), then every stat with no
 # prop = those minutes x his DELCO rate. Free throws and turnovers follow scoring volume as well as minutes, so they are scaled halfway toward the points prop's
 # usage (points prop / (minutes x his scoring rate)).
+# VEGAS TRIM (2026-12-01, Tommy: "shave the 3% but continue to monitor it"). Graded 11-15..11-30 (1,530 player-games): the converted Vegas number ran +1.1
+# points high (se 0.3), most on 40+ point players; held out, x0.97 cut the miss 9.25 -> 9.16. Applied where the number is used (build_week_plan.py: plan level,
+# day board); vegas_log.csv keeps the RAW number so grade_vegas.py (monthly, in calibration_check.py) can keep asking whether the trim was right.
+VEGAS_TRIM = 0.97
 MIN_W = {"PTS": 4.0, "REB": 2.0, "AST": 2.0, "FG3M": 1.0, "STL": 0.5, "BLK": 0.5}
 MIN_PRIOR_W = 1.5
 STATS6 = ("PTS", "REB", "AST", "FG3M", "STL", "BLK")

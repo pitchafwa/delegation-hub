@@ -1219,6 +1219,7 @@ if ODDS_KEY or PROPS_ESPN:
                 else:
                     lvl, used = PP.fantasy(means, pl.get("espn_avg"), pl.get("espn_level"))
                 if lvl > 0 and used:
+                    lvl *= PP.VEGAS_TRIM                         # Vegas runs about 3% high (2026-12-01 grade)
                     pl.setdefault("lvl_by_date", {})[dt] = round(lvl, 1)
                     n_used += 1
                     if os.environ.get("PROPS_DEBUG"):
@@ -1243,7 +1244,7 @@ if ODDS_KEY or PROPS_ESPN:
                         continue
                     _fr = PP.fantasy_from_rates(means, _PMR.get(int(k_)))
                     if _fr:
-                        _dp.setdefault(str(k_), {})[dt] = {"v": round(_fr[0], 1), "min": _fr[2]["min"], "n": len(means)}
+                        _dp.setdefault(str(k_), {})[dt] = {"v": round(_fr[0] * PP.VEGAS_TRIM, 1), "raw": round(_fr[0], 1), "min": _fr[2]["min"], "n": len(means)}
             if not os.environ.get("WP_OUT") and not os.environ.get("PLAN_TODAY"):
                 (HUB / "day_proj.json").write_text(json.dumps({"generated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "dates": sorted(_iso2), "players": _dp}, separators=(",", ":")), encoding="utf-8")
             print("day board props:", len(_dp), "players")
@@ -1259,7 +1260,7 @@ if ODDS_KEY or PROPS_ESPN:
                         _rows = {(r["date"], r["espn_id"]): r for r in _csv.DictReader(fh)}
                 for k_, byd in _dp.items():
                     for dt, v_ in byd.items():
-                        _rows[(dt, k_)] = {"date": dt, "espn_id": k_, "vegas": v_["v"], "min": v_["min"], "n_lines": v_["n"]}
+                        _rows[(dt, k_)] = {"date": dt, "espn_id": k_, "vegas": v_.get("raw", v_["v"]), "min": v_["min"], "n_lines": v_["n"]}      # raw, before VEGAS_TRIM
                 with open(_VL, "w", encoding="utf-8", newline="") as fh:
                     _w = _csv.DictWriter(fh, fieldnames=["date", "espn_id", "vegas", "min", "n_lines"], extrasaction="ignore")
                     _w.writeheader()

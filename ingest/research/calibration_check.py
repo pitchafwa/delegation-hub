@@ -7,6 +7,7 @@ Each check reports its sample so far and whether that is enough to act on. Nothi
   4. DROPPED PLAYERS  share of players dropped in this league who were added by another team within 2 days, by points per game, vs the plan's measured table (reclaim_lose in build_week_plan.py: 32% / 19% / 11% / 7% within 2 days)
   5. DFF ACCURACY     grade_dfs.py's report (accuracy and how fast it reacts to injury news)
   6. ADDS             adds used per matchup by Tommy vs the 7 allowed (unused adds expire)
+  7. VEGAS TRIM       grade_vegas.py: is the x0.97 trim on the Vegas numbers right (added 2026-12-01, Tommy: "continue to monitor it")
 Writes ingest/research/data/calibration_report.txt.  Run from ingest/:  .venv/Scripts/python research/calibration_check.py
 """
 import json
@@ -136,4 +137,10 @@ if not done:
     P("   no finished matchups yet")
 for mp, (u, lim) in sorted(done.items()):
     P(f"   matchup {mp}: {u} of {lim}")
+P("\n7. VEGAS TRIM (grade_vegas.py)")
+try:
+    rep = subprocess.run([sys.executable, str(R / "grade_vegas.py")], capture_output=True, text=True, encoding="utf-8", timeout=900, cwd=str(R.parent)).stdout
+    P("   " + "\n   ".join(l for l in rep.splitlines() if l.strip()))
+except Exception as ex:
+    P(f"   grade_vegas.py failed: {ex!r}"[:200])
 (R / "data" / "calibration_report.txt").write_text("\n".join(out), encoding="utf-8")
