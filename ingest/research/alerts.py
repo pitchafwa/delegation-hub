@@ -290,7 +290,7 @@ def digest(kind):
 
 
 def heartbeat_problem():
-    """the daily model refresh runs on Tommy's PC (it failed silently for 12 days in October 2026): a one-line problem, or None when it is fine"""
+    """the daily model refresh (on GitHub since 2026-12-01, refresh-model.yml; on Tommy's PC before, where it failed silently for 12 days in October 2026): a one-line problem, or None"""
     hb = load("local_refresh_status.json")
     try:
         hb_t = datetime.fromisoformat(hb["finished"]) if hb else None
@@ -303,10 +303,10 @@ def heartbeat_problem():
         except Exception:
             return None
     if (NOW - hb_t).total_seconds() > 36 * 3600:
-        return ("PC refresh stopped", "The daily model refresh on your PC last finished " + hb_t.strftime("%a %b %d") +
-                ". Check that the PC is on and the FantasyHubDailyRefresh task is running. Until then the Redraft list, player news and season projections go stale.")
+        return ("Daily refresh stopped", "The daily model refresh last finished " + hb_t.strftime("%a %b %d") +
+                ". Ask Claude to check the \"Daily model refresh\" run on GitHub. Until then the Redraft list, player news and season projections go stale.")
     if hb and hb.get("failed"):
-        return ("PC refresh had errors", "These steps failed this morning: " + ", ".join(hb["failed"][:4]) + ". The rest of the site still updates.")
+        return ("Daily refresh had errors", "These steps failed this morning: " + ", ".join(hb["failed"][:4]) + ". The rest of the site still updates.")
     return None
 
 

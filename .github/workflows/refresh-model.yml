@@ -1,0 +1,88 @@
+name: Daily model refresh
+
+# The daily model refresh (DELCO, keeper values, next-few-days DELCO, rotation status, injury history, Redraft board, trade board, player news).
+# Moved off Tommy's laptop on 2026-12-01 after a month side by side (cloud-test.yml, 11-01..12-01: cloud 30/30 runs, same starters 115 of 119 days;
+# Tommy: "move forward with implementing that cloud version as the actual version we use"). Box scores come from ESPN (HUB_CLOUD=1, see refresh_all.py)
+# because stats.nba.com blocks GitHub. The model data (about 1.3 GB, private) lives in Cloudflare R2 at cloud/data.tar.zst and is carried day to day.
+# Started by the Cloudflare timer (cloudflare/timer/index.js) at 5:50am ET, after the morning league refresh. A push made with the default token does not
+# start other workflows, so this dispatches the site deploy and a plan rebuild (with the fresh model) itself.
+on:
+  workflow_dispatch:
+    inputs:
+      full:
+        description: "Rebuild the model chain even if no new games came in"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: refresh-model
+  cancel-in-progress: false
+
+env:
+  BUCKET: delegation-hub-data
+  AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+  AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  AWS_DEFAULT_REGION: auto
+  AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+  AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+  R2: https://1f00ed93c4886579cdff70413c48ead4.r2.cloudflarestorage.com
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install --quiet espn-api requests python-dotenv nba_api pandas numpy scipy scikit-learn pyarrow lxml beautifulsoup4 pdfplumber
+
+      - name: Get the stored model data
+        run: |
+          set -o pipefail
+          aws s3 cp "s3://$BUCKET/cloud/data.tar.zst" - --endpoint-url "$R2" | zstd -d | tar -x -C ingest/research
+          du -sh ingest/research/data
+
+      - name: Daily model refresh
+        id: refresh
+        working-directory: ingest
+        env:
+          HUB_CLOUD: "1"
+          ESPN_S2: ${{ secrets.ESPN_S2 }}
+          SWID: ${{ secrets.SWID }}
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python research/refresh_all.py ${{ inputs.full && '--full' || '' }}
+
+      - name: Keep the model data for tomorrow
+        if: steps.refresh.outcome == 'success'
+        run: |
+          set -o pipefail
+          tar -C ingest/research -cf - data | zstd -T0 -3 -q | aws s3 cp - "s3://$BUCKET/cloud/data.tar.zst" --endpoint-url "$R2" --expected-size 3000000000
+
+      - name: Run log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: refresh-log
+          path: ingest/logs/refresh_*.log
+          retention-days: 14
+
+      - name: Deploy the site and rebuild the plan
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run pages.yml --ref main || echo "dispatch failed"
+          gh workflow run refresh-gameday.yml --ref main || echo "dispatch failed"

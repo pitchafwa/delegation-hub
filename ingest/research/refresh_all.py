@@ -3,8 +3,8 @@
     uv run python research/refresh_all.py            # normal daily run (what the scheduled task does)
     uv run python research/refresh_all.py --full     # also rebuild the model chain even if no new games came in
     uv run python research/refresh_all.py --no-push  # do everything but skip git (testing)
-    HUB_CLOUD=1 ... refresh_all.py --no-push         # the laptop-free test (cloud-test.yml): box scores from ESPN (pull_espn_box.py) instead of
-                                                     # stats.nba.com, which blocks GitHub; no git, no PC heartbeat
+    HUB_CLOUD=1 ... refresh_all.py                   # THE LIVE RUN since 2026-12-01 (refresh-model.yml on GitHub): box scores from ESPN (pull_espn_box.py)
+                                                     # instead of stats.nba.com, which blocks GitHub. The laptop version (no HUB_CLOUD) is the retired fallback.
 
 Order matters:
   0. FREEZE the preseason breakout ledger on opener day (2026-10-20) using the candidates built BEFORE the first tip, before anything else
@@ -95,7 +95,7 @@ try:
     ledger_frozen = LEDGER_CSV.exists()
 
     # 0b. pick up the GitHub Action's latest rosters / weekly plan (the trade finder reads them)
-    if not CLOUD:
+    if True:                                                 # the cloud too: the 5:35am league refresh may land after this checkout
         pl = subprocess.run(["git", "pull", "--rebase", "--autostash", "--quiet"], cwd=REPO, capture_output=True, text=True, encoding="utf-8", errors="replace")
         say("git pull: " + ("ok" if pl.returncode == 0 else f"failed ({(pl.stderr or '').strip()[:120]})"))
 
@@ -166,8 +166,8 @@ try:
     # 4b'. Trades Command Center (2026-11-09; replaces the weekly find_trades.py ideas): tags, Target scores, the page's quick-estimate weights re-fit against the full
     # analyzer, and the day's best ideas through the full analyzer -> dashboard/trade_board.json. Daily, on the laptop and in the cloud test. Non-critical.
     run("trade_board", "build_trade_board.py")
-    # 4c. a heartbeat the cloud alerts can see: the morning brief warns when this local refresh has stopped running
-    if not CLOUD:
+    # 4c. a heartbeat the alerts and the site can see: they warn when the daily refresh has stopped running (written by the cloud run too since 2026-12-01)
+    if True:
         (REPO / "dashboard" / "local_refresh_status.json").write_text(json.dumps({"finished": datetime.now(ET).isoformat(timespec="seconds"),
             "failed": [k for k, v in status["steps"].items() if not v.get("ok")]}), encoding="utf-8")
 
@@ -184,10 +184,11 @@ try:
     else:
         def git(*g):
             return subprocess.run(["git", *g], cwd=REPO, capture_output=True, text=True, encoding="utf-8", errors="replace")
-        git("add", "dashboard/redraft_data.json", "dashboard/season_calendar.json", "dashboard/player_news.json", "dashboard/form_split.json", "dashboard/team_matchup.json", "dashboard/hub_data.json", "dashboard/keeper_history.json", "dashboard/trade_ideas.json", "dashboard/breakout_history.json", "ingest/research/data/breakout_ledger", "ingest/research/data/breakout_validation.json",
+        _paths = ["dashboard/redraft_data.json", "dashboard/season_calendar.json", "dashboard/player_news.json", "dashboard/form_split.json", "dashboard/team_matchup.json", "dashboard/hub_data.json", "dashboard/keeper_history.json", "dashboard/trade_ideas.json", "dashboard/breakout_history.json", "ingest/research/data/breakout_ledger", "ingest/research/data/breakout_validation.json",
             "ingest/research/data/rookie_breakout_validation.json", "ingest/research/espn_id_map.json",
             "dashboard/local_refresh_status.json", "dashboard/rotation_status.json", "dashboard/trade_context.json", "dashboard/trade_market.json", "dashboard/trade_ideas_v2.json", "dashboard/trade_board.json",
-            "dashboard/cloud_test_box.json", "dashboard/cloud_test_dff.json", "ingest/research/espn_id_map_learned.json")
+            "dashboard/cloud_test_box.json", "dashboard/cloud_test_dff.json", "ingest/research/espn_id_map_learned.json"]
+        git("add", *[x for x in _paths if (REPO / x).exists()])      # a missing path would make git add nothing at all (the cloud has no cloud_test_* files)
         if git("diff", "--cached", "--quiet").returncode == 0:
             say("nothing changed: no commit")
         else:

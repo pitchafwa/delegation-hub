@@ -1,8 +1,7 @@
-name: Cloud test, DFF monitor
+name: DFF monitor
 
-# Laptop-free trial (2026-11-01): the laptop's every-10-minutes DailyFantasyFuel / ESPN-injury logger (dfs_monitor.py), run on GitHub instead.
-# Its logs live in Cloudflare R2 (cloud/dfs.tar.gz; first run starts from the laptop's copy in seed/dfs.tar.gz). The laptop compares the two logs
-# each morning (compare_dff.py). Started by the Cloudflare timer.
+# The every-10-minutes DailyFantasyFuel / ESPN-injury logger (dfs_monitor.py), moved off the laptop in the 2026-11 trial; the only DFF log since 2026-12-01.
+# Its logs live in Cloudflare R2 (cloud/dfs.tar.gz). Studies on the PC fetch them with research/cloud_data.py pull. Started by the Cloudflare timer.
 on:
   workflow_dispatch: {}
 

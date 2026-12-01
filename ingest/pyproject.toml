@@ -15,6 +15,7 @@ dependencies = [
     "lxml>=6.1.3",
     "beautifulsoup4>=4.15.0",
     "pdfplumber>=0.11.10",
+    "zstandard>=0.23",          # research/cloud_data.py: unpack the cloud refresh's model data (2026-12-01)
 ]
 
 [dependency-groups]
