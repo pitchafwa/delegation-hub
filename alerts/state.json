@@ -46,8 +46,8 @@
   },
   "4395724": {
    "date": "2026-12-02",
-   "espn": "ACTIVE",
-   "official": null
+   "espn": "OUT",
+   "official": "Out"
   },
   "4431680": {
    "date": "2026-12-02",
@@ -57,7 +57,7 @@
   "4431785": {
    "date": "2026-12-02",
    "espn": "OUT",
-   "official": null
+   "official": "Out"
   },
   "4432194": {
    "date": "2026-12-02",
@@ -71,8 +71,8 @@
   },
   "4433134": {
    "date": "2026-12-02",
-   "espn": "ACTIVE",
-   "official": null
+   "espn": "DAY_TO_DAY",
+   "official": "Questionable"
   },
   "4683678": {
    "date": "2026-12-02",
@@ -111,7 +111,9 @@
   }
  },
  "league_req": "2026-10-26",
- "lu": {},
+ "lu": {
+  "2026-12-02:4395724": 1
+ },
  "my_drops": {
   "3133626": "2026-11-30",
   "4594327": "2026-12-01"
@@ -122,11 +124,11 @@
   "4684806:2026-12-01:keegan murray:today": "2026-12-01"
  },
  "plan_rebuild": {
-  "at": "2026-12-02T01:40:40+00:00",
+  "at": "2026-12-02T18:20:51+00:00",
   "sig": "6430,3135045,3907497,4065648,4065733,4066436,4395724,4431680,4431785,4432194,4433083,4433134,4683678,4684740,4684806,5041939,5041955,5105565",
-  "why": "scheduled build at 01:07Z did not run (plan from 23:43Z)"
+  "why": "NBA injury report: Scottie Barnes not listed to Questionable, Immanuel Quickley not listed to Out, Scotty Pippen Jr. not listed to Out"
  },
- "report_rebuild_sig": "2026-12-01:Isaiah Stewart Questionable to Available",
+ "report_rebuild_sig": "2026-12-02:Immanuel Quickley not listed to Out|Scottie Barnes not listed to Questionable|Scotty Pippen Jr. not listed to Out",
  "rosterfix_sent": {},
  "sent": {
   "daily": "2026-10-23",
