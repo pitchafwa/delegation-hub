@@ -1864,7 +1864,10 @@ def inj_meta(pl):
     ir_ = pl.get("_ir_now", pl["ir"])
     st_ = pl.get("_status_now", pl["status"])
     info = ESPN_INJ.get(int(pl["espn_id"])) if pl.get("espn_id") is not None else None
-    if not (ir_ or st_ in ("OUT", "INJURY_RESERVE") or (info and info.get("status") == "Out")) or st_ == "SUSPENSION":
+    # a player parked in an IR spot whom ESPN lists as able to play (no "Out" report) is not injured: this league lets managers stash healthy players
+    # there (2026-12-02: ROB's Wembanyama and Paul George sat on IR while playing and were forecast out for weeks; Tommy: "the model doesn't use info that
+    # we actively use elsewhere"). The forecast counts him as available (build_schedule_plan.py p_play).
+    if not (st_ in ("OUT", "INJURY_RESERVE") or (info and info.get("status") == "Out")) or st_ == "SUSPENSION":
         return None
     try:
         group, tier = IA.classify(info) if info else ("other", "moderate")

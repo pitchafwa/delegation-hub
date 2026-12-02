@@ -120,6 +120,10 @@ def decay(d, level):
     return _DEC["f"][h][b]
 
 
+# HEALTHY PLAYERS IN IR SPOTS (2026-12-02, Tommy approved): ESPN lists him able to play and has no "Out" report, so he plays (and takes one of the 15
+# spots: the cut rule decides who goes). Before, any IR spot meant "out with a moderate injury, 8+ games missed" (ROB's Wembanyama and Paul George, about
+# 13% -> 24% title once ROB moved them back). HEALTHY_IR=0 for the old rule. Snapshots older than the injury details (no "inj" key) keep the old rule.
+HEALTHY_IR = os.environ.get("HEALTHY_IR", "1") == "1"
 RD_RAMP = 6.0
 RD_HIT = float(os.environ.get("RD_HIT", "0.4"))     # chance he is back on ESPN's return date (1.0 = trust ESPN's date fully, the rule until 2026-11-16)
 
@@ -154,7 +158,7 @@ def p_play(pl, d, wid):
         else:
             curve = IA.out_curve(j["g"], j["t"], j["s"])[0]
             p *= IA.p_back_within(curve, team_games_upto(pl["team"], d) - 0.5) * RAMP_BACK
-    elif pl["ir"] or pl["status"] in OUT_STATUS:
+    elif pl["status"] in OUT_STATUS or (pl["ir"] and not (HEALTHY_IR and pl.get("inj_known") and not pl.get("inj"))):   # healthy in an IR spot = available (2026-12-02)
         if wid < FIRST + NEAR_WEEKS:
             return 0.0
         p *= RETURN_FACTOR
@@ -268,7 +272,7 @@ def capped_days(roster, wid):
     if len(can) <= SPOTS:
         return [roster] * len(days)
     # a player joining in a pending trade comes in on his first day like a returner; one leaving frees his spot after his last day
-    out_now = lambda p: bool(p.get("ir") or p.get("status") in OUT_STATUS or p.get("back") or p.get("from"))
+    out_now = lambda p: bool((p.get("ir") and not (HEALTHY_IR and p.get("inj_known") and p.get("inj") is None)) or p.get("status") in OUT_STATUS or p.get("back") or p.get("from"))
     kv = lambda p: p.get("keep", p["level"])           # schedule-aware cut value when set (drop_values), else level
     healthy = sorted([p for p in can if not out_now(p)], key=lambda p: -kv(p))
     kept = healthy[:SPOTS]
@@ -329,7 +333,8 @@ def points_over(roster, weeks):
 def mk(p):
     return {"id": p["id"], "name": p["name"], "team": canon(p.get("team") or ""), "slots": [s for s in p.get("slots", []) if s in set(SLOTS)] or ["UT"],
             "status": p.get("status", "ACTIVE"), "level": p.get("level") or 0.0, "ir": bool(p.get("ir")), "asset_rank": p.get("asset_rank"), "protected": bool(p.get("protected")),
-            "inj": p.get("inj"), "ll": p.get("ll"),
+            # healthy in an IR spot (ESPN status not out): no injury, also for older snapshots built before build_week_plan.py stopped tagging them
+            "inj": None if (HEALTHY_IR and p.get("ir") and p.get("status", "ACTIVE") not in OUT_STATUS) else p.get("inj"), "inj_known": "inj" in p, "ll": p.get("ll"),
             # pending trades (2026-12-02, build_week_plan.py PENDING TRADES): a player traded in counts from "from", one traded away through "until"
             "from": date.fromisoformat(p["from"]) if p.get("from") else None, "until": date.fromisoformat(p["until"]) if p.get("until") else None}
 
