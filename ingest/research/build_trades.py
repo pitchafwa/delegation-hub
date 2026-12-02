@@ -49,6 +49,8 @@ hub = json.load(open(HUB / "hub_data.json", encoding="utf-8"))
 hubp = {p["id"]: p for p in hub["players"]}
 lr = json.load(open(HUB / "league_rosters.json", encoding="utf-8"))
 wp = json.load(open(HUB / "week_plan.json", encoding="utf-8"))
+for _t in wp["teams"]:                      # pending trades (2026-12-02): rosters as they will be once an accepted trade goes through
+    _t["roster"] = [p for p in _t["roster"] if not p.get("until")]
 lvl = {}
 for t in wp["teams"]:
     for p in t["roster"]:

@@ -37,7 +37,7 @@ from season import current_season_id
 from team_abbr import canon
 
 ROOT = Path(__file__).resolve().parent
-HUB = ROOT.parent.parent / "dashboard"
+HUB = Path(os.environ["SP_HUB"]) if os.environ.get("SP_HUB") else ROOT.parent.parent / "dashboard"      # SP_HUB: a what-if copy of the dashboard folder
 SLOTS = ["PG", "SG", "SF", "PF", "C", "G", "F", "UT", "UT", "UT"]
 ROSTER_SPOTS, IR_SLOTS = 15, 4
 OUT_STATUS = ("OUT", "INJURY_RESERVE", "SUSPENSION")
@@ -93,6 +93,8 @@ class World:
     def __init__(self):
         L = lambda n: json.load(open(HUB / n, encoding="utf-8"))
         self.wp, self.sp, self.hub = L("week_plan.json"), L("schedule_plan.json"), L("hub_data.json")
+        for t in self.wp["teams"]:          # pending trades (2026-12-02): judge new trades on the rosters as they will be once an accepted trade goes through
+            t["roster"] = [p for p in t["roster"] if not p.get("until")]
         self.hub_by_id = {p["id"]: p for p in self.hub["players"]}
         self.cal = SCAL.load()
         self.weeks = {p["id"]: p for p in self.cal["periods"]}
