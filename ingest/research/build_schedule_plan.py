@@ -267,23 +267,58 @@ def capped_days(roster, wid):
     can = [p for p in roster if id(p) in first]
     if len(can) <= SPOTS:
         return [roster] * len(days)
-    out_now = lambda p: bool(p.get("ir") or p.get("status") in OUT_STATUS or p.get("back"))
-    healthy = sorted([p for p in can if not out_now(p)], key=lambda p: -p["level"])
+    # a player joining in a pending trade comes in on his first day like a returner; one leaving frees his spot after his last day
+    out_now = lambda p: bool(p.get("ir") or p.get("status") in OUT_STATUS or p.get("back") or p.get("from"))
+    kv = lambda p: p.get("keep", p["level"])           # schedule-aware cut value when set (drop_values), else level
+    healthy = sorted([p for p in can if not out_now(p)], key=lambda p: -kv(p))
     kept = healthy[:SPOTS]
     returners = sorted([p for p in can if out_now(p)], key=lambda p: (first[id(p)], -p["level"]))
     by_day, ri = [], 0
     for i in range(len(days)):
+        kept = [p for p in kept if not (p.get("until") and days[i] > p["until"])]
         while ri < len(returners) and first[id(returners[ri])] <= i:
             r = returners[ri]
             ri += 1
             if len(kept) < SPOTS:
                 kept.append(r)
             else:
-                low = min(kept, key=lambda p: p["level"])
-                if r["level"] > low["level"]:
+                low = min(kept, key=kv)
+                if kv(r) > kv(low):
                     kept = [p for p in kept if p is not low] + [r]
         by_day.append(list(kept))
     return by_day
+
+
+# SCHEDULE-AWARE CUTS (2026-12-02, Tommy approved: "If not [burdensome] then build it"). Picking the 15 by level ignores who plays when: with the
+# pending Amen/Clingan for Trae/Allen/Fears trade, DRNK's forecast cut Scoot Henderson (Portland, who covers the light Tue/Thu/Sat nights) and adding
+# three players LOWERED the projection, while the trade analyzer (which drops whoever costs least) said the trade helped. Now a team that is ever over
+# 15 drops players the analyzer's way (trade_value.py): one at a time, whoever the team misses least over the rest of the season (schedule and lineup
+# limits counted, playoff weeks x1.5), as many as it is ever over. The cut rule above drops in that order instead of lowest level. Decided once for
+# the season, so no free week-by-week shuffling. Adds ~10-30s to the run. SPOT_SCHED=0 for the old level rule.
+SPOT_SCHED = os.environ.get("SPOT_SCHED", "1") == "1"
+PLAYOFF_WT = 1.5
+
+
+def drop_values(roster, weeks):
+    for p in roster:
+        p.pop("keep", None)
+    if not (SPOT_SCHED and SPOT_CAP):
+        return
+    # players leaving in a pending trade are not cuts: they are gone anyway, so they neither count toward the overflow nor get picked
+    plays_w = {w: [p for p in roster if any(p_play(p, d, w) > 0 for d in wk_days(CAL[w - 1]))] for w in weeks}
+    n_over = max([sum(1 for p in v if not p.get("until")) - SPOTS for v in plays_w.values()] + [0])
+    if not n_over:
+        return
+    wt = {w: PLAYOFF_WT if w in PLAYOFF_WEEKS else 1.0 for w in weeks}
+    left = list(roster)
+    for k in range(n_over):
+        base = {w: week_points(left, w) for w in weeks}
+        cost = lambda p: sum(wt[w] * (base[w] - week_points([q for q in left if q is not p], w)) for w in weeks if any(p is q for q in plays_w[w]))
+        out = min((p for p in left if not p.get("until")), key=lambda p: (cost(p), p["level"]))
+        out["keep"] = k - 1000.0          # dropped first = lowest
+        left = [q for q in left if q is not out]
+    for p in left:
+        p["keep"] = p["level"]
 
 
 def points_over(roster, weeks):
@@ -336,6 +371,7 @@ for t in wp["teams"]:
         prow.append({"id": pl["id"], "name": pl["name"], "team": pl["team"], "level": pl["level"], "status": pl["status"], "ir": pl["ir"], "games": gr,
                      "x4": round(n4 - avg_next4, 1), "xp": round(npo - avg_play, 1), "flags": flags})
     active = [p for p in r]
+    drop_values(active, range(FIRST, len(CAL) + 1))
     raw_proj = {w: week_points(capped_days(active, w) if SPOT_DAY and SPOT_CAP else capped(active, w), w) for w in range(FIRST, len(CAL) + 1)}     # every remaining week (the playoff-odds simulation needs them all)
     # In season: solver x a "beat-the-model" factor. A team's factor in a past week = its real points / the solver's forecast saved at the start of
     # that week (week_forecasts.json: the roster it really had, not today's). The league-wide factor fixes the solver's overall bias; the team's own
