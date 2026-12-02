@@ -1,3 +1,5 @@
 {"kind":"alert","ts":"2026-12-01T08:00:37-05:00","title":"Now: add Taylor Hendricks","body":"Drop Keegan Murray before 7pm, when today's first game locks roster moves. Rental: drop him after his Thu game, +18 pts. If he's gone: Isaiah Stewart.","priority":4,"ok":true}
 {"kind":"alert","ts":"2026-12-02T13:20:54-05:00","title":"Swap out Immanuel Quickley by 8pm","body":"Immanuel Quickley (UT) is out (injury report).\nNo bench fit. Free agent: Carter Bryant (~35 pts), costs an add. Add him before 7pm, when roster moves lock.","priority":4,"ok":true}
 {"kind":"late_scratch","ts":"2026-12-02T13:20:54-05:00","player":"Immanuel Quickley","stage":1,"mins_to_tip":399,"swap":null}
+{"kind":"alert","ts":"2026-12-02T13:23:30-05:00","title":"Move Immanuel Quickley to IR","body":"He's out. Free move; it opens a roster spot. +118 pts this week.","priority":4,"ok":true}
+{"kind":"alert","ts":"2026-12-02T13:23:30-05:00","title":"Now: add Javon Small","body":"Open roster spot before 7pm, when today's first game locks roster moves. Rental: drop him after tomorrow's game, +37 pts. If he's gone: Isaiah Stewart.","priority":4,"ok":true}
