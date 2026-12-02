@@ -12,7 +12,7 @@
   "date": "2026-12-02",
   "st": {
    "devincarter": "Out",
-   "matissethybulle": "Questionable"
+   "matissethybulle": "Available"
   }
  },
  "irback_sent": {
@@ -131,11 +131,11 @@
   "4781746:2026-12-02::today": "2026-12-02"
  },
  "plan_rebuild": {
-  "at": "2026-12-02T18:20:51+00:00",
+  "at": "2026-12-02T19:01:15+00:00",
   "sig": "6430,3135045,3907497,4065648,4065733,4066436,4395724,4431680,4431785,4432194,4433083,4433134,4683678,4684740,4684806,5041939,5041955,5105565",
-  "why": "NBA injury report: Scottie Barnes not listed to Questionable, Immanuel Quickley not listed to Out, Scotty Pippen Jr. not listed to Out"
+  "why": "NBA injury report: Matisse Thybulle Questionable to Available"
  },
- "report_rebuild_sig": "2026-12-02:Immanuel Quickley not listed to Out|Scottie Barnes not listed to Questionable|Scotty Pippen Jr. not listed to Out",
+ "report_rebuild_sig": "2026-12-02:Matisse Thybulle Questionable to Available",
  "rosterfix_sent": {
   "4395724:to_ir": "2026-12-02"
  },
