@@ -867,6 +867,51 @@ try:
 except Exception as ex:
     print("roster bridge skipped:", repr(ex)[:160])
 
+# ---------- PENDING TRADES (2026-12-02, Tommy: "I accepted a trade offer but it doesn't process until Friday ... take it into account in plan, win prob, lineups,
+# title chance"). A trade both teams have accepted sits in ESPN's league review (tradeSettings.revisionHours, 48 here) and executes at the proposal's expirationDate
+# unless the league vetoes it (5 votes). Taken as going through: from its first day (the expiry day, or the day after when it executes after that day's first tip,
+# since rosters lock at the first tip) each player counts for his new team; the day before is his last day on the old one; a DROP in the trade leaves the day
+# before too. Applies to every team, so the opponent's projection, the lineups, the live win chance (it reads this plan) and the season forecast behind the
+# title odds (build_schedule_plan.py reads "from"/"until" on week_plan.json roster rows) all see the trade. PENDING_TRADES=0 turns it off.
+PENDING_TRADES = []
+if os.environ.get("PENDING_TRADES", "1") != "0":
+    try:
+        _pt2 = lg.espn_request.league_get(params={"view": ["mPendingTransactions", "mTransactions2"]})
+        _tm_by_id = {t.team_id: t for t in lg.teams}
+        for tx in _pt2.get("transactions") or []:
+            acts = tx.get("teamActions") or {}
+            if tx.get("type") != "TRADE_PROPOSAL" or tx.get("status") != "PENDING" or not tx.get("expirationDate") or not acts or any(v != "ACCEPTED" for v in acts.values()):
+                continue
+            exe = datetime.fromtimestamp(tx["expirationDate"] / 1000, timezone.utc)
+            eff = exe.astimezone(ET).date()
+            _tips = [datetime.fromisoformat(v.replace("Z", "+00:00")) for v in games.get(eff, {}).values()]
+            if _tips and min(_tips) <= exe:
+                eff += timedelta(days=1)
+            if eff <= today:
+                continue                                       # due already: the next ESPN pull shows the new rosters
+            moved, words = [], []
+            for it in tx.get("items", []):
+                pid, ft, tt = int(it["playerId"]), it.get("fromTeamId"), it.get("toTeamId")
+                src = next((x for x in rosters.get(ft, []) if int(x["espn_id"]) == pid), None)
+                if src is None:
+                    continue
+                if it.get("type") == "TRADE" and tt in rosters:
+                    src["until"], src["_trade_out"] = min(src.get("until") or eff, eff - timedelta(days=1)), True
+                    new = {k: v for k, v in src.items() if k not in ("until", "sat_today", "from", "_trade_out")}
+                    new["from"], new["traded_in"] = eff, True
+                    rosters[tt].append(new)
+                    moved.append(new)
+                    words.append(f"{src['name']} {_tm_by_id[ft].team_abbrev}->{_tm_by_id[tt].team_abbrev}")
+                elif it.get("type") == "DROP":
+                    src["until"], src["_trade_out"] = min(src.get("until") or eff, eff - timedelta(days=1)), True
+                    words.append(f"{src['name']} dropped by {_tm_by_id[ft].team_abbrev}")
+            if words:
+                PENDING_TRADES.append({"from": eff.isoformat(), "executes": exe.isoformat(timespec="minutes"), "teams": sorted(_tm_by_id[int(k)].team_abbrev for k in acts if int(k) in _tm_by_id),
+                                       "moves": words})
+                print(f"pending trade (counted from {eff}): " + "; ".join(words))
+    except Exception as ex:
+        print("pending trades skipped:", repr(ex)[:160])
+
 
 # ---------- DYNASTY ADDS: free agents with long-term value (keeper-league asset value at 5 keepers), whether or not they help this week.
 # Scans a wide free-agent list; remembers when each player first appeared so 'newly available' (dropped by a team) can be flagged.
@@ -2301,7 +2346,8 @@ for t in lg.teams:
                       "adds_used": (tc.get("matchupAcquisitionTotals") or {}).get(str(mp_id), 0),
                       "expected": round(total, 1), "expected_total": round(total + so_far[t.team_id]["pts"], 1), "start_everyone": round(naive, 1), "stream_exp": round(_stream, 1), "adds_left": adds_left,
                       "days": rows, "adds": moves[:10], "sequence": seq, "ir_moves": ir_moves, "bridge": (BRIDGE if t.team_abbrev == MY_ABBREV else []), "espn_ids": (MY_ESPN_IDS_NOW if t.team_abbrev == MY_ABBREV else None), "stash_suggest": stash_suggest, "roster_spots": {"non_ir": len([p for p in r if not p.get("_ir_now", p["ir"])]), "of": ROSTER_SPOTS, "ir_used": len([p for p in r if p.get("_ir_now", p["ir"])]), "ir_of": IR_SLOTS},
-                      "roster": [{"id": p["espn_id"], "name": p["name"], "team": p["team"], "slots": p["slots"], "status": p.get("_status_now", p["status"]), "level": p["level"], "src": p["src"],
+                      "roster": [{"id": p["espn_id"], "name": p["name"], "team": p["team"], "slots": p["slots"], "from": p["from"].isoformat() if p.get("traded_in") else None,
+                                  "until": p["until"].isoformat() if p.get("_trade_out") and p.get("until") else None, "status": p.get("_status_now", p["status"]), "level": p["level"], "src": p["src"],
                                   "ir": p.get("_ir_now", p["ir"]), "back": p["_back"].isoformat() if p.get("_back") else None, "inj": inj_meta(p), "hub_id": p["hub_id"], "tonight": round(level_on(p, today), 1), "dfs": posted(p, today.isoformat()), "next": next_pts(p), "next_dfs": next_dfs(p), "official": p["official"].get(today.isoformat()), "avail_state": p.get("avail_state"), "boost": p.get("boost", {}), "boost_why": sorted(p.get("boost_why", [])), "asset_rank": p["asset_rank"], "protected": p["espn_id"] in protected_ids(r), "model_level": p["model_level"], "espn_level": p["espn_level"], "ramp": p.get("ramp_note"), "matchup": p.get("matchup_by_date", {}).get(today.isoformat()), "form": p.get("form"), "level_pre": p.get("level_pre"), "has_props": bool(p.get("lvl_by_date")), "games": [d.isoformat() for d in plan_days if p_play(p, d) > 0 or (plays(p["team"], d))], "ll": round(long_level(p), 1), **last_day(p)}
                                  for p in r]})
     print(f"{t.team_abbrev:5s} expected {total:7.1f}  (start-everyone {naive:7.1f})  best add gain {moves[0]['gain'] if moves else 0}", flush=True)
@@ -2419,7 +2465,7 @@ for tm in out_teams:
         tm["key_games"] = []
         print("key games failed:", tm.get("abbrev"), _ex)
 
-out = {"generated": datetime.now(timezone.utc).isoformat(), "season": SEASON_ID, "my_abbrev": MY_ABBREV,
+out = {"generated": datetime.now(timezone.utc).isoformat(), "season": SEASON_ID, "my_abbrev": MY_ABBREV, "pending_trades": PENDING_TRADES,
        "matchup": {"id": mp_id, "start": mp_start.isoformat(), "end": mp_end.isoformat(), "days": [d.isoformat() for d in days], "planned_days": [d.isoformat() for d in plan_days],
                    "cap": round(cap, 1), "adds_limit": adds_limit, "props": props_meta, "dfs": dfs_meta, "calendar_assumed": not CAL_VERIFIED, "look_days": [d.isoformat() for d in LOOK_DAYS],
            "leverage": ({"x20": round(this_week_value(20.0) / 20.0, 2), "wp": LEV.get("wp"), "days_left": LEV.get("days_left")} if LEV else None),

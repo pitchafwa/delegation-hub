@@ -19,6 +19,9 @@ from playoff_sim import season_tau, simulate
 
 sys.stdout.reconfigure(encoding="utf-8")
 DASH = Path(__file__).resolve().parent.parent.parent / "dashboard"
+import os
+if os.environ.get("SP_HUB"):                       # a what-if copy of the dashboard folder (same switch as build_schedule_plan.py): read and write there
+    DASH = Path(os.environ["SP_HUB"])
 REG_LAST = 19
 PARAMS = json.load(open(Path(__file__).resolve().parent / "playoff_odds_params.json")) if (Path(__file__).resolve().parent / "playoff_odds_params.json").exists() else {"tau": 100.0, "sigma_e": 175.0, "bias_preseason": 25.0, "bias_blend": 0.0}
 

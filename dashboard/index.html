@@ -2075,7 +2075,7 @@ function renderWeek(){
   const irHtml=irm.length?`<div style="font-family:'Barlow Condensed',monospace;font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);margin:.4rem 0">Roster and IR moves · ${T.roster_spots.non_ir}/${T.roster_spots.of} roster spots, ${T.roster_spots.ir_used}/${T.roster_spots.ir_of} IR</div>
     <div class="irBox">${irm.map(m=>`<div class="irRow">${irLine(m)}</div>`).join('')}${unlock&&unlock.unlocks>0.5?`<div class="note" style="margin-top:.4rem">Making these moves and then using the freed spots is worth about <b>+${unlock.unlocks.toFixed(0)} points</b> this week compared with leaving them as they are (the plan and adds below already assume the moves are made).</div>`:''}</div>`:'';
   const daysHdr=M.planned_days.map(shortDay);
-  const rosterRows=T.roster.slice().sort((a,b)=>b.level-a.level).map(p=>`<tr><td style="text-align:left">${pc(p.name)}${p.ir?' <span class="hint">IR</span>':''}${p.official?` <span class="liveStatus" title="official NBA injury report designation for today${p.avail_state?' · '+({first:'first day listed',played:'played his last game',missed:'missed his last game'})[p.avail_state]:''}">${esc(p.official)}</span>`:(p.status!=='ACTIVE'?` <span class="liveStatus">${esc(p.status)}</span>`:'')}${formTag(p.form)}${rampTag(p.ramp)}${matchupTag(p.matchup)}</td>
+  const rosterRows=T.roster.slice().sort((a,b)=>b.level-a.level).map(p=>`<tr><td style="text-align:left">${pc(p.name)}${p.from?` <span class="hint">joins ${new Date(p.from+'T12:00:00').toLocaleDateString(undefined,{weekday:'short'})}</span>`:''}${p.until?` <span class="hint">leaves after ${new Date(p.until+'T12:00:00').toLocaleDateString(undefined,{weekday:'short'})}</span>`:''}${p.ir?' <span class="hint">IR</span>':''}${p.official?` <span class="liveStatus" title="official NBA injury report designation for today${p.avail_state?' · '+({first:'first day listed',played:'played his last game',missed:'missed his last game'})[p.avail_state]:''}">${esc(p.official)}</span>`:(p.status!=='ACTIVE'?` <span class="liveStatus">${esc(p.status)}</span>`:'')}${formTag(p.form)}${rampTag(p.ramp)}${matchupTag(p.matchup)}</td>
       <td style="text-align:left">${esc(p.team)}</td><td style="text-align:left">${p.slots.filter(x=>x!=='UT').join('/')}</td><td class="num">${p.level}</td><td style="text-align:left;white-space:nowrap">${formCell(p.form)}</td><td class="num">${p.protected?'<span class="hint" title="never suggested as a drop">keep</span> ':''}${p.asset_rank?'#'+p.asset_rank:'<span class="hint">—</span>'}</td>
       <td style="text-align:left;font-family:'Barlow Condensed',monospace;letter-spacing:.2em">${M.planned_days.map(d=>p.games.includes(d)?'●':'·').join('')}</td></tr>`).join('');
   const wp=T.win_prob!=null?`${(T.win_prob*100).toFixed(0)}%`:'—';
@@ -3537,7 +3537,7 @@ function renderMatchups(){
     if(!me||end<today) return '';
     const dd=(me.days||[]).find(d=>d.date===end)||{}, games=((W.matchup.nba_games||{})[end]||[]).length/2, dn=dname(end);
     const fas=(W.fa_pool||[]).filter(f=>f.last_day!=null&&f.last_p>=0.3).sort((x,y)=>y.last_day*y.last_p-x.last_day*x.last_p).slice(0,12);
-    const drops=(me.roster||[]).filter(p=>!p.ir&&p.last_day==null).sort((x,y)=>(x.ll??x.level)-(y.ll??y.level));   // only players with no game that day: dropping one costs no start
+    const drops=(me.roster||[]).filter(p=>!p.ir&&p.last_day==null&&!p.until&&!(p.from&&p.from>end)).sort((x,y)=>(x.ll??x.level)-(y.ll??y.level));   // only players with no game that day: dropping one costs no start
     const fa=f=>`<div class="mxPl"><span>${pc(f.name)} <i>${esc(f.team)} · ${esc((f.slots||[]).filter(x=>x!=='UT').join('/'))}</i></span><b>${Math.round(f.last_day)}</b><em>${[f.waiver?`waivers until ${esc(f.waiver.when)}`:'',f.status&&f.status!=='ACTIVE'?esc(f.status.replace('_',' ').toLowerCase()):'',f.last_p<0.8?`${Math.round(f.last_p*100)}% to play`:''].filter(Boolean).join(' · ')}</em></div>`;
     const dr=p=>`<div class="mxPl"><span>${pc(p.name)} <i>${esc(p.team)}</i></span><b>${Math.round(p.ll??p.level)}</b><em>season value${p.protected?' · keeper-level':''}</em></div>`;
     return `<details class="mxLast"><summary>${dn} pickups <span>${fd(end)} · ${games} NBA games · you start ${(dd.start||[]).length} · ${Math.round(dd.starts_before??0)} of ${W.matchup.cap} starts used going in</span></summary>
@@ -4066,8 +4066,9 @@ async function taLoad(){
 }
 function taTeams(){
   if(!W||!W.teams) return null;
-  const me=W.teams.find(t=>t.abbrev===W.my_abbrev);
-  return {me, others:W.teams.filter(t=>t!==me)};
+  const post=t=>Object.assign({},t,{roster:(t.roster||[]).filter(p=>!p.until)});   // pending trades (2026-12-02): rosters as they will be once the trade goes through
+  const ts=W.teams.map(post), me=ts.find(t=>t.abbrev===W.my_abbrev);
+  return {me, others:ts.filter(t=>t!==me)};
 }
 function taTop5(ids,extraIn,extraOut){
   const v=[]; for(const id of ids){ if(extraOut.has(id)) continue; const m=TA.mk[String(id)]; if(m) v.push(m.af||0); }

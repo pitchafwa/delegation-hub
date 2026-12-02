@@ -125,6 +125,8 @@ RD_HIT = float(os.environ.get("RD_HIT", "0.4"))     # chance he is back on ESPN'
 
 
 def p_play(pl, d, wid):
+    if (pl.get("from") and d < pl["from"]) or (pl.get("until") and d > pl["until"]):
+        return 0.0
     if pl["team"] and not plays(pl["team"], d):
         return 0.0
     if not pl["team"]:
@@ -292,7 +294,9 @@ def points_over(roster, weeks):
 def mk(p):
     return {"id": p["id"], "name": p["name"], "team": canon(p.get("team") or ""), "slots": [s for s in p.get("slots", []) if s in set(SLOTS)] or ["UT"],
             "status": p.get("status", "ACTIVE"), "level": p.get("level") or 0.0, "ir": bool(p.get("ir")), "asset_rank": p.get("asset_rank"), "protected": bool(p.get("protected")),
-            "inj": p.get("inj"), "ll": p.get("ll")}
+            "inj": p.get("inj"), "ll": p.get("ll"),
+            # pending trades (2026-12-02, build_week_plan.py PENDING TRADES): a player traded in counts from "from", one traded away through "until"
+            "from": date.fromisoformat(p["from"]) if p.get("from") else None, "until": date.fromisoformat(p["until"]) if p.get("until") else None}
 
 
 def games_row(pl):
