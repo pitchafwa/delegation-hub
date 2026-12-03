@@ -5,3 +5,5 @@
 {"kind":"alert","ts":"2026-12-02T13:23:30-05:00","title":"Now: add Javon Small","body":"Open roster spot before 7pm, when today's first game locks roster moves. Rental: drop him after tomorrow's game, +37 pts. If he's gone: Isaiah Stewart.","priority":4,"ok":true}
 {"kind":"alert","ts":"2026-12-02T19:00:35-05:00","title":"Swap out Scottie Barnes by 8pm","body":"Scottie Barnes (G) is out (injury report).\nNo bench fit (adds now only count from tomorrow): leave it empty.","priority":5,"ok":true}
 {"kind":"late_scratch","ts":"2026-12-02T19:00:35-05:00","player":"Scottie Barnes","stage":1,"mins_to_tip":59,"swap":null}
+{"kind":"alert","ts":"2026-12-02T19:25:36-05:00","title":"Still starting Scottie Barnes (out)","body":"Scottie Barnes (G) is out (injury report).\nNo bench fit (adds now only count from tomorrow): leave it empty.","priority":5,"ok":true}
+{"kind":"late_scratch","ts":"2026-12-02T19:25:36-05:00","player":"Scottie Barnes","stage":2,"mins_to_tip":34,"swap":null}
