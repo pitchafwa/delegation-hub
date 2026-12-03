@@ -7,3 +7,5 @@
 {"kind":"late_scratch","ts":"2026-12-02T19:00:35-05:00","player":"Scottie Barnes","stage":1,"mins_to_tip":59,"swap":null}
 {"kind":"alert","ts":"2026-12-02T19:25:36-05:00","title":"Still starting Scottie Barnes (out)","body":"Scottie Barnes (G) is out (injury report).\nNo bench fit (adds now only count from tomorrow): leave it empty.","priority":5,"ok":true}
 {"kind":"late_scratch","ts":"2026-12-02T19:25:36-05:00","player":"Scottie Barnes","stage":2,"mins_to_tip":34,"swap":null}
+{"kind":"alert","ts":"2026-12-03T08:00:42-05:00","title":"Stash Moses Moody on IR","body":"Injured, Left Knee. Expected back about Dec 7. Add him, drop De'Anthony Melton, move him to IR. Then activate Immanuel Quickley with no drop. +167 rest of season.","priority":3,"ok":true}
+{"kind":"alert","ts":"2026-12-03T08:00:42-05:00","title":"Activate Immanuel Quickley from IR","body":"ESPN lists him day-to-day. He can't score from IR. Activate him and drop De'Anthony Melton. Do it before 7:30pm, when roster moves lock for today. +28 pts this week.","priority":4,"ok":true}
