@@ -2325,6 +2325,7 @@ const GLOSS=[
   ['All-play','The record a team would have if it played every other team every week. It measures strength without schedule luck.'],
   ['Luck','Actual wins minus the wins its all-play record says it should have. Plus means a kind schedule; it tends to even out.'],
   ['Proj pts/wk','Projected points per matchup over the next four full NBA weeks (weeks with far fewer games, like the NBA Cup break, are skipped), from the current rosters and NBA schedules.'],
+  ['Playoff pts/wk','Projected points per playoff matchup (weeks 20-22), from the current rosters and NBA schedules.'],
   ['Starts per matchup','Average started games per completed matchup this season, on the 40-game cap scale. Teams well under 40 leave points on the table.'],
   ['PO games','Games his NBA team plays in the fantasy playoffs (weeks 20-22), 9 to 12 across the league. A point in those weeks is worth far more to your title chances than a regular-season point.'],
   ['Proj','Projected final regular-season record, from the season simulation (19 matchups).'],
@@ -4712,6 +4713,7 @@ function renderStandings(){
     const wt=W.teams.find(x=>x.id===o.id)||{}, op=wt.opp!=null?W.teams.find(x=>x.id===wt.opp):null;
     const g=(o.res||[]).length, sp=SP&&SP.teams?SP.teams.find(x=>x.id===o.id):null, cw=SP?SP.current_week:1;
     const pw=projWeeks(sp,cw);
+    const pow=sp&&sp.proj?((SP.playoff_weeks)||[]).map(w=>sp.proj[String(w)]).filter(v=>v!=null):[];   // projected points per playoff matchup (one per week)
     const use=TU&&TU.rows?TU.rows.filter(r=>r.team===o.id&&r.y===W.season):[];            // this season's completed matchups only
     const st0=use.reduce((t,r)=>t+r.total,0)+(wt.starts_so_far||0), pts0=(o.pf||0)+(wt.pts_so_far||0);
     const pps=st0>0?pts0/st0:null;                                                                 // completed matchups plus the one in progress
@@ -4720,7 +4722,7 @@ function renderStandings(){
     const prev=wkAgo&&OH.days[wkAgo][o.abbrev]?OH.days[wkAgo][o.abbrev][1]:null;
     return {o,wt,op,g,name:wt.name||o.abbrev,me:o.id===ODDS.my_id,
       ppw:g?o.pf/g:null, papw:g?o.pa/g:null, apPct, luck:apPct!=null?o.wins+0.5*(o.t||0)-apPct*g:null,
-      projW:pw.length?pw.reduce((a,b)=>a+b,0)/pw.length:null, useAvg:use.length?use.reduce((t,r)=>t+r.total/r.cap*40,0)/use.length:null,
+      projW:pw.length?pw.reduce((a,b)=>a+b,0)/pw.length:null, poW:pow.length?pow.reduce((a,b)=>a+b,0)/pow.length:null, useAvg:use.length?use.reduce((t,r)=>t+r.total/r.cap*40,0)/use.length:null,
       trend, dT:prev!=null?o.title-prev:null, pps, inj:injBurden(o.id)};
   }).sort((a,b)=>(b.o.wins+0.5*(b.o.t||0))-(a.o.wins+0.5*(a.o.t||0))||(b.o.pf-a.o.pf)||(b.o.made-a.o.made));
   const nPO=(ODDS.teams[0].seed||[]).length||6;
@@ -4736,7 +4738,7 @@ function renderStandings(){
       <td class="num">${r.ppw!=null?r.ppw.toFixed(0):'—'}</td><td class="num">${r.papw!=null?r.papw.toFixed(0):'—'}</td>
       <td class="num" data-sort="${r.apPct??''}">${r.apPct!=null?`${(o.ap_w).toFixed(0)}-${(o.ap_l).toFixed(0)}`:'—'}</td>
       <td class="num" data-sort="${r.luck??''}">${r.luck!=null?`<span style="color:${r.luck>=0.5?'var(--good)':(r.luck<=-0.5?'var(--warn)':'inherit')}">${sg(r.luck,1)}</span>`:'—'}</td>
-      <td class="num">${r.projW!=null?r.projW.toFixed(0):'—'}</td><td class="num">${r.useAvg!=null?r.useAvg.toFixed(1):'—'}</td><td class="num">${r.pps!=null?r.pps.toFixed(1):'—'}</td><td class="num" data-sort="${r.inj??''}">${r.inj!=null?(r.inj<0.5?'0':r.inj.toFixed(0)):'—'}</td>
+      <td class="num">${r.projW!=null?r.projW.toFixed(0):'—'}</td><td class="num">${r.poW!=null?r.poW.toFixed(0):'—'}</td><td class="num">${r.useAvg!=null?r.useAvg.toFixed(1):'—'}</td><td class="num">${r.pps!=null?r.pps.toFixed(1):'—'}</td><td class="num" data-sort="${r.inj??''}">${r.inj!=null?(r.inj<0.5?'0':r.inj.toFixed(0)):'—'}</td>
       <td style="text-align:left;white-space:nowrap" data-sort="${wt.win_prob??''}">${live}</td>
       <td class="num" data-sort="${o.made}"><b>${pctf(o.made)}</b></td><td class="num" data-sort="${o.bye}">${pctf(o.bye)}</td><td class="num" data-sort="${o.title}"><b>${pctf(o.title)}</b></td>
       <td style="text-align:left;white-space:nowrap" data-sort="${r.dT??''}">${spark(r.trend,col)} <span class="num" style="color:${col}">${r.dT!=null?sg(r.dT*100,1):''}</span></td></tr>`; }).join('');
@@ -4763,7 +4765,7 @@ function renderStandings(){
     ppw:['Pts/wk',r=>r.ppw,r=>n0(r.ppw),'Pts/wk'], papw:['Opp pts/wk',r=>r.papw,r=>n0(r.papw),'Opp pts/wk'],
     ap:['All-play',r=>r.apPct,r=>r.apPct!=null?`${r.o.ap_w.toFixed(0)}-${r.o.ap_l.toFixed(0)}`:null,'All-play'],
     luck:['Luck',r=>r.luck,r=>r.luck!=null?sg(r.luck,1):null,'Luck'],
-    projW:['Proj pts/wk',r=>r.projW,r=>n0(r.projW),'Proj pts/wk'], use:['Starts per matchup',r=>r.useAvg,r=>n0(r.useAvg,1),'Starts'],
+    projW:['Proj pts/wk',r=>r.projW,r=>n0(r.projW),'Proj pts/wk'], poW:['Playoff pts/wk',r=>r.poW,r=>n0(r.poW),'Playoff/wk'], use:['Starts per matchup',r=>r.useAvg,r=>n0(r.useAvg,1),'Starts'],
     pps:['Points per start',r=>r.pps,r=>n0(r.pps,1),'Pts/start'], inj:['Injury burden',r=>r.inj,r=>r.inj!=null?(r.inj<0.5?'0':r.inj.toFixed(0)):null,'Inj pts/wk'],
     wk:['This week',r=>r.wt.win_prob,r=>r.wt.win_prob!=null?Math.round(r.wt.win_prob*100)+'%':null,'Win chance'],
     made:['Playoff odds',r=>r.o.made,r=>pctf(r.o.made),'Playoffs'], bye:['Bye odds',r=>r.o.bye,r=>pctf(r.o.bye),'Bye'],
@@ -4779,10 +4781,10 @@ function renderStandings(){
       const wk=wt.pts_so_far!=null&&op?`This week <b>${wt.pts_so_far.toFixed(0)}–${op.pts_so_far.toFixed(0)}</b> vs ${esc(op.abbrev)}${wt.win_prob!=null?' · '+Math.round(wt.win_prob*100)+'%':''}`:'';
       // the stat the big number shows is left out of the lines below
       const all=[['rec',`${o.wins}-${o.l||0}${o.t?'-'+o.t:''}`,'record'],['proj',pr(r),'proj'],['made',pctf(o.made),'playoffs'],['title',pctf(o.title),'title'],
-        ['ppw',n0(r.ppw),'pts/wk'],['projW',n0(r.projW),'proj/wk'],['pps',n0(r.pps,1),'PPS'],['luck',r.luck!=null?sg(r.luck,1):null,'luck',lkC(r)],
+        ['ppw',n0(r.ppw),'pts/wk'],['projW',n0(r.projW),'proj/wk'],['poW',n0(r.poW),'playoff/wk'],['pps',n0(r.pps,1),'PPS'],['luck',r.luck!=null?sg(r.luck,1):null,'luck',lkC(r)],
         ['papw',n0(r.papw),'opp/wk'],['ap',r.apPct!=null?`${o.ap_w.toFixed(0)}-${o.ap_l.toFixed(0)}`:null,'all-play'],['bye',pctf(o.bye),'bye'],['streak',o.streak||null,'streak'],
         ['use',n0(r.useAvg,1),'starts'],['inj',r.inj!=null?(r.inj<0.5?'0':r.inj.toFixed(0)):null,'inj/wk'],['dT',r.dT!=null&&Math.abs(r.dT)>=0.001?sg(r.dT*100,1):null,'title 7d',col]];
-      const CORE=['rec','proj','made','title','ppw','pps'], shown=k=>k==='rec'||((stFull||CORE.includes(k))&&k!==stSort.k&&!(k==='title'&&(stSort.k==='rec'||stSort.k==='team')));
+      const CORE=['rec','proj','made','title','ppw','poW','pps'], shown=k=>k==='rec'||((stFull||CORE.includes(k))&&k!==stSort.k&&!(k==='title'&&(stSort.k==='rec'||stSort.k==='team')));
       const stats=all.filter(x=>shown(x[0])).map(x=>[x[1],x[2],x[3]]);
       const row=tmRow({rank:rows.indexOf(r)+1,abbrev:o.abbrev,name:r.name,me:r.me,attr:`data-team="${esc(o.abbrev)}"`,chips:[tag],meta:wk,cls:'stWide',stats,
         key:{v:sk[2](r),l:sk[3],cls:stSort.k==='luck'?lkC(r):(stSort.k==='dT'?col:'')}});
@@ -4791,7 +4793,7 @@ function renderStandings(){
   pane.innerHTML=`<div class="controls"><span class="hint">Week ${ODDS.current_week} of 19 · ${ODDS.weeks_left} regular-season matchups left · top ${nPO} make the playoffs</span></div>
     <div class="stTiles">${tiles.map(([l,v])=>`<div><span>${l}</span><b>${v}</b></div>`).join('')}</div>
     ${isMobile()?`<div class="controls">${sortMenu('stSortSel',Object.entries(SK).map(([k,v])=>[k,v[0]]),stSort.k,stSort.asc).replace(/<\/div>$/,`<button type="button" id="stFullBtn" aria-pressed="${stFull}">${stFull?'Fewer':'More'}</button></div>`)}</div><div class="plList" id="standList">${listHtml}</div>`:''}
-    <div class="tablewrap"${isMobile()?' style="display:none"':''}><table id="standTbl"><thead><tr><th>Rk</th><th style="text-align:left">Team</th><th>Record</th><th>Proj</th><th style="text-align:left">Streak</th><th>Pts/wk</th><th>Opp pts/wk</th><th>All-play</th><th>Luck</th><th>Proj pts/wk</th><th data-gloss="Starts per matchup">Starts</th><th>PPS</th><th>Inj pts/wk</th><th style="text-align:left">This week</th><th>Playoffs</th><th>Bye</th><th>Title</th><th style="text-align:left">Title trend</th></tr></thead><tbody>${body}</tbody></table></div>
+    <div class="tablewrap"${isMobile()?' style="display:none"':''}><table id="standTbl"><thead><tr><th>Rk</th><th style="text-align:left">Team</th><th>Record</th><th>Proj</th><th style="text-align:left">Streak</th><th>Pts/wk</th><th>Opp pts/wk</th><th>All-play</th><th>Luck</th><th>Proj pts/wk</th><th>Playoff pts/wk</th><th data-gloss="Starts per matchup">Starts</th><th>PPS</th><th>Inj pts/wk</th><th style="text-align:left">This week</th><th>Playoffs</th><th>Bye</th><th>Title</th><th style="text-align:left">Title trend</th></tr></thead><tbody>${body}</tbody></table></div>
     <h2 class="todayH" style="margin-top:1.6rem">Seed odds</h2>
     <div class="tablewrap"><table class="heat seedTbl"><thead><tr><th style="text-align:left">Team</th>${Array.from({length:nPO},(_,k)=>`<th>${k+1}</th>`).join('')}<th>Out</th></tr></thead><tbody>${rows.map(r=>{ const sd=r.o.seed||[], out=1-(r.o.made||0);
       const cell=v=>`<td class="num" style="background:color-mix(in srgb,var(--accent) ${Math.round(Math.min(1,v/0.5)*70)}%,transparent)">${v>=0.005?(v*100).toFixed(0):''}</td>`;
@@ -4870,7 +4872,7 @@ async function renderCloud(){
       ${CT.slice().reverse().map(h=>`<tr><td>${new Date(h.date+'T12:00').toLocaleDateString(undefined,{month:'numeric',day:'numeric'})}</td><td>${ok(runOk(h),'✓','✗')}</td><td>${h.box&&!h.box.stale?pct(h.box.fp_exact):'–'}</td><td>${fair(h)&&h.models&&h.models.delco_season&&h.models.delco_season.n?pct(h.models.delco_season.within):'–'}</td><td>${fair(h)&&h.plan&&!h.plan.error?ok(planSame(h),'same','diff'):'–'}</td><td>${fair(h)&&h.plan&&h.plan.win_pc!=null?((h.plan.win_cloud-h.plan.win_pc)*100).toFixed(0):'–'}</td></tr>`).join('')}</table></div>`;
 }
 function renderAbout(){
-  const groups=[['This week',['Projected','Expected','Chance to play','Cap','Starts','Win chance','Net gain','Waivers']],['Player value',['Season value','Keeper value','Keeper rank','Keeper value, best case']],['League',['PO games','Proj','Pts/wk','Opp pts/wk','All-play','Luck','Proj pts/wk','Starts per matchup','PPS','Inj pts/wk','Playoffs','Bye','Title','Title trend']],['Trades',['Acceptance']]];
+  const groups=[['This week',['Projected','Expected','Chance to play','Cap','Starts','Win chance','Net gain','Waivers']],['Player value',['Season value','Keeper value','Keeper rank','Keeper value, best case']],['League',['PO games','Proj','Pts/wk','Opp pts/wk','All-play','Luck','Proj pts/wk','Playoff pts/wk','Starts per matchup','PPS','Inj pts/wk','Playoffs','Bye','Title','Title trend']],['Trades',['Acceptance']]];
   document.getElementById('aboutPane').innerHTML=`<h2>Glossary</h2>${groups.map(([g,ks])=>`<h3 class="glH">${g}</h3><dl class="gloss">${ks.map(k=>`<div><dt>${esc(k)}</dt><dd>${esc(GLOSS_MAP[k])}</dd></div>`).join('')}</dl>`).join('')}
     <h3 class="glH">Where the numbers come from</h3><dl class="gloss"><div><dt>DELCO</dt><dd>Our projection model for every player: per-stat aging curves updated against each game log, plus a pre-NBA model for rookies. Its rest-of-season numbers are averaged with ESPN's.</dd></div><div><dt>DailyFantasyFuel</dt><dd>Day-of projections that react to injury news; used for tonight's and tomorrow's games once the slate is posted.</dd></div></dl>`;
 }
