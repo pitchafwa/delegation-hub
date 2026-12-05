@@ -13,6 +13,7 @@ Keep this list current in the same session as any build or study.
 5. Position-eligibility gain tracker.
 6. Two-way / call-up tag on free agents (the rotation status already treats unused players as not playing).
 7. Offseason: grade the draft simulator on the 2026 draft; league draft history as a second market price; breakout extras (playstyle, role competition, news signals).
+8. Web Push alerts to the Home Screen app (asked 2026-12-05, not started; awaiting Tommy's go): replace ntfy with Delegation-branded notifications (app icon) on iOS 16.4+. Plan: `sw.js` push + notificationclick handlers; opt-in button in More > Alerts (permission needs a tap in the installed app); `/api/push/subscribe` Worker route saving the subscription to R2/KV, gated by the GitHub key; `alerts.py push()` sends via `pywebpush` with VAPID keys (private key in GitHub secrets only); re-subscribe on app open; failed sends show in the alert log. Run beside ntfy ~1 week. Trade-offs: no action buttons on iOS (one tap target, second link in the body) and no Time Sensitive/Focus breakthrough. Open question: retire ntfy after the trial, or keep it for urgent act-now alerts. Update `alerts/SETUP.md` when built.
 
 
 **Personal-tool roadmap (Tommy, 2026-11-19; the hub is a tool for Tommy alone, not a league site; staying public is fine; build in this order, approve each)**
