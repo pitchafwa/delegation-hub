@@ -237,6 +237,9 @@ select{background:var(--surface);color:var(--ink);border:1px solid var(--line-st
   .glH{font-size:1rem;margin:1.3rem 0 .4rem}.gloss{margin:0;display:flex;flex-direction:column;gap:.55rem}.gloss div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:.65rem .85rem}.gloss dt{font-weight:700}.gloss dd{margin:.15rem 0 0;color:var(--ink-soft);font-size:.875rem;line-height:1.5}
 .stTiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.5rem;margin:.2rem 0 1rem}.stTiles>div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:.55rem .75rem;display:flex;flex-direction:column;gap:.1rem}.stTiles span{font-size:.75rem;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.05em;font-family:"Barlow Condensed",sans-serif}.stTiles b{font-family:"Barlow Condensed",sans-serif;font-size:1.375rem}
   @media(min-width:721px){#standTbl tr.meRow td{background:color-mix(in srgb,var(--accent) 10%,transparent)}}@media(max-width:720px){#standTbl tr.meRow{background:color-mix(in srgb,var(--accent) 10%,var(--surface));border-color:var(--accent)}}@media(min-width:721px){#standTbl tr.cutRow td{border-bottom:2px dashed var(--line-strong)}}
+  /* desktop: the table outgrew the page (2026-12-04, Playoff pts/wk added): long team names clip, two-word headers wrap, slimmer trend line */
+  @media(min-width:721px){#standTbl .stName{display:inline-block;max-width:8.5rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}#standTbl thead th{white-space:normal;line-height:1.15}#standTbl .stWk .hint{display:block;font-size:.8em}}
+  @media(min-width:721px) and (max-width:1180px){#standTbl th:nth-child(5),#standTbl td:nth-child(5),#standTbl th:nth-child(7),#standTbl td:nth-child(7),#standTbl th:nth-child(8),#standTbl td:nth-child(8),#standTbl th:nth-child(12),#standTbl td:nth-child(12){display:none}}
   @media(max-width:720px){
     #standTbl td[data-label="Rk"]{grid-column:1;grid-row:1;border-bottom:1px solid var(--line) !important;font-size:1rem;font-weight:700;padding-bottom:.3rem !important;margin-bottom:.2rem}
     #standTbl td[data-label="Team"]{grid-column:2/-1;grid-row:1;border-bottom:1px solid var(--line) !important;padding-bottom:.3rem !important;margin-bottom:.2rem}
@@ -4726,20 +4729,20 @@ function renderStandings(){
       trend, dT:prev!=null?o.title-prev:null, pps, inj:injBurden(o.id)};
   }).sort((a,b)=>(b.o.wins+0.5*(b.o.t||0))-(a.o.wins+0.5*(a.o.t||0))||(b.o.pf-a.o.pf)||(b.o.made-a.o.made));
   const nPO=(ODDS.teams[0].seed||[]).length||6;
-  const spark=(v,col)=>{ if(v.length<2) return ''; const W2=84,H2=24,mx=Math.max(...v,0.01); return `<svg width="${W2}" height="${H2}" viewBox="0 0 ${W2} ${H2}" aria-hidden="true" style="vertical-align:middle"><polyline fill="none" stroke="${col}" stroke-width="1.8" points="${v.map((x,i)=>`${(i/(v.length-1)*(W2-4)+2).toFixed(1)},${(H2-2-x/mx*(H2-4)).toFixed(1)}`).join(' ')}"/></svg>`; };
+  const spark=(v,col)=>{ if(v.length<2) return ''; const W2=60,H2=24,mx=Math.max(...v,0.01); return `<svg width="${W2}" height="${H2}" viewBox="0 0 ${W2} ${H2}" aria-hidden="true" style="vertical-align:middle"><polyline fill="none" stroke="${col}" stroke-width="1.8" points="${v.map((x,i)=>`${(i/(v.length-1)*(W2-4)+2).toFixed(1)},${(H2-2-x/mx*(H2-4)).toFixed(1)}`).join(' ')}"/></svg>`; };
   const sg=(v,d=0)=>(v>=0?'+':'')+v.toFixed(d);
   const body=rows.map((r,i)=>{ const o=r.o, wt=r.wt, op=r.op;
     const rec=`${o.wins}-${o.l||0}${o.t?'-'+o.t:''}`;
     const live=wt.pts_so_far!=null&&op?`<b>${wt.pts_so_far.toFixed(0)}</b>–${op.pts_so_far.toFixed(0)} <span class="hint">vs ${esc(op.abbrev)} · ${wt.win_prob!=null?Math.round(wt.win_prob*100)+'%':''}</span>`:'—';
     const col=r.dT==null?'var(--ink-soft)':(r.dT>=0.005?'var(--good)':(r.dT<=-0.005?'var(--warn)':'var(--ink-soft)'));
     return `<tr class="${r.me?'meRow':''}${i===nPO-1?' cutRow':''}" data-team="${esc(o.abbrev)}">
-      <td class="num">${i+1}</td><td style="text-align:left"><b>${esc(o.abbrev)}</b> <span class="hint">${esc(r.name)}</span>${o.clinch==='bye'?' <span class="clTag">clinched bye</span>':(o.clinch==='playoffs'?' <span class="clTag">clinched playoffs</span>':'')}${o.elim?' <span class="clTag out">eliminated</span>':''}</td>
+      <td class="num">${i+1}</td><td style="text-align:left"><b>${esc(o.abbrev)}</b> <span class="hint stName" title="${esc(r.name)}">${esc(r.name)}</span>${o.clinch==='bye'?' <span class="clTag">clinched bye</span>':(o.clinch==='playoffs'?' <span class="clTag">clinched playoffs</span>':'')}${o.elim?' <span class="clTag out">eliminated</span>':''}</td>
       <td class="num" data-sort="${o.wins+0.5*(o.t||0)+o.pf/1e7}"><b>${rec}</b></td><td class="num" data-sort="${o.exp_wins}">${o.exp_wins!=null?`${Math.round(o.exp_wins)}-${Math.max(0,19-Math.round(o.exp_wins))}`:'—'}</td><td style="text-align:left" data-sort="${o.streak?(o.streak[0]==='W'?1:-1)*+o.streak.slice(1):0}">${o.streak||'—'}</td>
       <td class="num">${r.ppw!=null?r.ppw.toFixed(0):'—'}</td><td class="num">${r.papw!=null?r.papw.toFixed(0):'—'}</td>
       <td class="num" data-sort="${r.apPct??''}">${r.apPct!=null?`${(o.ap_w).toFixed(0)}-${(o.ap_l).toFixed(0)}`:'—'}</td>
       <td class="num" data-sort="${r.luck??''}">${r.luck!=null?`<span style="color:${r.luck>=0.5?'var(--good)':(r.luck<=-0.5?'var(--warn)':'inherit')}">${sg(r.luck,1)}</span>`:'—'}</td>
       <td class="num">${r.projW!=null?r.projW.toFixed(0):'—'}</td><td class="num">${r.poW!=null?r.poW.toFixed(0):'—'}</td><td class="num">${r.useAvg!=null?r.useAvg.toFixed(1):'—'}</td><td class="num">${r.pps!=null?r.pps.toFixed(1):'—'}</td><td class="num" data-sort="${r.inj??''}">${r.inj!=null?(r.inj<0.5?'0':r.inj.toFixed(0)):'—'}</td>
-      <td style="text-align:left;white-space:nowrap" data-sort="${wt.win_prob??''}">${live}</td>
+      <td class="stWk" style="text-align:left;white-space:nowrap" data-sort="${wt.win_prob??''}">${live}</td>
       <td class="num" data-sort="${o.made}"><b>${pctf(o.made)}</b></td><td class="num" data-sort="${o.bye}">${pctf(o.bye)}</td><td class="num" data-sort="${o.title}"><b>${pctf(o.title)}</b></td>
       <td style="text-align:left;white-space:nowrap" data-sort="${r.dT??''}">${spark(r.trend,col)} <span class="num" style="color:${col}">${r.dT!=null?sg(r.dT*100,1):''}</span></td></tr>`; }).join('');
   // headline tiles: only the ones the season has data for yet
