@@ -49,7 +49,7 @@ Follow-ups, same day: (1) free agents too: a free agent ESPN lists OUT plays fro
 - Keepers page: holistic rework (Tommy, 11-19: it feels like it needs one). OPEN, scope with Tommy before the keeper deadline / offseason. More sub-pages (Keep / pass, Cloud test, Settings) look thin; fine as they fill up, revisit with the Keepers rework.
 
 **Waiting on a date** (updated 2026-12-05)
-- Dec 7 and 14: check-ins on the cloud daily refresh after the 12-01 switch. NOTE: no enabled scheduled task covers these (the old Monday trial review is switched off); do them by hand or ask Tommy about a task.
+- Dec 7 and 14: check-ins on the cloud daily refresh after the 12-01 switch. Covered since 2026-12-05 by a short cloud-refresh check added to the Monday free-agent task (Dec 7 and 14 runs) and the Dec 14 blend study (question 2e).
 - Dec 14: blend study (task `fantasy-hub-blend-study`: next-few-days DELCO vs the old number, free agents vs DFF, free-agent markdown size, where DELCO misses vs Vegas/DFF, DARKO) and the bench-cover re-check (first check 11-16: real but small; change to day_options proposed, awaiting Tommy).
 - December: recheck how often ESPN return dates come true (first check 11-16: 39% on time, 41 players); watch whether newly posted NBA Cup games change anything.
 - Mondays: free-agent markdown check (task `fantasy-hub-fa-bias-weekly`). Its prompt says to suggest turning itself off if every week since 11-30 is unremarkable.
