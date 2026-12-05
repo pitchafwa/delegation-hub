@@ -1,0 +1,52 @@
+# Fantasy Hub: decisions and the reasons behind them
+
+Standing rules. BACKLOG.md has the build history and study results; add to this file when Tommy settles something. Recorded 2026-12-05 from chat and notes.
+
+## How to work
+- The hub is a tool for Tommy alone, to win the league (11-19). Not a league website. Staying public is fine.
+- Tommy approves significant model changes. Research first, recommend, then build one approved item at a time. Check-ins and studies report only.
+- Before calling something open, check the code, git log, the `*study*` / `st_*` scripts and RESEARCH_*.md, and update BACKLOG.md "CURRENT STATUS" in the same session. (11-05: five "open" items turned out to be done.)
+- Progress updates in plain English, short, no file or function names. Tommy mostly reads on his phone.
+- No explainer or method text on pages; the Glossary covers what numbers mean.
+- Long model fits: don't promise tight finish times. Keep local jobs under about 3 GB with a free-memory guard (a heavy job once crashed the PC).
+- After any change to the season forecast or playoff simulation, run rebuild_odds_history.py so the title-odds trend lines stay comparable (11-07).
+- The projection engine is called DELCO (Delegation League Composite).
+
+## Where it runs
+- The cloud has been the live refresh since 12-01: the 30-day side-by-side trial matched, and the laptop was often late, early or missing. Laptop tasks are disabled, kept as a fallback.
+- Every new nightly step goes in refresh_all.py and must only use inputs the cloud checkout or R2 has.
+- A Cloudflare timer starts the workflows because GitHub's own scheduler ran hours late.
+- The repo is public: raw and third-party data stay out of git.
+
+## Data sources
+- FantasyPros is not scraped (terms allow personal single copy only; repo is public). Its free API needs a key Tommy would request himself.
+- optimal-bet.com is not scraped (terms ban it). DailyFantasyFuel Premium and The Odds API props were declined on price.
+- DailyFantasyFuel: free table only, fetched politely; don't republish a raw log of their numbers.
+- Free player props come from ESPN's public DraftKings feed. DailyFantasyFuel still wins for the players it posts; Vegas numbers are trimmed 3% (graded 12-01), raw values kept for monitoring.
+- DARKO is logged and shown for comparison but feeds no model until the blend study says so.
+
+## Model and plan
+- Choosing who to start uses a player's points if he plays, not discounted by his chance of playing: by tip-off we know and can swap. Chance of playing matters for the games cap and for cover (10-17).
+- Healthy players are sometimes parked on IR on purpose (it holds an extra player). Never assume an automatic activate-and-drop; activate only if the adds it unlocks beat staying (11-01).
+- A healthy player in an IR spot counts as available in the forecast and odds (12-02): any IR spot used to mean a long injury, which badly understated a rival.
+- Over 15 players, the forecast cuts whoever the team would miss least given the schedule, the same way the trade analyzer does (12-02): rating-only cuts made the analyzer and the forecast disagree on the same trade. If two parts of the site disagree, look for different roster rules first.
+- Accepted trades still in league review count from their execution day (12-02).
+- Pickups are valued over about two weeks with a trend-aware level, because pickups rarely last longer (11-12).
+- Asset value looks 5 seasons ahead (a site setting, 11-12): 10 was too long for scarce keepers in a league whose keeper rules change. Never hard-code 10. League draft picks can take any unrostered player, so pick values come from league draft history, not the horizon.
+- Playoff study (11-16): don't apply Tommy's team's 2025-26 manager habits (he only started managing it this season). Treat past late-season tank resting as an upper bound under the new lottery.
+- Waivers: standard, 24 hours, only on dropped players; everyone else unrostered is added instantly (10-10).
+- Minimum net gain for a move stays at 6 until Tommy's own results say otherwise.
+- Tommy decides tanking himself.
+
+## Trades
+- Owners here don't give up stars for quantity; acceptance is modelled on how this league values players.
+- Traded draft picks aren't visible on ESPN: when Tommy reports one, add it to ingest/research/draft_trades.json (the trade context rebuilds weekly).
+- Daily-plan Keep/Pass choices don't carry into trades; the trade sheet has its own never/must toggles.
+- "Why they'd say yes" bullets are not AI-written; Tommy writes his own pitch.
+
+## Alerts, controls, UI
+- Phone alerts only when there is something to do; everything else quietly rebuilds the plan (10-23). One alert per problem, units "pts", deadlines are the day's first tip for adds, drops and IR.
+- Tommy keeps control of lineups and moves: buttons, no daily auto-setter.
+- Ask box: the AI only picks the question and settings; it never produces numbers or advice.
+- GitHub key for the site buttons lives only in Tommy's browser. Never print or publish the phone-alert topic.
+- Design rules are in README.md "Design system".

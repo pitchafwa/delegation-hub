@@ -8,21 +8,49 @@ preseason prediction ledger.
 **Live board:** https://delegation-hub.tommy-valtin.workers.dev (Cloudflare Worker delegation-hub; the old https://pitchafwa.github.io/delegation-hub/ still deploys as a backup)
 
 ## Layout
-- `dashboard/` - the static site (`index.html` + `hub_data.json` + `breakout_history.json`). Deployed to GitHub Pages by `.github/workflows/pages.yml` on every push that touches it.
-- `ingest/research/` - all model/pipeline code (Kalman engine, breakout models, asset value, freeze/grade scripts).
-- `BACKLOG.md` - findings, caveats, and the approved-one-at-a-time to-do list.
+- `dashboard/` - the static site (`index.html` plus the JSON it reads).
+- `src/worker.js` + `wrangler.jsonc` - the Cloudflare Worker (static files, `/api/ask`).
+- `cloudflare/timer/` - the timer Worker that starts the GitHub workflows (schedule in `index.js`).
+- `ingest/research/` - all model and pipeline code. `ledger/` - what the plan projected and suggested.
+- `.github/workflows/` - refreshes, alerts, site buttons, deploy.
+- `BACKLOG.md` (status and to-do, top section is the source of truth), `DECISIONS.md` (rules and why), `RESEARCH_*.md`, `PLAN_trade_deadline.md`.
 
 ## Not in this repo (by design)
-Raw and third-party data pulls (`ingest/research/data/*`: game logs, college/Torvik data, ESPN pulls) and
-secrets (`.env` with ESPN cookies). Regenerate data with the `pull_*` / `prep_*` scripts; the pipeline needs
-a local `.env` with `LEAGUE_ID`, `ESPN_S2`, `SWID` (see `ingest/config.py`).
+Raw and third-party data (`ingest/research/data/*`, apart from a few model files listed in `.gitignore`) and secrets (`.env` with `LEAGUE_ID`, `ESPN_S2`, `SWID`; see `ingest/config.py`).
+GitHub Actions secrets: `ESPN_S2`, `SWID`, `NTFY_TOPIC`, `CLOUDFLARE_API_TOKEN`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (`ODDS_API_KEY` is referenced but unused). Alerts setup: `alerts/SETUP.md`.
 
-## Rebuild the site
+## What refreshes itself (all in the cloud; times New York)
+- `refresh-league.yml` 5:35am: rosters, NBA schedule, plan, forecast, odds.
+- `refresh-model.yml` 5:50am: the daily model refresh (`refresh_all.py` with `HUB_CLOUD=1`); model data is kept in the R2 bucket `delegation-hub-data`.
+- `refresh-gameday.yml`: plan rebuilds through the afternoon, evening and just after midnight.
+- `alerts.yml`: phone alerts and the live matchup, as often as every 5 minutes.
+- `cloud-test-dff.yml` ("DFF monitor", name kept from the trial): every 10 minutes.
+- `pages.yml` deploys every `dashboard/` push to Cloudflare and the old GitHub Pages backup.
+
+## Local work
+Before ANY local study or rebuild that reads `ingest/research/data` (from `ingest/`), then `git pull`:
 ```
-cd ingest
-uv run python research/build_hub_data.py   # writes dashboard/hub_data.json + breakout_history.json
+.venv/Scripts/python research/cloud_data.py pull
 ```
-then commit and push; Pages redeploys automatically.
+It needs `npx wrangler login` once. Don't run `pull_recent_gamelogs.py` (it mixes NBA-site files into the cloud's ESPN-built ones).
+
+- Preview the site: launch.json entry `rookie-board` (port 4178).
+- Code changes take effect in the cloud once pushed to `main`. The `cloud/data.tar.zst` data is written by the cloud only.
+- Push when the bots are committing: `git stash -q && git pull -q --rebase && git push -q; git stash pop -q`. On an `odds_history.json` conflict after a rebuild, keep the rebuilt file.
+- Forecast what-ifs (`build_schedule_plan.py`): `SP_HUB` (run on a copy of the dashboard folder), `SPOT_CAP`, `SPOT_DAY`, `SPOT_SCHED`, `HEALTHY_IR`.
+- After a forecast or playoff-sim change (from `ingest/`; `--dry` first, about 13 minutes or more):
+```
+.venv/Scripts/python research/rebuild_odds_history.py
+```
+- Deploy the timer after editing it: `npx wrangler deploy` in `cloudflare/timer/`. The site itself deploys through `pages.yml`.
+- Claude check-ins (blend study, calibration, free-agent check, tanking review) run on Tommy's PC; schedules are listed in the workspace's `_restore/backup/scheduled-tasks/`.
+
+## Rebuild the board data by hand
+Normally the daily refresh does this. After a data pull (from `ingest/`):
+```
+uv run python research/build_hub_data.py
+```
+then commit and push `dashboard/`.
 
 ## Preseason ledger
 `ingest/research/freeze_breakout_ledger.py` locks the breakout predictions at the 2026-10-20 season opener into
