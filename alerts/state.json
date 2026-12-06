@@ -28,7 +28,7 @@
   "3907497": {
    "date": "2026-12-06",
    "espn": "OUT",
-   "official": "Questionable"
+   "official": "Out"
   },
   "4065648": {
    "date": "2026-12-06",
@@ -122,11 +122,11 @@
  "pickup_sent": {},
  "plan_announced": {},
  "plan_rebuild": {
-  "at": "2026-12-06T15:00:43+00:00",
+  "at": "2026-12-06T19:20:30+00:00",
   "sig": "6430,3135045,3907497,4065648,4065733,4066328,4066436,4277905,4395724,4431680,4431785,4432194,4433083,4433134,4683678,5041939,5041955,5144091",
-  "why": "roster changed: -Allen Graves"
+  "why": "NBA injury report: Dejounte Murray Questionable to Out"
  },
- "report_rebuild_sig": "2026-12-03:Robert Williams III Questionable to Out",
+ "report_rebuild_sig": "2026-12-06:Dejounte Murray Questionable to Out",
  "rosterfix_sent": {
   "3907497:to_ir": "2026-12-06"
  },
