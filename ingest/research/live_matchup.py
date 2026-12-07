@@ -200,9 +200,9 @@ def main():
         days = [first + timedelta(days=i) for i in range(7)]
     if plan_match:
         cap = W["matchup"]["cap"]
-    else:                                                   # ESPN's rule: per-day limit x days with games, whole number (season_calendar.games_cap)
+    else:                                                   # the saved calendar's cap for this matchup (counted on ESPN's game days)
         import season_calendar as _SC
-        cap = float(_SC.games_cap(sum(1 for d in days if d.isoformat() in _SC._schedule_days_iso())))
+        cap = float(next(p["cap"] for p in _SC.load()["periods"] if p["id"] == mp))
     sp_of = lambda d: (d - SEASON_START).days + 1
     today_sp = sp_of(TODAY)
 

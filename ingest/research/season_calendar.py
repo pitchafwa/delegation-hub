@@ -9,8 +9,10 @@ All-Star matchup Feb 15-28, matchups 19-22 = Mon-Sun weeks with the playoffs = 2
   * after that, Monday-Sunday weeks. ESPN's fantasy season has M matchup periods in total (regular-season count + playoff rounds); M-1 normal weeks after the opener plus ONE extra
     week that is merged into the lightest regular-season week (the All-Star break: fewest NBA games), giving that matchup 14 days. Total scoring periods = opener days + 7 x M.
   * playoff weeks = the last `rounds` periods; rounds come from ESPN's playoffTeamCount (6 teams = 3 rounds);
-  * cap (games-played limit) = ESPN's per-scoring-period limit (lineupSlotStatLimits, 40/7) x the matchup's days WITH NBA games, rounded down: the limit is reached at the nearest whole
-    number (2026-11-02, Tommy: week 1's 34.29 behaved as 34, RIP's 34 games were flagged limitExceeded; election-day week 3 has 6 game days = 34, not 40).
+  * cap (games-played limit) = ESPN's per-scoring-period limit (lineupSlotStatLimits, 40/7) x the matchup's days on which ESPN'S OWN pro schedule lists a game, rounded to
+    the nearest whole number (2026-11-02, Tommy: week 1's 34.29 behaved as 34, RIP's 34 games were flagged limitExceeded; election-day week 3 has 6 game days = 34, not 40).
+    ESPN's days, not the NBA's (2026-12-07, Tommy): the NBA Cup final is on the NBA schedule but counts for no stats and ESPN leaves it off, so Cup week 8 is 29, not 34.
+    The dates are saved as espn_game_dates and reused if ESPN can't be read; the NBA schedule is only the last resort.
 ESPN supplies the counts (matchupPeriodCount, playoffTeamCount, finalScoringPeriod) when a league object is available (refresh(lg), run early in the workflows); the result is
 written to dashboard/season_calendar.json so scripts without ESPN access (schedule plan, draft data, alerts) read the same answer. If that file and ESPN are both unavailable the
 defaults below are used (19 regular matchups + 3 playoff rounds, as this league is set up).
@@ -35,7 +37,7 @@ def rounds_for(teams):
     return 1 if teams <= 2 else (2 if teams <= 4 else 3)
 
 
-def compute(regular=DEFAULT_REGULAR, rounds=DEFAULT_ROUNDS, games_by_day=None, cap_per_day=CAP_PER_7 / 7.0, adds_per_day=8 / 7.0):
+def compute(regular=DEFAULT_REGULAR, rounds=DEFAULT_ROUNDS, games_by_day=None, cap_per_day=CAP_PER_7 / 7.0, adds_per_day=8 / 7.0, espn_dates=None):
     games_by_day = games_by_day or _schedule_days()
     opener = min(games_by_day)
     m_total = regular + rounds
@@ -81,7 +83,8 @@ def compute(regular=DEFAULT_REGULAR, rounds=DEFAULT_ROUNDS, games_by_day=None, c
     periods = []
     for k, (a, b) in enumerate(spans, start=1):
         n = (b - a).days + 1
-        gd = sum(1 for i in range(n) if games_by_day.get(a + timedelta(days=i), 0) > 0)
+        span = [a + timedelta(days=i) for i in range(n)]
+        gd = sum(1 for x in span if (x.isoformat() in espn_dates if espn_dates else games_by_day.get(x, 0) > 0))
         periods.append({"id": k, "start": a.isoformat(), "end": b.isoformat(), "days": n, "game_days": gd, "cap": games_cap(gd, cap_per_day), "adds": games_cap(gd, adds_per_day),
                         "cap_exact": round(cap_per_day * gd, 2), "playoff": k > m_total - rounds})
     return {"opener": opener.isoformat(), "periods": periods, "last_week": len(periods), "regular_weeks": regular, "playoff_rounds": rounds,
@@ -95,6 +98,13 @@ def _schedule_days_iso():
 def games_cap(game_days, cap_per_day=CAP_PER_7 / 7.0):
     """ESPN's per-matchup limit (games played, or adds with the adds-per-day rate): per-day limit x days with NBA games, rounded to the nearest whole number"""
     return int(math.floor(cap_per_day * game_days + 0.5))     # nearest whole number: ESPN shows 7 adds for 6 game days x 8/7 = 6.86 (2026-11-02), and 34 games for 34.29
+
+
+def espn_game_dates(lg, first_day):
+    """the dates on which ESPN's pro schedule lists at least one NBA game (scoring period 1 = the opener)"""
+    teams = lg.espn_request.get_pro_schedule()["settings"]["proTeams"]
+    sps = {int(k) for t in teams for k, v in (t.get("proGamesByScoringPeriod") or {}).items() if v}
+    return sorted((first_day + timedelta(days=sp - 1)).isoformat() for sp in sps)
 
 
 def load():
@@ -147,17 +157,25 @@ def refresh(lg):
         adds_per_day = float(lg.espn_request.league_get(params={"view": ["mSettings"]})["settings"]["acquisitionSettings"]["matchupAcquisitionLimit"])
     except Exception as ex:
         print("season_calendar: could not read ESPN's adds limit, using 8 per 7 days:", repr(ex)[:80])
-    cal = compute(regular, rounds, cap_per_day=cap_per_day, adds_per_day=adds_per_day)
-    cal["cap_per_day"], cal["adds_per_day"] = round(cap_per_day, 6), round(adds_per_day, 6)
-    if final_sp and int(final_sp) != cal["final_scoring_period"]:
-        print(f"season_calendar WARNING: computed {cal['final_scoring_period']} scoring periods but ESPN says {final_sp}; check the matchup lengths")
-        cal["warning"] = f"ESPN final scoring period {final_sp} != computed {cal['final_scoring_period']}"
     old = None
     try:
         old = json.load(open(CAL_PATH, encoding="utf-8")) if CAL_PATH.exists() else None
     except Exception:
         old = None
-    if old and old.get("periods") == cal["periods"] and old.get("verified") and not cal.get("warning"):
+    dates = None
+    try:
+        dates = espn_game_dates(lg, min(_schedule_days()))
+    except Exception as ex:
+        print("season_calendar: could not read ESPN's pro schedule, keeping the last saved game days:", repr(ex)[:80])
+    dates = dates or (old or {}).get("espn_game_dates")
+    cal = compute(regular, rounds, cap_per_day=cap_per_day, adds_per_day=adds_per_day, espn_dates=set(dates or ()))
+    if dates:
+        cal["espn_game_dates"] = dates
+    cal["cap_per_day"], cal["adds_per_day"] = round(cap_per_day, 6), round(adds_per_day, 6)
+    if final_sp and int(final_sp) != cal["final_scoring_period"]:
+        print(f"season_calendar WARNING: computed {cal['final_scoring_period']} scoring periods but ESPN says {final_sp}; check the matchup lengths")
+        cal["warning"] = f"ESPN final scoring period {final_sp} != computed {cal['final_scoring_period']}"
+    if old and old.get("periods") == cal["periods"] and old.get("espn_game_dates") == cal.get("espn_game_dates") and old.get("verified") and not cal.get("warning"):
         return old
     try:
         ok, bad = verify_against_espn(lg, cal)
