@@ -14,7 +14,7 @@
    "bensaraf": "Out",
    "egordemin": "Probable",
    "hannessteinbach": "Out",
-   "pellelarsson": "Questionable"
+   "pellelarsson": "Probable"
   }
  },
  "irback_sent": {
@@ -125,11 +125,11 @@
  "pickup_sent": {},
  "plan_announced": {},
  "plan_rebuild": {
-  "at": "2026-12-06T22:40:34+00:00",
+  "at": "2026-12-07T16:20:39+00:00",
   "sig": "6430,3135045,3907497,4065648,4065733,4066328,4066436,4277905,4395724,4431680,4431785,4432194,4433083,4433134,4683678,5041939,5041955,5144091",
-  "why": "scheduled build at 22:07Z did not run (plan from 20:06Z)"
+  "why": "NBA injury report: Pelle Larsson Questionable to Probable"
  },
- "report_rebuild_sig": "2026-12-06:Dejounte Murray Questionable to Out",
+ "report_rebuild_sig": "2026-12-07:Pelle Larsson Questionable to Probable",
  "rosterfix_sent": {
   "3907497:to_ir": "2026-12-06"
  },
