@@ -12,7 +12,7 @@
   "date": "2026-12-07",
   "st": {
    "bensaraf": "Out",
-   "egordemin": "Probable",
+   "egordemin": "Available",
    "hannessteinbach": "Out",
    "pellelarsson": "Probable"
   }
@@ -125,11 +125,11 @@
  "pickup_sent": {},
  "plan_announced": {},
  "plan_rebuild": {
-  "at": "2026-12-07T16:20:39+00:00",
+  "at": "2026-12-07T18:20:41+00:00",
   "sig": "6430,3135045,3907497,4065648,4065733,4066328,4066436,4277905,4395724,4431680,4431785,4432194,4433083,4433134,4683678,5041939,5041955,5144091",
-  "why": "NBA injury report: Pelle Larsson Questionable to Probable"
+  "why": "NBA injury report: Egor Demin Probable to Available"
  },
- "report_rebuild_sig": "2026-12-07:Pelle Larsson Questionable to Probable",
+ "report_rebuild_sig": "2026-12-07:Egor Demin Probable to Available",
  "rosterfix_sent": {
   "3907497:to_ir": "2026-12-06"
  },
