@@ -20,3 +20,4 @@
 {"kind":"alert","ts":"2026-12-08T08:00:44-05:00","title":"Activate Scotty Pippen Jr. from IR now","body":"NBA injury report: questionable tonight. ESPN still lists him out and may not update before IR moves lock at 7pm. Once he's on your bench you can start or sit him right up to his tip.","priority":4,"ok":true}
 {"kind":"alert","ts":"2026-12-08T13:00:41-05:00","title":"Swap out Ty Jerome by 9:30pm","body":"Ty Jerome (PG) is out (injury report).\nNo bench fit. Free agent: Javon Small (~28 pts), costs an add. Add him before 7pm, when roster moves lock.","priority":4,"ok":true}
 {"kind":"late_scratch","ts":"2026-12-08T13:00:41-05:00","player":"Ty Jerome","stage":1,"mins_to_tip":509,"swap":null}
+{"kind":"alert","ts":"2026-12-08T13:06:39-05:00","title":"Move Ty Jerome to IR","body":"He's out. Free move; it opens a roster spot. +70 pts this week.","priority":4,"ok":true}
