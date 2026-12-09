@@ -2366,7 +2366,7 @@ for tm in out_teams:
         # same calibrated model as the live tracker (win_prob_model.json; live_matchup.py), so the League tab and the Today card agree:
         # margin so far + 0.72 x the expected remaining margin, over the measured spread for the days left (was: full margin / (253 x sqrt 2) x sqrt(share left))
         sf = tm["pts_so_far"] - next(x["pts_so_far"] for x in out_teams if x["id"] == o)
-        tm["win_prob"] = round(_Phi((sf + WP_BETA * (diff - sf)) / wp_sigma(max(len(plan_days), 0.25))), 3)
+        tm["win_prob"] = round(_Phi((sf + WP_BETA * (diff - sf)) / wp_sigma(max(sum(1 for d_ in plan_days if games.get(d_)) or len(plan_days), 0.25))), 3)   # days with no NBA games add no uncertainty (2026-12-09)
         if tm["abbrev"] == MY_ABBREV:                   # Road ahead on the Today page: what a point is worth this week vs next week (same scale)
             tm["lev_now"] = round(this_week_value(1.0), 2) if THIS_WEEK_COUNTS else 0.0
             tm["lev_next"] = NEXT_LEV

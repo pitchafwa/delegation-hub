@@ -466,7 +466,7 @@ def main():
     frac_today = 0.0
     if full_day[my_id] + full_day[opp_id] > 0:
         frac_today = min(1.0, (rem_today[my_id] + rem_today[opp_id]) / (full_day[my_id] + full_day[opp_id]))
-    elif TODAY in days:
+    elif TODAY in days and not (games_known and not nba_today):    # no NBA games today (2026-12-09): no phantom half day of uncertainty either
         frac_today = 0.5
     rem_days = frac_today + fut_days
     exp_rem = {tid: rem_today[tid] + fut[tid] for tid in (my_id, opp_id)}
