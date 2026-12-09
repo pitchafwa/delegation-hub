@@ -9,7 +9,7 @@ from pathlib import Path
 
 import requests
 
-from team_abbr import FIX
+from team_abbr import FIX, is_cup_final
 
 sys.stdout.reconfigure(encoding="utf-8")
 HUB = Path(__file__).resolve().parent.parent.parent / "dashboard"
@@ -24,6 +24,8 @@ while d <= END:
             j, _ = {}, time.sleep(2)
     day, tvd = [], {}
     for ev in j.get("events", []):
+        if is_cup_final(ev):
+            continue                  # does not count in fantasy
         comp = ev["competitions"][0]["competitors"]
         h = next((c for c in comp if c["homeAway"] == "home"), None)
         a = next((c for c in comp if c["homeAway"] == "away"), None)

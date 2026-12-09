@@ -47,7 +47,7 @@ SLOTS = ["PG", "SG", "SF", "PF", "C", "G", "F", "UT", "UT", "UT"]
 CAP_PER_7 = 40.0
 ADDS_PER_DAY = 8 / 7
 WEEK_SD = 253.0                             # measured week-to-week SD of a team's weekly points (2025-26)
-from team_abbr import canon
+from team_abbr import canon, is_cup_final
 import late_swap as LS
 ET = ZoneInfo("America/New_York")
 
@@ -235,6 +235,8 @@ for d in [days[0] - timedelta(days=1)] + days + LOOK_DAYS:
     g = {}
     o = {}
     for ev in j.get("events", []):
+        if is_cup_final(ev):
+            continue                  # the NBA Cup final does not count in fantasy (ESPN shows no game for its players)
         comp = ev["competitions"][0]["competitors"]
         abs_ = [canon(c["team"].get("abbreviation")) for c in comp if c["team"].get("abbreviation")]
         for c in comp:

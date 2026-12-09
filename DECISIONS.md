@@ -50,3 +50,5 @@ Standing rules. BACKLOG.md has the build history and study results; add to this 
 - Ask box: the AI only picks the question and settings; it never produces numbers or advice.
 - GitHub key for the site buttons lives only in Tommy's browser. Never print or publish the phone-alert topic.
 - Design rules are in README.md "Design system".
+
+- **NBA Cup final does not count (2026-12-09).** ESPN shows no game for its players (Tatum, Fri 12/11) and the 2025-26 final (12/16/2025) scored 0 for all 12 teams; the season calendar (ESPN pro schedule) already had no game day there. Scoreboard reads skip events noted "NBA Cup Championship" (`team_abbr.is_cup_final`: plan, schedule pull, live tracker).

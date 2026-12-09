@@ -67,7 +67,7 @@ GAME_INFO = {}             # canon team -> {state pre/in/post, clock text, tip} 
 def game_progress():
     """canon NBA team -> share of its game still to play today (1.0 = not started, 0.0 = final), from ESPN's public NBA scoreboard (the NBA's own live feed blocks scripts).
     {} if unavailable: then a player counts as 'to play' until ESPN marks him as having played, which is the old behaviour."""
-    from team_abbr import canon
+    from team_abbr import canon, is_cup_final
     evs = None
     for _try in range(3):                  # a failed fetch made every starter count as playing today: one-point win-chance drops of ~15 (2026-10-27/28)
         try:
@@ -77,6 +77,7 @@ def game_progress():
         except Exception as ex:
             print("NBA scoreboard unavailable:", repr(ex)[:80])
         time.sleep(4)
+    evs = [e for e in (evs or []) if not is_cup_final(e)]       # the NBA Cup final does not count in fantasy
     if not evs:
         return {}
     out = {}

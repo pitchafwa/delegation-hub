@@ -21,3 +21,12 @@ FIX = {
 def canon(abbr):
     """Normalize one team abbreviation to its current, canonical form. Passes through anything already canonical or unrecognized."""
     return FIX.get(abbr, abbr)
+
+
+def is_cup_final(ev):
+    """the NBA Cup championship game is played on top of the 82 and does not count in ESPN fantasy (2026-12-09, Tommy: Tatum shows no game that Friday; the 2025-26 final on
+    2025-12-16 scored 0 points for all 12 teams; ESPN's own pro schedule has no game that day). Scoreboard events carry a 'NBA Cup Championship' note."""
+    try:
+        return any("cup championship" in str(n.get("headline", "")).lower() for n in ev["competitions"][0].get("notes", []))
+    except Exception:
+        return False
