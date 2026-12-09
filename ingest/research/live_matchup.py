@@ -477,7 +477,12 @@ def main():
     # on schedule alone, then back up as the late games played). Measured on this season's live log (19 complete days): tonight's projected gap from the actual lineups came
     # true at a slope of 0.96 (SE 0.14), and counting it in full fits better (miss 47.9 vs 50.8). The later days keep the 0.72 (their gap came true far less: slope 0.25, n=14).
     mu = margin + (rem_today[my_id] - rem_today[opp_id]) + BETA * (fut[my_id] - fut[opp_id])
-    wp = Phi(mu / sigma(rem_days)) if rem_days > 0.02 else (1.0 if margin > 0 else 0.0 if margin < 0 else 0.5)
+    # SPREAD BY STARTS LEFT (2026-12-09, Tommy: a one-game Friday widened the spread as much as a full day: 3 -> 4 days left is 170 -> 206). The spread follows how many starts are
+    # still to come (average of the two teams), not how many calendar days: sigma^2 = c0 + c1 x starts left (win_prob_games_study.py; scored on held-out weeks a hair better than by days).
+    starts_left = sum(max(0.0, cum[tid] - starts[tid]) for tid in (my_id, opp_id)) / 2.0
+    _ss = MODEL.get("starts_sigma")
+    sig_now = math.sqrt(max(_ss["c0"] + _ss["c1"] * starts_left, 400.0)) if _ss else sigma(rem_days)
+    wp = Phi(mu / sig_now) if rem_days > 0.02 or starts_left > 0.5 else (1.0 if margin > 0 else 0.0 if margin < 0 else 0.5)
     try:                                                     # points put back after that wipe, merged in every run
         _rs = json.load(open(Path(__file__).resolve().parent / "data" / "live_history_restore.json", encoding="utf-8")).get(str(YEAR), {}).get(str(mp), [])
         if _rs:

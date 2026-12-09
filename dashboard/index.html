@@ -1827,6 +1827,7 @@ function matchupHtml(T,O,M,liveOk){
       return ` · <span class="muVs${d>band?' up':(d<-band?' dn':'')}">proj ${Math.round(x.proj)}</span>`; };
     const conv=x=>({name:x.name,slot:x.slot,st:x.st,pts:x.pts,proj:x.proj,final:x.final,sub:x.st==='final'?'Final':(x.st==='live'?x.clock.replace(' - ',' '):(x.st==='out'?'Out':tipT(x.tip))),vs:vsProj(x)});
     mine=LIVE.me.lineup.map(conv); theirs=LIVE.opp.lineup.map(conv);
+    if(ng[liveDay]&&!ng[liveDay].length){ mine=[]; theirs=[]; }   // no NBA games today: nobody is playing, so no lineup and nothing "still to come" (2026-12-09)
     const tot=a=>a.reduce((s,x)=>s+(x.pts||0),0);
     hm={big:'+'+tot(mine).toFixed(1),lbl:'today',s0:LIVE.me.starts_before_today,s1:LIVE.me.starts_end_today};
     ho={big:'+'+tot(theirs).toFixed(1),lbl:'today',s0:LIVE.opp.starts_before_today,s1:LIVE.opp.starts_end_today};
@@ -1865,7 +1866,8 @@ function matchupHtml(T,O,M,liveOk){
   const chips=cdays.map(d=>{ const lbl=d===today?'Today':(d===liveDay&&d<today?'Last night':shortDay(d)); const isLive=d===liveDay&&liveOk&&LIVE.me&&(LIVE.me.lineup||[]).some(x=>x.st==='live');
     return `<button type="button" class="muChip${d===MU_DAY?' on':''}" data-mud="${d}">${isLive?'<span class="muDot"></span>':''}${lbl}${isLive?' · live':''}</button>`; }).join('');
   const rem=a=>Math.round(a.filter(x=>x.st==='pre').reduce((s,x)=>s+x.proj*0.94,0)+a.filter(x=>x.st==='live').reduce((s,x)=>s+(x.final!=null?Math.max(0,x.final-(x.pts||0)):Math.max(0,x.proj-(x.pts||0))*0.5),0));
-  const foot=live?`<div class="muFoot"><div>Still to come <b>~${rem(mine)}</b></div><div>Still to come <b>~${rem(theirs)}</b></div></div>`:'';
+  const noGamesToday=live&&ng[liveDay]&&!ng[liveDay].length;
+  const foot=noGamesToday?'<div class="muFoot"><div style="grid-column:1/-1;text-align:center">No NBA games today</div></div>':live?`<div class="muFoot"><div>Still to come <b>~${rem(mine)}</b></div><div>Still to come <b>~${rem(theirs)}</b></div></div>`:'';
   return `<h2 class="todayH">Matchup ${ib('Starts')}</h2>
     <div class="muChips">${chips}</div>
     <div class="muBox">

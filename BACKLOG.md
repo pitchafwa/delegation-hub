@@ -5,6 +5,8 @@ Pending features/improvements, not yet built. Approve one at a time.
 ## CURRENT STATUS (audited against the code, commits and studies 2026-11-05; this section is the source of truth, older sections below are history)
 Keep this list current in the same session as any build or study.
 
+**Done 2026-12-09 (win probability):** the spread now follows starts left, not days left (sigma^2 = 14239 + 1325 x starts; `win_prob_games_study.py`, `win_prob_model.json` starts_sigma), used by the live tracker and the League-tab win chance; no phantom half-day on days with no NBA games; the lineup card shows "No NBA games today". Playoff odds and the leverage numbers still use the by-days sigma.
+
 **Open**
 1. Usage-flow boost on top of next-few-days DELCO: retest. The long-absence discount (`w = 1 - 0.45 x min(1, streak/15)` in `usage_flow.plan_boosts`) was borrowed from the old last-15 blend weight, and that base was replaced by model A on 2026-10-26. Tests 6+7 found the teammate-out effect small and gone by game 4, so the boost may overshoot, most for season-long absences (Butler). Historical data is enough; no need to wait.
 2. Season review page (better with 4-6 weeks of results).
