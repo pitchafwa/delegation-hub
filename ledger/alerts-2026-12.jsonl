@@ -22,3 +22,6 @@
 {"kind":"late_scratch","ts":"2026-12-08T13:00:41-05:00","player":"Ty Jerome","stage":1,"mins_to_tip":509,"swap":null}
 {"kind":"alert","ts":"2026-12-08T13:06:39-05:00","title":"Move Ty Jerome to IR","body":"He's out. Free move; it opens a roster spot. +70 pts this week.","priority":4,"ok":true}
 {"kind":"alert","ts":"2026-12-08T17:30:37-05:00","title":"Fix lineup by 7pm","body":"Start Scotty Pippen Jr.: he's on your IR.\nBench Isaiah Stewart today: saving the start for a bigger day this week (games cap).","priority":4,"ok":true}
+{"kind":"alert","ts":"2026-12-11T08:00:49-05:00","title":"Stash Shaedon Sharpe on IR","body":"Injured, Right Knee. Expected back about Mar 2. Add him, drop De'Anthony Melton, move him to IR. Then activate Dejounte Murray with no drop. +146 rest of season.","priority":3,"ok":true}
+{"kind":"alert","ts":"2026-12-11T08:00:49-05:00","title":"Activate Dejounte Murray from IR","body":"ESPN lists him healthy. He can't score from IR. Activate him and drop De'Anthony Melton. +13 pts this week.","priority":4,"ok":true}
+{"kind":"alert","ts":"2026-12-11T08:00:50-05:00","title":"Drop Scotty Pippen Jr. from IR","body":"ESPN lists him healthy. He can't score from IR. Drop him straight from IR: that unlocks your adds.","priority":4,"ok":true}
