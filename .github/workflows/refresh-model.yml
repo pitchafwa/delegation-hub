@@ -45,7 +45,8 @@ jobs:
           python-version: "3.12"
 
       - name: Install dependencies
-        run: pip install --quiet espn-api requests python-dotenv nba_api pandas numpy scipy scikit-learn pyarrow lxml beautifulsoup4 pdfplumber
+        # scikit-learn is pinned: the saved models (output_b_model.pkl) only load on the version that made them; 1.10.0 broke the run on 2026-12-11
+        run: pip install --quiet espn-api requests python-dotenv nba_api pandas numpy scipy scikit-learn==1.9.1 pyarrow lxml beautifulsoup4 pdfplumber
 
       - name: Get the stored model data
         run: |
