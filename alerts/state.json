@@ -115,9 +115,9 @@
  "pickup_sent": {},
  "plan_announced": {},
  "plan_rebuild": {
-  "at": "2026-12-11T19:40:30+00:00",
+  "at": "2026-12-11T22:40:33+00:00",
   "sig": "6430,3135045,3907497,4065648,4065733,4066328,4277905,4395724,4431680,4432194,4432810,4433083,4433134,4683678,5041939,5041955,5144091",
-  "why": "scheduled build at 19:07Z did not run (plan from 18:11Z)"
+  "why": "scheduled build at 22:07Z did not run (plan from 21:52Z)"
  },
  "report_rebuild_sig": "2026-12-08:Ty Jerome Questionable to Out",
  "rosterfix_sent": {
