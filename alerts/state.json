@@ -119,9 +119,9 @@
   "3978:2026-12-12:isaiah stewart:today": "2026-12-12"
  },
  "plan_rebuild": {
-  "at": "2026-12-12T19:40:32+00:00",
-  "sig": "6430,3135045,3907497,4065648,4065733,4066328,4277905,4395724,4431680,4432194,4432810,4433083,4433134,4683678,5041939,5041955,5144091",
-  "why": "scheduled build at 19:07Z did not run (plan from 17:42Z)"
+  "at": "2026-12-12T21:15:36+00:00",
+  "sig": "6430,3102531,3135045,3907497,4065648,4065733,4066211,4066328,4277905,4395724,4431680,4432194,4433083,4433134,4683678,5041939,5041955,5144091",
+  "why": "roster changed: +Kristaps Porzingis, +Robert Williams III, -Isaiah Stewart"
  },
  "report_rebuild_sig": "2026-12-12:De'Anthony Melton Questionable to Probable",
  "rosterfix_sent": {},
