@@ -11,7 +11,7 @@
  "fa_official": {
   "date": "2026-12-12",
   "st": {
-   "deanthonymelton": "Questionable",
+   "deanthonymelton": "Probable",
    "draymondgreen": "Questionable",
    "svimykhailiuk": "Questionable"
   }
@@ -119,11 +119,11 @@
   "3978:2026-12-12:isaiah stewart:today": "2026-12-12"
  },
  "plan_rebuild": {
-  "at": "2026-12-12T17:00:42+00:00",
+  "at": "2026-12-12T17:40:48+00:00",
   "sig": "6430,3135045,3907497,4065648,4065733,4066328,4277905,4395724,4431680,4432194,4432810,4433083,4433134,4683678,5041939,5041955,5144091",
-  "why": "plan target taken: DeMar DeRozan"
+  "why": "NBA injury report: De'Anthony Melton Questionable to Probable"
  },
- "report_rebuild_sig": "2026-12-08:Ty Jerome Questionable to Out",
+ "report_rebuild_sig": "2026-12-12:De'Anthony Melton Questionable to Probable",
  "rosterfix_sent": {},
  "sent": {
   "daily": "2026-10-23",
