@@ -129,7 +129,9 @@
   "3138196:2026-12-13:robert williams": "2026-12-13",
   "3138196:2026-12-13:robert williams:today": "2026-12-13",
   "3978:2026-12-12:isaiah stewart": "2026-12-12",
-  "3978:2026-12-12:isaiah stewart:today": "2026-12-12"
+  "3978:2026-12-12:isaiah stewart:today": "2026-12-12",
+  "5106262:2026-12-14:": "2026-12-14",
+  "5106262:2026-12-14::today": "2026-12-14"
  },
  "plan_rebuild": {
   "at": "2026-12-14T18:00:42+00:00",
@@ -137,7 +139,9 @@
   "why": "NBA injury report: Jayson Tatum not listed to Out"
  },
  "report_rebuild_sig": "2026-12-14:Jayson Tatum not listed to Out",
- "rosterfix_sent": {},
+ "rosterfix_sent": {
+  "4065648:to_ir": "2026-12-14"
+ },
  "sent": {
   "daily": "2026-10-23",
   "lineup": "2026-12-08:ccb70bcbde",

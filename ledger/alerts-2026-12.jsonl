@@ -34,3 +34,5 @@
 {"kind":"alert","ts":"2026-12-14T09:30:35-05:00","title":"Week ahead: 1 planned move","body":"Matchup 9 vs YUNG: projected 1958 to 1640, 80% chance to win.\nPlanned moves (8 of 8 adds left):\n  Tomorrow: add Cameron Johnson, drop Robert Williams III (long-term, +18 pts)","priority":3,"ok":true}
 {"kind":"alert","ts":"2026-12-14T12:40:47-05:00","title":"Swap out Jayson Tatum by 7:30pm","body":"Jayson Tatum (F) is out.\nNo bench fit. Free agent: Zuby Ejiofor (~29 pts), costs an add. Add him before 7pm, when roster moves lock.","priority":4,"ok":true}
 {"kind":"late_scratch","ts":"2026-12-14T12:40:47-05:00","player":"Jayson Tatum","stage":1,"mins_to_tip":409,"swap":null}
+{"kind":"alert","ts":"2026-12-14T13:03:47-05:00","title":"Move Jayson Tatum to IR","body":"He's out. Free move; it opens a roster spot. +210 pts this week.","priority":4,"ok":true}
+{"kind":"alert","ts":"2026-12-14T13:03:47-05:00","title":"Now: add Zuby Ejiofor","body":"Open roster spot before 7pm, when today's first game locks roster moves. Rental: drop him after tonight's game, +21 pts. If he's gone: Allen Graves.","priority":4,"ok":true}
