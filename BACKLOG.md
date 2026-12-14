@@ -5,6 +5,10 @@ Pending features/improvements, not yet built. Approve one at a time.
 ## CURRENT STATUS (audited against the code, commits and studies 2026-11-05; this section is the source of truth, older sections below are history)
 Keep this list current in the same session as any build or study.
 
+**Done 2026-12-14 (blend study #4 + DELCO miss study; results reported, NOTHING changed, awaiting Tommy):** next-few-days DELCO beats the old ESPN-based number (6.32 vs 6.74 miss, next 3 games): keep it. DFF alone is still best tonight when posted; DELCO alone still best for rest of season (15 days of data). Scripts: `blend_study.py`, `delco_miss_study.py`.
+Proposed, not approved: (1) where no DFF number, mix DARKO into the plan number (half; 60% against next-few-days DELCO); (2) free-agent flat markdown 2.5 -> 3; (3) take ~3 off a free agent night-before DFF number in the lock-in alert; (4) retry the save step in the cloud refreshes and consider switching off the GitHub Pages backup deploy (39 of 235 failed since 12-01; live Cloudflare site fine).
+Gaps found: no game spreads are being collected for 2026-27 (blowout effect untestable); the weekly free-agent check logged only 11-02 and 12-14.
+
 **Done 2026-12-09 (win probability):** the spread now follows starts left, not days left (sigma^2 = 14239 + 1325 x starts; `win_prob_games_study.py`, `win_prob_model.json` starts_sigma), used by the live tracker and the League-tab win chance; no phantom half-day on days with no NBA games; the lineup card shows "No NBA games today". Playoff odds and the leverage numbers still use the by-days sigma.
 
 **Open**
@@ -511,7 +515,7 @@ This week's gains are valued by their effect on this matchup's win chance (build
 - DONE #1 variance-aware lineups: not worth it (variance_lineup_study.py). Same-average players differ only ~10 vs 14 pts in game spread; a day's matchup spread is ~134, so the best case is +0.25 pts of win chance.
 - DONE #2 week-importance weighting: win value varies a lot by week (title odds per win 0 to 1.8 pts, 10th-90th pct) but weighting moves by it adds only ~+0.04 pts of title odds per team-season per candidate move (win_value_study.py). Not built; revisit for the late-season clinched/eliminated case.
 - DONE #3 opponent habits: built (opponent_habits_study.py; team_usage.json eff).
-- SCHEDULED #4 projection blend: research/blend_study.py; the projection log gained career DELCO, last-15, level columns 2026-10-24; a scheduled Claude task runs it Mon 2026-12-14 9am (fantasy-hub-blend-study).
+- DONE (run 2026-12-14, see CURRENT STATUS) #4 projection blend: research/blend_study.py; the projection log gained career DELCO, last-15, level columns 2026-10-24; a scheduled Claude task runs it Mon 2026-12-14 9am (fantasy-hub-blend-study).
 - DONE #5 depth and streaming (depth_value_study.py, 204 team-weeks of 2025-26): a held player is worth about 2.15 x his points per game per week; the cap trims depth value only ~17% at ranks 10-13 (stars-and-scrubs hypothesis NOT supported). The FIRST streaming spot is worth ~90 pts/wk (like holding a 41-ppg player) because it turns the 7 weekly adds into games; a 2nd/3rd spot only ~30-45 (they share the adds). Consolidation pays when it opens your first streaming spot, about break-even otherwise. Proposed (awaiting Tommy): value open roster spots in the trade analyzer/finder; designated streaming spot in the plan.
 - DONE #1-from-#5: trade analyzer/finder credit a team's streaming spot (trade_value.stream_bonus); finder screen counts depth at 85%.
 - BUILT #6 (2026-10-24): PO games column (Redraft/Teams/Season list); title_weights + title_per_pt in playoff_odds.json; playoff-prep mode in the plan's long-run costs (last 6 weeks); Season value shown as title odds. Study details:

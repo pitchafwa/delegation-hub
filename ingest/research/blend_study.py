@@ -161,4 +161,50 @@ else:
         w, _ = best_blend(fit, ["espn", "model", "l15"], "next20")
         test = test.assign(blend=test[["espn", "model", "l15"]].to_numpy(float) @ w)
         P(f"  {lab}: weights ESPN/DELCO/last-15 {np.round(w, 2)}  test MAE {mae(test, 'blend', 'next20'):.2f} vs current {mae(test, 'current_rule', 'next20'):.2f}")
+# ---------------- Q4 NEXT FEW GAMES (added 2026-10-26): next-few-days DELCO (st, model A) vs the ESPN-based number it replaced (level_espn), vs st_v1
+def boot_se(err_a, err_b, groups, n=2000):
+    """standard error of MAE(a) - MAE(b), resampling whole players"""
+    d = pd.DataFrame({"d": err_a - err_b, "g": groups}).groupby("g").d.agg(["sum", "count"])
+    rng = np.random.default_rng(0)
+    i = rng.integers(0, len(d), (n, len(d)))
+    return float((d["sum"].to_numpy()[i].sum(1) / d["count"].to_numpy()[i].sum(1)).std())
+
+
+nx3 = {}
+later = {k: (g["day"].to_numpy(), g["fp"].to_numpy(float)) for k, g in games.groupby("key")}
+for d_, k_ in zip(log.date, log.key):
+    if k_ in later:
+        days_, fp_ = later[k_]
+        f_ = fp_[days_ > d_]
+        if len(f_) >= 3:
+            nx3[(d_, k_)] = float(f_[:3].mean())
+log["next3"] = [nx3.get((d, k), np.nan) for d, k in zip(log.date, log.key)]
+q4 = log[log.date >= "2026-10-26"].dropna(subset=["next3", "st", "st_v1", "level_espn", "espn"]).copy()
+P(f"\nQ4 NEXT 3 GAMES (from 2026-10-26; {len(q4)} player-days, {q4.date.nunique()} dates, {q4.key.nunique()} players)")
+dates = sorted(q4.date.unique())
+cut = dates[int(len(dates) * 0.6)]
+fit, test = q4[q4.date < cut], q4[q4.date >= cut].copy()
+for lab, d in (("all dates", q4), (f"later dates (from {cut})", test)):
+    P(f"  {lab} (n={len(d)}): " + "  ".join(f"{c} {mae(d, c, 'next3'):.2f} (bias {float((d[c] - d.next3).mean()):+.1f})" for c in ("st", "st_v1", "level_espn", "espn")))
+for other in ("level_espn", "st_v1", "espn"):
+    ea, eb = np.abs(test.st - test.next3).to_numpy(), np.abs(test[other] - test.next3).to_numpy()
+    P(f"  st minus {other}, later dates: {ea.mean() - eb.mean():+.2f} (se {boot_se(ea, eb, test.key.to_numpy()):.2f})")
+for cols in (["st", "level_espn"], ["st", "espn"], ["st", "st_v1", "level_espn"], ["st", "level_espn", "espn"], ["st", "st_v1", "level_espn", "espn"]):
+    w, _ = best_blend(fit, cols, "next3")
+    P(f"  blend {cols}: weights {[round(float(x), 2) for x in w]}  later-date MAE {float(np.mean(np.abs(test[cols].to_numpy(float) @ w - test.next3))):.2f}")
+for lab, m in (("free agents", q4.is_fa == 1), ("rostered", q4.is_fa == 0), ("under 10 recent games", q4.gp15 < 10), ("10+ recent games", q4.gp15 >= 10),
+               ("until 11-15", q4.date <= "2026-11-15"), ("11-16 on", q4.date > "2026-11-15"), ("st and level_espn 4+ apart", (q4.st - q4.level_espn).abs() >= 4)):
+    d = q4[m]
+    if len(d) >= 100:
+        P(f"  {lab} (n={len(d)}): st {mae(d, 'st', 'next3'):.2f}  st_v1 {mae(d, 'st_v1', 'next3'):.2f}  level_espn {mae(d, 'level_espn', 'next3'):.2f}")
+
+# ---------------- Q1b TONIGHT as the plan really decides it
+P("\nQ1b TONIGHT, today's rule = DFF when posted else the plan's level (players who played)")
+q = log.dropna(subset=["actual", "level", "st"]).copy()
+q["rule"] = q.dff.fillna(q.props).fillna(q.level)
+dates = sorted(q.date.unique())
+cut = dates[int(len(dates) * 0.6)]
+for lab, d in (("all", q), ("later dates", q[q.date >= cut]), ("under 10 recent games", q[q.gp15 < 10]), ("10+ recent games", q[q.gp15 >= 10])):
+    if len(d):
+        P(f"  {lab} (n={len(d)}): rule {mae(d, 'rule', 'actual'):.2f}  level {mae(d, 'level', 'actual'):.2f}  st {mae(d, 'st', 'actual'):.2f}")
 (R / "data" / "blend_study_report.txt").write_text("\n".join(out), encoding="utf-8")
