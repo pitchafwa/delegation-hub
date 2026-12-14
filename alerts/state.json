@@ -139,9 +139,9 @@
   "5106262:2026-12-14::today": "2026-12-14"
  },
  "plan_rebuild": {
-  "at": "2026-12-14T18:15:35+00:00",
+  "at": "2026-12-14T19:40:34+00:00",
   "sig": "6430,2990992,3102531,3135045,3907497,4065648,4065733,4066328,4277905,4395724,4431680,4432194,4432810,4433083,4433134,4683678,5041939,5041955,5144091",
-  "why": "roster changed: +Marcus Smart, +Isaiah Stewart, -Robert Williams III"
+  "why": "scheduled build at 19:07Z did not run (plan from 18:17Z)"
  },
  "report_rebuild_sig": "2026-12-14:Jayson Tatum not listed to Out",
  "rosterfix_sent": {
