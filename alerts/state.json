@@ -14,6 +14,7 @@
  "fa_official": {
   "date": "2026-12-14",
   "st": {
+   "bensaraf": "Out",
    "calebmartin": "Available",
    "gogabitadze": "Available"
   }
@@ -41,7 +42,7 @@
   "4065648": {
    "date": "2026-12-14",
    "espn": "OUT",
-   "official": null
+   "official": "Out"
   },
   "4065733": {
    "date": "2026-12-14",
@@ -131,11 +132,11 @@
   "3978:2026-12-12:isaiah stewart:today": "2026-12-12"
  },
  "plan_rebuild": {
-  "at": "2026-12-13T22:40:33+00:00",
+  "at": "2026-12-14T18:00:42+00:00",
   "sig": "6430,3102531,3135045,3907497,4065648,4065733,4066211,4066328,4277905,4395724,4431680,4432194,4433083,4433134,4683678,5041939,5041955,5144091",
-  "why": "scheduled build at 22:07Z did not run (plan from 20:06Z)"
+  "why": "NBA injury report: Jayson Tatum not listed to Out"
  },
- "report_rebuild_sig": "2026-12-12:De'Anthony Melton Questionable to Probable",
+ "report_rebuild_sig": "2026-12-14:Jayson Tatum not listed to Out",
  "rosterfix_sent": {},
  "sent": {
   "daily": "2026-10-23",
