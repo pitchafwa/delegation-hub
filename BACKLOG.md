@@ -5,6 +5,8 @@ Pending features/improvements, not yet built. Approve one at a time.
 ## CURRENT STATUS (audited against the code, commits and studies 2026-11-05; this section is the source of truth, older sections below are history)
 Keep this list current in the same session as any build or study.
 
+**Fixed 2026-12-16 (win chance 71% -> 25% overnight):** a plan rebuilt after midnight starts at the next day; the live tracker (still on the night before until 6am) then locked out Sunday. `live_matchup.py` now follows the plan's next day, and the false stretch is dropped from the week chart. The same readings remain in `ledger/live-2026-12.jsonl` (05:11-10:59 UTC): leave them out of calibration checks.
+
 **Done 2026-12-14 (blend study #4 + DELCO miss study; results reported, NOTHING changed, awaiting Tommy):** next-few-days DELCO beats the old ESPN-based number (6.32 vs 6.74 miss, next 3 games): keep it. DFF alone is still best tonight when posted; DELCO alone still best for rest of season (15 days of data). Scripts: `blend_study.py`, `delco_miss_study.py`.
 Proposed, not approved: (1) where no DFF number, mix DARKO into the plan number (half; 60% against next-few-days DELCO); (2) free-agent flat markdown 2.5 -> 3; (3) take ~3 off a free agent night-before DFF number in the lock-in alert; (4) retry the save step in the cloud refreshes and consider switching off the GitHub Pages backup deploy (39 of 235 failed since 12-01; live Cloudflare site fine).
 Gaps found: no game spreads are being collected for 2026-27 (blowout effect untestable); the weekly free-agent check logged only 11-02 and 12-14.

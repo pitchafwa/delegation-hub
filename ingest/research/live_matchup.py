@@ -428,8 +428,13 @@ def main():
     # are worth, and a lockout counts only once it is real (at the cap when a day begins) or set by tonight's lineups (tomorrow's odds, p_open).
     rows_ = {tid: ((plan_team.get(tid) or {}).get("days_after" if tid == my_id else "days") or (plan_team.get(tid) or {}).get("days") or []) for tid in (my_id, opp_id)}
     today_ = {tid: next((x for x in rows_[tid] if x["date"] == TODAY.isoformat()), None) for tid in (my_id, opp_id)}
-    replan = {tid: bool(today_[tid]) and sb[tid] < cap for tid in (my_id, opp_id)}
-    extra = {tid: max(0.0, cum_end[tid] - today_[tid]["starts_after"]) if replan[tid] else 0.0 for tid in (my_id, opp_id)}
+    # PLAN ALREADY STARTS TOMORROW (2026-12-16, Tommy: 71% -> 25% from 12:12am to 6am). A plan rebuilt after midnight begins at the next day while this tracker still
+    # counts the night before (until 6am), so it has no row for "today". That is still a plan to follow: without this, a count of 40.04 against a cap of 40 wiped out
+    # Sunday (-379). The starts the plan expects by the end of today are then the ones it has at the start of its next day.
+    ahead_ = {tid: next((x for x in rows_[tid] if x["date"] > TODAY.isoformat()), None) for tid in (my_id, opp_id)}
+    plan_end = {tid: today_[tid]["starts_after"] if today_[tid] else (ahead_[tid] or {}).get("starts_before") for tid in (my_id, opp_id)}
+    replan = {tid: plan_end[tid] is not None and sb[tid] < cap for tid in (my_id, opp_id)}
+    extra = {tid: max(0.0, cum_end[tid] - plan_end[tid]) if replan[tid] else 0.0 for tid in (my_id, opp_id)}
     for d in days:
         if d <= TODAY:
             continue
@@ -548,7 +553,8 @@ def main():
     _bad = [("2026-10-30T02:41", "2026-10-30T03:45"), ("2026-10-30T09:39", "2026-10-30T14:15"), ("2026-10-31T09:39", "2026-10-31T13:59"),
             ("2026-11-03T01:00", "2026-11-03T01:14"), ("2026-11-03T01:30", "2026-11-03T01:44"), ("2026-11-03T02:00", "2026-11-03T02:07"), ("2026-11-03T03:00", "2026-11-03T03:14"),
             ("2026-11-05T01:00", "2026-11-05T01:14"), ("2026-11-05T02:00", "2026-11-05T02:14"),
-            ("2026-11-06T23:15", "2026-11-06T23:48"), ("2026-11-07T00:00", "2026-11-07T00:14"), ("2026-11-07T01:00", "2026-11-07T01:14")]
+            ("2026-11-06T23:15", "2026-11-06T23:48"), ("2026-11-07T00:00", "2026-11-07T00:14"), ("2026-11-07T01:00", "2026-11-07T01:14"),
+            ("2026-12-16T05:11", "2026-12-16T10:59")]     # the post-midnight plan above
     for i_, h_ in enumerate(_thin):
         if any(a_ <= h_["t"][:16] <= b_ for a_, b_ in _bad):
             drop_.add(i_)
