@@ -1,5 +1,7 @@
 {
- "avail_prev": {},
+ "avail_prev": {
+  "2566769": "FREEAGENT"
+ },
  "benef_sent": {
   "2026-10-23:3032979": 1
  },
@@ -135,9 +137,9 @@
   "5106262:2026-12-14::today": "2026-12-14"
  },
  "plan_rebuild": {
-  "at": "2026-12-16T01:40:36+00:00",
+  "at": "2026-12-16T11:05:42+00:00",
   "sig": "6430,3102531,3135045,3138196,3907497,4065648,4065733,4066328,4277905,4395724,4431680,4432194,4433083,4433134,4683678,4683747,5041939,5041955,5144091",
-  "why": "scheduled build at 01:07Z did not run (plan from 23:06Z)"
+  "why": "new free agent(s) to evaluate: Malcolm Brogdon"
  },
  "report_rebuild_sig": "2026-12-14:Jayson Tatum not listed to Out",
  "rosterfix_sent": {
