@@ -9,107 +9,111 @@
  },
  "fa_high": {},
  "fa_official": {
-  "date": "2026-12-15",
-  "st": {}
+  "date": "2026-12-16",
+  "st": {
+   "bensaraf": "Out",
+   "calebmartin": "Available",
+   "nateament": "Questionable"
+  }
  },
  "irback_sent": {
   "4065648:2026-12-15": "2026-12-15"
  },
  "last_status": {
   "3102531": {
-   "date": "2026-12-15",
+   "date": "2026-12-16",
    "espn": "OUT",
-   "official": null
+   "official": "Out"
   },
   "3135045": {
-   "date": "2026-12-15",
+   "date": "2026-12-16",
    "espn": "ACTIVE",
    "official": null
   },
   "3138196": {
-   "date": "2026-12-15",
+   "date": "2026-12-16",
    "espn": "ACTIVE",
    "official": null
   },
   "3907497": {
-   "date": "2026-12-15",
+   "date": "2026-12-16",
    "espn": "ACTIVE",
    "official": null
   },
   "4065648": {
-   "date": "2026-12-15",
+   "date": "2026-12-16",
    "espn": "ACTIVE",
    "official": null
   },
   "4065733": {
-   "date": "2026-12-15",
+   "date": "2026-12-16",
    "espn": "OUT",
-   "official": null
+   "official": "Out"
   },
   "4066328": {
-   "date": "2026-12-15",
+   "date": "2026-12-16",
    "espn": "ACTIVE",
    "official": null
   },
   "4277905": {
-   "date": "2026-12-15",
+   "date": "2026-12-16",
    "espn": "ACTIVE",
    "official": null
   },
   "4395724": {
-   "date": "2026-12-15",
+   "date": "2026-12-16",
    "espn": "ACTIVE",
    "official": null
   },
   "4431680": {
-   "date": "2026-12-15",
+   "date": "2026-12-16",
    "espn": "ACTIVE",
    "official": null
   },
   "4432194": {
-   "date": "2026-12-15",
+   "date": "2026-12-16",
    "espn": "DAY_TO_DAY",
-   "official": null
+   "official": "Probable"
   },
   "4433083": {
-   "date": "2026-12-15",
+   "date": "2026-12-16",
    "espn": "ACTIVE",
    "official": null
   },
   "4433134": {
-   "date": "2026-12-15",
+   "date": "2026-12-16",
    "espn": "ACTIVE",
    "official": null
   },
   "4683678": {
-   "date": "2026-12-15",
+   "date": "2026-12-16",
    "espn": "ACTIVE",
    "official": null
   },
   "4683747": {
-   "date": "2026-12-15",
+   "date": "2026-12-16",
    "espn": "ACTIVE",
    "official": null
   },
   "5041939": {
-   "date": "2026-12-15",
+   "date": "2026-12-16",
    "espn": "ACTIVE",
    "official": null
   },
   "5041955": {
-   "date": "2026-12-15",
+   "date": "2026-12-16",
    "espn": "OUT",
-   "official": null
+   "official": "Out"
   },
   "5144091": {
-   "date": "2026-12-15",
+   "date": "2026-12-16",
    "espn": "ACTIVE",
    "official": null
   },
   "6430": {
-   "date": "2026-12-15",
+   "date": "2026-12-16",
    "espn": "OUT",
-   "official": null
+   "official": "Out"
   }
  },
  "league_req": "2026-10-26",
@@ -117,8 +121,6 @@
  "my_drops": {
   "2990992": "2026-12-15",
   "4066211": "2026-12-14",
-  "4066436": "2026-12-11",
-  "4431785": "2026-12-11",
   "4432810": "2026-12-15"
  },
  "pickup_sent": {},
@@ -167,7 +169,5 @@
   "4914336:2026-12-12": "2026-12-12",
   "4914336:2026-12-13": "2026-12-13"
  },
- "target_gone": {
-  "3978:2026-12-12": "2026-12-12"
- }
+ "target_gone": {}
 }
