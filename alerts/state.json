@@ -14,7 +14,10 @@
  "fa_high": {},
  "fa_official": {
   "date": "2026-12-17",
-  "st": {}
+  "st": {
+   "calebmartin": "Available",
+   "tjmcconnell": "Questionable"
+  }
  },
  "irback_sent": {
   "4065648:2026-12-15": "2026-12-15"
