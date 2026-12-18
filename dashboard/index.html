@@ -1175,6 +1175,8 @@ sup.ours{font-size:.7em;color:var(--accent);margin-left:1px;font-weight:600;curs
   .fbCtl .tcF{min-height:40px}
   .fbCtl>.seg{display:flex !important;flex-wrap:nowrap !important;overflow-x:auto !important;max-width:100%;min-width:0;scrollbar-width:none;overscroll-behavior-x:contain}.fbCtl>.seg::-webkit-scrollbar{display:none}.fbCtl>.seg button{flex:none}
   .fbCtl{max-width:100%;min-width:0}
+  .drnkLine{background:var(--surface);border-radius:12px;padding:var(--sp3) var(--sp4);margin:0 0 var(--sp4);font-size:1rem;line-height:1.45;color:var(--ink-soft)}
+  .drnkLine b{color:var(--ink)}
   /* Search results (design review F17): full name with team/position under it, and a labelled Compare button */
   #psList .psNm{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
   #psList .psNm .psN{white-space:normal;overflow:visible}
@@ -1505,6 +1507,10 @@ function compChips(list, withFant){
 }
 
 // rank of every player by keeper-count-aware asset value at the current K (1 = most valuable)
+/* ONE DRNK LINE (2026-12-18, design review F25): the top of League, Dynasty and Redraft says where DRNK stands instead of generic count tiles */
+const ordN=n=>n+(['th','st','nd','rd'][(n%100>10&&n%100<14)?0:(n%10<4?n%10:0)]);
+const myAbbrev=()=>(W&&W.my_abbrev)||(ODDS&&ODDS.my_abbrev)||'DRNK';
+const drnkLine=h=>h?`<div class="drnkLine">${h}</div>`:'';
 function assetRanks(){
   const arr = D.players.filter(p=>p.asset_k).map(p=>[p.id, p.asset_k[K]]).sort((a,b)=>b[1]-a[1]);
   return new Map(arr.map((x,i)=>[x[0], i+1]));
@@ -1568,6 +1574,7 @@ function renderHist(){
   const valid=all.filter(p=>p.hit!=null).sort((a,b)=>b.p_break-a.p_break);
   const hits=n=>valid.slice(0,n).reduce((s,p)=>s+p.hit,0);
   const totalHits=valid.reduce((s,p)=>s+p.hit,0);
+  document.getElementById('statbar').className='statbar';
   document.getElementById('statbar').innerHTML=`
     <div><b>${all.length}</b>candidates scored</div>
     <div><b>${totalHits}</b>actually broke out (${(totalHits/Math.max(valid.length,1)*100).toFixed(0)}% base)</div>
@@ -1619,10 +1626,13 @@ function render(){
   const cur = D.players.filter(p=>p.kind==='current').length;
   const rk = D.players.filter(isRk).length, pro = D.players.filter(p=>p._incoming).length;
   const sp=document.getElementById('segProspect'); if(sp) sp.style.display=pro?'':'none';
-  document.getElementById('statbar').innerHTML = `
-    <div><b>${cur}</b>current players</div>
-    <div><b>${rk}</b>rookies</div>${pro?`<div><b>${pro}</b>prospects</div>`:''}
-    <div><b>${rows.length}</b>showing</div>`;
+  { let h='';
+    if(L&&OWNER.size){ const me=L.teams.find(t=>t.abbrev===myAbbrev()), kk=K||5, by=new Map();
+      D.players.forEach(p=>{ const o=OWNER.get(p.id); if(!o||!p.asset_k) return; if(!by.has(o.team)) by.set(o.team,[]); by.get(o.team).push(p); });
+      const str=[...by].map(([t,v])=>[t,v.map(p=>p.asset_k[K]).sort((a,b)=>b-a).slice(0,kk).reduce((a,x)=>a+x,0)]).sort((a,b)=>b[1]-a[1]);
+      const mine=me&&by.get(me.id)?by.get(me.id).slice().sort((a,b)=>b.asset_k[K]-a.asset_k[K]):[], rank=me?str.findIndex(x=>x[0]===me.id)+1:0;
+      if(rank&&mine.length){ const ar=assetRanks(); h=`<b>${esc(me.abbrev)}</b>'s top ${kk} keepers rank <b>${ordN(rank)} of ${str.length}</b>. Best keeper: <b>${esc(mine[0].player)}</b> (#${ar.get(mine[0].id)} overall).`; } }
+    const sb=document.getElementById('statbar'); sb.className=h?'drnkLine':''; sb.innerHTML=h; }
   (document.getElementById('legend')||{}).innerHTML = kind==='breakout' ? (()=>{
     const m=D.breakout_meta, e=m.pools.emergence, l=m.pools.elevation, a=m.adp.listed, bu=m.bust, av=m.availability, te=m.total_edge, vt=m.vor_test, pr=m.projection;
     const pc=v=>(v*100).toFixed(0)+'%';
@@ -3016,7 +3026,12 @@ function renderRedraft(){
     return row;
   }).join('');
   const more=(isMobile()&&rows.length>rdLimit)?`<tr class="moreRow"><td colspan="${cols.length}"><button id="rdMore" type="button">Show ${Math.min(60,rows.length-rdLimit)} more · ${rows.length-rdLimit} left</button></td></tr>`:'';
-  pane.innerHTML=`<div class="statbar"><div><b>${rows.length}</b>players shown</div><div><b>${RD.repl_ppg}</b>replacement level (points/game, #${RD.repl_rank} player)</div><div><b>${RD.season_end.slice(5)}</b>fantasy season ends</div></div>
+  const rdLine=(()=>{ if(!L) return ''; const own=p=>rdOwner(p), ab=myAbbrev();
+    const fa=RD.players.filter(p=>!own(p)&&p.status!=='OUT'&&p.status!=='INJURY_RESERVE').sort((a,b)=>b.vor-a.vor)[0];
+    const low=RD.players.filter(p=>{ const o=own(p); return o&&o.abbrev===ab; }).sort((a,b)=>a.vor-b.vor)[0];
+    const sv=p=>p.ppg!=null?` (${p.ppg.toFixed(1)} Proj PPG)`:'';
+    return fa?`Best free agent for the rest of the season: <b>${esc(fa.name)}</b>${sv(fa)}.${low?` Your lowest: <b>${esc(low.name)}</b>${sv(low)}.`:''}`:''; })();
+  pane.innerHTML=`${drnkLine(rdLine)}
     ${fbHtml({p:'rd',q:rdQ,open:rdFOpen,n:rows.length,active:[...(rdFilter!=='all'?[[{fa:'Free agents',mine:'My team',rostered:'Rostered'}[rdFilter],'who']]:[]),...(rdPos!=='all'?[[rdPos,'pos']]:[])],
       sort:sortMenu('rdSortSel',[['vor','Season value'],['ppg','Proj PPG'],['l10','Last 10'],['pts','Projected pts'],['exp_gp','Games left'],['po','Playoff games'],['mkt','Market rank'],['pts90','90th pct pts'],['age','Age'],['player','Name']],rdSort.k,rdSort.asc),
       groups:[['Players',[['all','All'],['fa','Free agents'],['mine','My team'],['rostered','Rostered']].map(([v,l])=>[v,l,rdFilter===v]),'who'],['Position',['all','PG','SG','SF','PF','C'].map(x=>[x,x==='all'?'All':x,rdPos===x]),'pos']]})}
@@ -5171,6 +5186,9 @@ function renderStandings(){
       <td class="num" data-sort="${o.made}"><b>${pctf(o.made)}</b></td><td class="num" data-sort="${o.bye}">${pctf(o.bye)}</td><td class="num" data-sort="${o.title}"><b>${pctf(o.title)}</b></td>
       <td style="text-align:left;white-space:nowrap" data-sort="${r.dT??''}">${spark(r.trend,col)} <span class="num" style="color:${col}">${r.dT!=null?sg(r.dT*100,1):''}</span></td></tr>`; }).join('');
   // headline tiles: only the ones the season has data for yet
+  const stLine=(()=>{ const me=rows.find(r=>r.me); if(!me) return '';
+    const byT=rows.slice().sort((a,b)=>b.o.title-a.o.title), tr=byT.indexOf(me)+1, wt=W&&W.teams?W.teams.find(t=>t.abbrev===me.o.abbrev):null, wp=wpOf(wt), op=wt&&wt.opp!=null?W.teams.find(t=>t.id===wt.opp):null;
+    return `<b>${esc(me.o.abbrev)}</b> is ${ordN(rows.indexOf(me)+1)} at ${me.o.wins}-${me.o.l||0}${me.o.t?'-'+me.o.t:''}, with <b>${pctf(me.o.title)}</b> title odds (${tr===1?'best in the league':`${ordN(tr)} best; ${esc(byT[0].o.abbrev)} leads at ${pctf(byT[0].o.title)}`})${wp!=null&&op?` and <b>${Math.round(wp*100)}%</b> to beat ${esc(op.abbrev)} this week`:''}.`; })();
   const tiles=[];
   const fav=rows.slice().sort((a,b)=>b.o.title-a.o.title)[0]; tiles.push(['Title favorite',`${esc(fav.o.abbrev)} ${pctf(fav.o.title)}`]);
   const played=rows.filter(r=>r.g>0);
@@ -5219,7 +5237,7 @@ function renderStandings(){
       return row+(stSort.k==='rec'&&!stSort.asc&&i===nPO-1?'<div class="tmCut">Playoff line</div>':''); }).join('');
   }
   pane.innerHTML=`<div class="controls"><span class="hint">Week ${ODDS.current_week} of 19 · ${ODDS.weeks_left} regular-season matchups left · top ${nPO} make the playoffs</span></div>
-    <div class="stTiles">${tiles.map(([l,v])=>`<div><span>${l}</span><b>${v}</b></div>`).join('')}</div>
+    ${drnkLine(stLine)}
     ${isMobile()?`<div class="controls">${sortMenu('stSortSel',Object.entries(SK).filter(([k])=>stFull||['rec','proj','made','title'].includes(k)||k===stSort.k).map(([k,v])=>[k,v[0]]),stSort.k,stSort.asc).replace(/<\/div>$/,`<button type="button" id="stFullBtn" aria-pressed="${stFull}">${stFull?'Fewer':'More'}</button></div>`)}</div><div class="plList" id="standList">${listHtml}</div>`:''}
     <div class="tablewrap"${isMobile()?' style="display:none"':''}><table id="standTbl"><thead><tr><th>Rk</th><th style="text-align:left">Team</th><th>Record</th><th>Proj</th><th style="text-align:left">Streak</th><th>Pts/wk</th><th>Opp pts/wk</th><th>All-play</th><th>Luck</th><th>Proj pts/wk</th><th>Playoff pts/wk</th><th data-gloss="Starts per matchup">Starts</th><th>PPS</th><th>Inj pts/wk</th><th style="text-align:left">This week</th><th>Playoffs</th><th>Bye</th><th>Title</th><th style="text-align:left">Title trend</th></tr></thead><tbody>${body}</tbody></table></div>
     <h2 class="todayH" style="margin-top:1.6rem">Seed odds</h2>
