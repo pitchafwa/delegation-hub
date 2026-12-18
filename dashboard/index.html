@@ -1022,6 +1022,77 @@ sup.ours{font-size:.7em;color:var(--accent);margin-left:1px;font-weight:600;curs
   .raTag.close{background:var(--tonal);color:var(--tonal-ink)}
   .raTag.long{background:var(--surface-2);color:var(--warn)}
   @media (max-width:420px){ .raRow{grid-template-columns:5.5rem 1fr 2.5rem 4.75rem} }
+  /* ===== Lineup fit (Today card) and League > Roster fit (2026-12-18; data: dashboard/lineup_fit.json from research/build_lineup_fit.py) */
+  .lf{display:flex;flex-direction:column;gap:var(--sp5)}
+  .lfHd{display:flex;align-items:center;gap:var(--sp3);flex-wrap:wrap}
+  .lfTag{display:inline-flex;align-items:center;font-size:.875rem;font-weight:600;padding:4px 10px;border-radius:999px;background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+  .lfTag.ok{background:color-mix(in srgb,var(--good) 16%,transparent);color:var(--good)}
+  .lfLbl{font-size:.75rem;font-weight:600;color:var(--ink-soft);margin-bottom:var(--sp2)}
+  .lfWeek{display:grid;grid-template-columns:repeat(7,1fr);gap:var(--sp2)}
+  .lfDay{background:var(--surface-2);border-radius:var(--radius);padding:var(--sp3) var(--sp1);display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+  .lfDay .dn{font-size:.75rem;font-weight:600;color:var(--ink-soft)}
+  .lfDay .big{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:1.375rem;line-height:1}
+  .lfDay .big small{font-size:.875rem;color:var(--ink-faint);font-weight:600}
+  .lfPips{display:grid;grid-template-columns:repeat(5,12px);gap:4px}
+  .lfPip{width:12px;height:12px;border-radius:3px;background:var(--accent);opacity:.85}
+  .lfPip.off{background:transparent;box-shadow:inset 0 0 0 1.5px var(--line-strong);opacity:1}
+  .lfPip.miss{background:transparent;box-shadow:inset 0 0 0 2px var(--warn);opacity:1}
+  .lfDay .play{font-size:.75rem;color:var(--ink-faint)}
+  .lfDay.crunch{background:color-mix(in srgb,var(--warn) 12%,var(--surface-2))}
+  .lfDay.crunch .big{color:var(--warn)}
+  .lfDay.past{opacity:.55}
+  .lfNotes{display:flex;flex-direction:column;gap:var(--sp2);margin-top:var(--sp3)}
+  .lfNote{display:flex;gap:var(--sp3);align-items:baseline;font-size:.875rem;color:var(--ink-soft)}
+  .lfNote b{color:var(--ink);min-width:2.4rem}
+  .lfNote .slot{font-family:"Barlow Condensed",sans-serif;font-weight:700;color:var(--warn)}
+  .lfTwo{display:grid;grid-template-columns:1.25fr 1fr;gap:var(--sp5)}
+  .lfHelp{display:flex;flex-direction:column;gap:var(--sp2)}
+  .lfHr{display:grid;grid-template-columns:5.5rem 1fr 6.5rem;row-gap:2px;align-items:center;column-gap:var(--sp3);padding:var(--sp2) var(--sp3);border-radius:var(--radius);background:var(--surface-2)}
+  .lfHr .g{font-weight:700}.lfHr .g small{display:block;font-weight:500;font-size:.75rem;color:var(--ink-faint)}
+  .lfBar{height:10px;border-radius:999px;background:color-mix(in srgb,var(--ink-faint) 18%,transparent);overflow:hidden}
+  .lfBar i{display:block;height:100%;border-radius:999px;background:var(--accent)}
+  .lfHr .v{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:1.125rem;text-align:right}
+  .lfHr .v small{display:block;font-size:.75rem;color:var(--ink-faint);font-weight:500;font-family:"Barlow",sans-serif}
+  .lfHr .fa{grid-column:1 / -1;font-size:.875rem;color:var(--ink-soft)}.lfHr .fa b{color:var(--ink)}
+  .lfHr.top{background:var(--tonal)}
+  .lfShape{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+  .lfCell{border-radius:8px;padding:var(--sp2) 4px;text-align:center;background:var(--surface-2)}
+  .lfCell .p{font-size:.75rem;font-weight:600;color:var(--ink-soft)}
+  .lfCell .n{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:1.375rem;line-height:1.1}
+  .lfCell .a{font-size:.75rem;color:var(--ink-faint)}
+  .lfCell.lo{background:color-mix(in srgb,var(--warn) 18%,var(--surface-2))}.lfCell.lo .n{color:var(--warn)}
+  .lfCell.hi{background:color-mix(in srgb,var(--current) 18%,var(--surface-2))}.lfCell.hi .n{color:var(--current)}
+  .lfKey{display:flex;gap:var(--sp4);flex-wrap:wrap;margin-top:var(--sp3);font-size:.75rem;color:var(--ink-faint)}
+  .lfKey i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+  .lfAdvice{padding:var(--sp3) var(--sp4);border-radius:var(--radius);background:color-mix(in srgb,var(--accent) 10%,transparent);box-shadow:inset 3px 0 0 var(--accent);font-size:.875rem;color:var(--ink-soft)}
+  .lfAdvice b{color:var(--ink)}
+  .lfFoot{display:flex;align-items:center;gap:var(--sp3);flex-wrap:wrap;font-size:.875rem;color:var(--ink-soft)}
+  .lfFoot b{color:var(--ink)}.lfFoot .btn{margin-left:auto}
+  .lfMini{display:grid;grid-template-columns:repeat(5,30px);gap:3px}
+  .lfMini span{height:28px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:.875rem;background:var(--surface-2);color:var(--ink-soft)}
+  .lfMini span.lo{background:color-mix(in srgb,var(--warn) 22%,var(--surface-2));color:var(--warn)}
+  .lfMini span.hi{background:color-mix(in srgb,var(--current) 22%,var(--surface-2));color:var(--current)}
+  .lfMini.hd span{background:transparent;height:auto;font-size:.75rem}
+  .lfPill{display:inline-block;font-weight:600;font-size:.75rem;padding:2px 8px;border-radius:999px;white-space:nowrap}
+  .lfPill.short{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+  .lfPill.heavy{background:color-mix(in srgb,var(--current) 16%,transparent);color:var(--current)}
+  .lfPill.none{color:var(--ink-faint)}
+  .lfSq{display:flex;align-items:center;gap:var(--sp2)}.lfSq .lfBar{width:90px}.lfSq .lfBar i{background:var(--warn)}
+  .lfSq b{font-family:"Barlow Condensed",sans-serif;font-size:1rem;min-width:1.8rem}
+  .lfMatch{font-weight:600}.lfMatch.good{color:var(--good)}.lfMatch.same{color:var(--ink-faint);font-weight:500}
+  #fitPane tr.me td{background:var(--tonal)}
+  #fitPane td.tm small{display:block;color:var(--ink-faint);font-size:.75rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:11rem}
+  #fitPane td{vertical-align:middle}
+  @media(max-width:640px){
+    .lfTwo{grid-template-columns:1fr}
+    .lfWeek{gap:4px}.lfDay{padding:var(--sp2) 2px}.lfDay .dt{display:none}.lfDay .big{font-size:1.125rem}.lfDay .play{font-size:.7rem}
+    .lfPips{grid-template-columns:repeat(2,8px);gap:3px}.lfPip{width:8px;height:8px;border-radius:2px}
+    .lfHr{grid-template-columns:4.6rem 1fr 4.6rem}
+    .lfFoot .btn{margin-left:0}
+    #fitPane .hideP{display:none}#fitPane td.tm small{display:none}
+    .lfMini{grid-template-columns:repeat(5,22px)}.lfSq .lfBar{width:44px}
+    #fitPane td,#fitPane th{padding-left:6px;padding-right:6px}
+  }
 </style>
 </head>
 <body>
@@ -1036,6 +1107,7 @@ sup.ours{font-size:.7em;color:var(--accent);margin-left:1px;font-weight:600;curs
     <div class="seg" id="segView" style="display:none !important">
       <button data-v="week" id="weekBtn" aria-pressed="true">Today</button>
       <button data-v="sched" id="schedBtn">Matchups</button>
+      <button data-v="fit" id="fitBtn">Roster fit</button>
       <button data-v="board">Board</button>
       <button data-v="redraft" id="redraftBtn">Redraft</button>
       <button data-v="daily" id="dailyBtn">Daily</button>
@@ -1062,6 +1134,7 @@ sup.ours{font-size:.7em;color:var(--accent);margin-left:1px;font-weight:600;curs
   <div id="teamsPane" style="display:none"></div>
   <div id="weekPane"><div class="hint" style="padding:1rem">Loading this week's plan…</div></div>
   <div id="schedPane" style="display:none"></div>
+  <div id="fitPane" style="display:none"></div>
   <div id="tradesPane" style="display:none"></div>
   <div id="keepersPane" style="display:none"></div>
   <div id="draftPane" style="display:none"></div>
@@ -2227,6 +2300,7 @@ function renderWeek(){
     ${matchupHtml(T,O,M,liveOk)}
     ${T.abbrev===W.my_abbrev?`<div class="slTop">${sec('setlineup','Set lineup in ESPN','preview the rest of this matchup, then set it in one click','<div id="slBox" class="hint">Loading preview…</div>',true)}</div>`:''}
     ${T.id===meT.id?roadHtml(T):''}
+    ${fitCard(T)}
     <div class="cardPair" style="margin-top:1.2rem">${oddsHtml(T.id===meT.id)}${gamesHtml(T)}</div>
     <h2 class="todayH" style="margin-top:1.4rem">Details</h2>
     ${lineupSec}
@@ -2403,7 +2477,7 @@ function projWeeks(sp,cw){
   for(let w=cw; w<cw+12&&out.length<4; w++){ const v=sp.proj[String(w)]; if(v==null) continue; if(ag[w-1]!=null&&ag[w-1]<2.5) continue; out.push(v); }
   return out;
 }
-const VIEWS=['week','standings','sched','board','redraft','daily','teams','trades','keepers','draft','about','cloud','alerts','choices','settings','more'];
+const VIEWS=['week','standings','sched','fit','board','redraft','daily','teams','trades','keepers','draft','about','cloud','alerts','choices','settings','more'];
 let pendingTeam=null, DO_LATER_OPEN=false;
 function setHash(v,extra,replace){   // every tab has its own address (#teams, #redraft, #teams/DRNK): refresh, bookmark and share keep you on the page
   const h='#'+v+(extra?'/'+extra:'');
@@ -3455,6 +3529,93 @@ function oddsHtml(mine){
     <table class="advTbl" style="width:100%;font-size:.75rem"><tr><th style="text-align:left">Team</th><th>W now</th><th>Exp. W</th><th>Playoffs</th><th>Bye</th><th>Title</th></tr>${rows}</table>
 </details>`;
 }
+/* ===== Lineup fit: the Today card (any team picked in the team box) and League > Roster fit. Data: lineup_fit.json (research/build_lineup_fit.py,
+   built after the weekly plan in the refresh-league and refresh-gameday workflows). */
+let FIT;
+function loadFit(){
+  if(FIT!==undefined) return;
+  FIT=null; fetch('lineup_fit.json',{cache:'no-cache'}).then(r=>r.ok?r.json():false).then(x=>{ FIT=x||false;
+    if(activeView()==='fit') renderFit(); else if(activeView()==='week'&&W) renderWeek(); }).catch(()=>{ FIT=false; });
+}
+const LF_G={G:'guard',F:'forward',C:'center'};
+const lfDow=iso=>new Date(iso+'T12:00:00').toLocaleDateString(undefined,{weekday:'short'});
+const lfMd=iso=>{ const d=new Date(iso+'T12:00:00'); return (d.getMonth()+1)+'/'+d.getDate(); };
+const lfLevel=(n,a)=>n>=a+1.5?'hi':(n<=a-1.5?'lo':'');
+function lfMatch(o,me){
+  if(!o||!me||o===me) return '';
+  const a=!!(o.heavy_g&&o.heavy_g===me.short_g), b=!!(o.short_g&&o.short_g===me.heavy_g);
+  if(a&&b) return 'good'; if(a||b) return 'some'; if(o.short_g&&o.short_g===me.short_g) return 'same'; return '';
+}
+function fitCard(T){
+  loadFit();
+  const F=FIT&&FIT.teams?FIT.teams[T.abbrev]:null;
+  if(!F) return '';
+  const wk=FIT.matchup===W.matchup.id?F.week:[];
+  const short=F.week_short||F.short;
+  const tag=short?`<span class="lfTag">Short on ${short.toLowerCase()}</span>`:`<span class="lfTag ok">Fits fine</span>`;
+  const days=wk.map(d=>{
+    let pips=''; for(let i=0;i<10;i++) pips+=`<span class="lfPip${i<d.fit?'':(i<d.want?' miss':' off')}"></span>`;
+    return `<div class="lfDay${d.lost>0?' crunch':''}${d.past?' past':''}"><span class="dn">${lfDow(d.date)}<span class="dt"> ${lfMd(d.date)}</span></span><span class="big">${d.fit}<small>/${d.want}</small></span><span class="lfPips">${pips}</span><span class="play">${d.play} play</span></div>`;
+  }).join('');
+  const notes=wk.filter(d=>d.lost>0).map(d=>{
+    const sat=(d.sat||[]).map(s=>`${esc(s.name)} (${esc(s.pos)})`);
+    const who=sat.length>1?sat.slice(0,-1).join(', ')+' and '+sat[sat.length-1]:sat[0]||'a bench player';
+    const n=d.lost>1?`${d.lost} ${LF_G[d.open]||''} slots`:`A ${LF_G[d.open]||''} slot`;
+    return `<div class="lfNote"><b>${lfDow(d.date)}</b><span><span class="slot">${n}</span> ${d.past?(d.lost>1?'stayed':'stayed'):(d.lost>1?'stay':'stays')} open while ${who} ${d.past?'sat':(sat.length>1?'sit':'sits')}</span></div>`;
+  }).join('');
+  const mx=Math.max(1,...(F.help||[]).map(h=>h.pts));
+  const help=(F.help||[]).map((h,i)=>`<div class="lfHr${i===0&&h.pts>0?' top':''}"><span class="g">${h.label}<small>${h.g==='G'?'PG or SG':h.g==='F'?'SF or PF':'C'}</small></span><div class="lfBar"><i style="width:${Math.max(0,h.pts/mx*100).toFixed(0)}%"></i></div><span class="v">${h.starts>0?'+'+(+h.starts.toFixed(1))+' start'+(h.starts===1?'':'s'):'0 starts'}<small>about ${h.pts>=0?'+':''}${h.pts} pts</small></span><span class="fa">Best free: <b>${esc(h.fa.name)}</b> ${esc(h.fa.pos)}</span></div>`).join('');
+  const P=['PG','SG','SF','PF','C'];
+  const shape=F.shape.map((n,i)=>`<div class="lfCell ${lfLevel(n,FIT.avg[i])}"><div class="p">${P[i]}</div><div class="n">${n}</div><div class="a">avg ${(+FIT.avg[i].toFixed(1))}</div></div>`).join('');
+  const why=F.why?`<div class="lfAdvice"><b>Why the plan adds ${esc(F.why.add)}, not ${esc(F.why.other)}:</b> ${esc(F.why.other)} scores ${F.why.more} more a game, but he'd sit ${F.why.sit.map(lfDow).join(' and ')}${F.why.behind?' behind your '+esc(F.why.behind):''}.</div>`:'';
+  const all=Object.values(FIT.teams), most=Math.max(...all.map(t=>t.lost));
+  const tally=F.lost>0?`Season so far: <b>${F.lost} start${F.lost===1?'':'s'} lost to position fit</b> (${F.lost_pts} pts)${F.lost===most?', most in the league':''}`:'Season so far: <b>no starts lost to position fit</b>';
+  const left=wk.filter(d=>!d.past).length;
+  const meta=left?(F.at_risk>0?`${F.at_risk} start${F.at_risk===1?'':'s'} at risk this week`:'every remaining night fits'):'';
+  const inner=`<div class="lf">
+    <div class="lfHd">${tag}</div>
+    ${days?`<div><div class="lfLbl">Starts you can fill each day</div><div class="lfWeek">${days}</div>${notes?`<div class="lfNotes">${notes}</div>`:''}</div>`:''}
+    <div class="lfTwo">
+      ${help?`<div><div class="lfLbl">Who would add the most for the rest of this week</div><div class="lfHelp">${help}</div></div>`:'<div></div>'}
+      <div><div class="lfLbl">Your roster's shape (active players listed at each spot)</div><div class="lfShape">${shape}</div>
+        <div class="lfKey"><span><i style="background:color-mix(in srgb,var(--current) 40%,transparent)"></i>More than most</span><span><i style="background:color-mix(in srgb,var(--warn) 40%,transparent)"></i>Fewer than most</span></div></div>
+    </div>
+    ${why}
+    <div class="lfFoot"><span>${tally}</span><button type="button" class="btn ghost lfGo">League roster fit</button></div>
+  </div>`;
+  return sec('fit','Lineup fit',meta,inner,true);
+}
+document.addEventListener('click',e=>{ if(e.target.closest('.lfGo')) setView('fit'); });
+function renderFit(){
+  const pane=document.getElementById('fitPane');
+  loadFit();
+  if(FIT===null||!W){ pane.innerHTML='<div class="hint" style="padding:1rem">Loading…</div>'; return; }
+  if(!FIT){ pane.innerHTML='<div class="hint" style="padding:1rem">Roster fit is not built yet.</div>'; return; }
+  const T=FIT.teams, my=T[FIT.my_abbrev], rows=Object.entries(T).sort((a,b)=>b[1].squeeze-a[1].squeeze||b[1].lost-a[1].lost);
+  const sq=rows[0], lostTop=Object.entries(T).sort((a,b)=>b[1].lost-a[1].lost||b[1].lost_pts-a[1].lost_pts)[0];
+  const good=rows.filter(([ab,t])=>ab!==FIT.my_abbrev&&lfMatch(t,my)==='good'), some=rows.filter(([ab,t])=>ab!==FIT.my_abbrev&&lfMatch(t,my)==='some');
+  const partner=(good[0]||some[0]);
+  const tiles=`<div class="stTiles">
+    <div><span>Most squeezed roster</span><b>${esc(sq[0])}</b><i>about ${sq[1].squeeze} starts lost per 10 busy nights</i></div>
+    <div><span>Most starts lost so far</span><b>${lostTop[1].lost?esc(lostTop[0])+' · '+lostTop[1].lost:'Nobody yet'}</b><i>${lostTop[1].lost?lostTop[1].lost_pts+' points left on the bench':''}</i></div>
+    <div><span>Best shape match for you</span><b>${partner?esc(partner[0]):'–'}</b><i>${partner?[partner[1].heavy?'extra '+partner[1].heavy.toLowerCase():'',partner[1].short?'short on '+partner[1].short.toLowerCase():''].filter(Boolean).join(', '):''}</i></div>
+  </div>`;
+  const FITW={good:'<span class="lfMatch good">Good match</span>',some:'<span class="lfMatch">Some</span>',same:'<span class="lfMatch same">Same need as you</span>','':'<span class="lfMatch same">–</span>'};
+  const body=rows.map(([ab,t])=>{
+    const me=ab===FIT.my_abbrev;
+    const mini=t.shape.map((n,i)=>`<span class="${lfLevel(n,FIT.avg[i])}">${n}</span>`).join('');
+    return `<tr class="${me?'me':''}"><td class="tm" style="text-align:left"><b>${esc(ab)}</b><small>${esc(t.name)}</small></td>
+      <td><div class="lfMini">${mini}</div></td>
+      <td class="hideP" style="text-align:left">${t.short?`<span class="lfPill short">${t.short}</span>`:'<span class="lfPill none">Balanced</span>'}</td>
+      <td class="hideP" style="text-align:left">${t.heavy?`<span class="lfPill heavy">${t.heavy}</span>`:'<span class="lfPill none">–</span>'}</td>
+      <td><div class="lfSq"><b>${t.squeeze.toFixed(1)}</b><div class="lfBar"><i style="width:${Math.min(100,t.squeeze/Math.max(1,sq[1].squeeze)*100).toFixed(0)}%"></i></div></div></td>
+      <td class="hideP num">${t.lost?`<b>${t.lost}</b> <span style="color:var(--ink-faint)">· ${t.lost_pts} pts</span>`:'<span style="color:var(--ink-faint)">0</span>'}</td>
+      <td class="hideP" style="text-align:left">${me?'<span class="lfMatch same">You</span>':FITW[lfMatch(t,my)]}</td></tr>`;
+  }).join('');
+  pane.innerHTML=`${tiles}<div class="tablewrap"><table><thead><tr><th style="text-align:left">Team</th><th><div class="lfMini hd"><span>PG</span><span>SG</span><span>SF</span><span>PF</span><span>C</span></div></th><th class="hideP" style="text-align:left">Short on</th><th class="hideP" style="text-align:left">Heavy at</th><th style="text-align:left">Busy-night squeeze</th><th class="hideP">Lost so far</th><th class="hideP" style="text-align:left">Trade fit for you</th></tr></thead><tbody>${body}</tbody></table></div>
+    <div class="lfKey"><span><i style="background:color-mix(in srgb,var(--current) 40%,transparent)"></i>More players listed than most teams</span><span><i style="background:color-mix(in srgb,var(--warn) 40%,transparent)"></i>Fewer than most</span></div>`;
+}
+
 /* League > Matchups: every matchup of any week. Finished weeks: final scores and each player's counted points (scoreboard.json + scoreboard/w<N>.json);
    this week: score so far, projected final and win chance (live tracker for my matchup, the plan for the rest); later weeks: projected totals and win chance
    (playoff_odds.json schedule). Tap a matchup for the head-to-head: daily totals and both rosters. */
@@ -4887,8 +5048,8 @@ function renderAbout(){
 /* In season the draft tools live under More; from the end of the fantasy season until opening night they move to the front. */
 const offseason=()=>!!RD&&(!!RD.preseason||(!!RD.season_end&&new Date()>new Date(RD.season_end+'T23:59:59')));
 const navGroups=()=>offseason()
-  ?[['draft','Draft',[['keepers','Keepers'],['draft','Draft']]],['players','Players',[['board','Dynasty'],['redraft','Redraft'],['daily','Daily']]],['league','League',[['standings','Standings'],['teams','Teams'],['sched','Matchups']]],['trades','Trades',[['trades','Trades']]],['more','More',[['more','More'],['about','Glossary'],['choices','Keep / pass'],['settings','Settings'],['week','Last week'],['alerts','Alerts']]]]
-  :[['week','Today',[['week','Today']]],['players','Players',[['daily','Daily'],['redraft','Redraft'],['board','Dynasty']]],['league','League',[['standings','Standings'],['teams','Teams'],['sched','Matchups']]],['trades','Trades',[['trades','Trades']]],['more','More',[['more','More'],['keepers','Keepers'],['draft','Draft'],['choices','Keep / pass'],['settings','Settings'],['about','Glossary'],['alerts','Alerts']]]];
+  ?[['draft','Draft',[['keepers','Keepers'],['draft','Draft']]],['players','Players',[['board','Dynasty'],['redraft','Redraft'],['daily','Daily']]],['league','League',[['standings','Standings'],['teams','Teams'],['sched','Matchups'],['fit','Roster fit']]],['trades','Trades',[['trades','Trades']]],['more','More',[['more','More'],['about','Glossary'],['choices','Keep / pass'],['settings','Settings'],['week','Last week'],['alerts','Alerts']]]]
+  :[['week','Today',[['week','Today']]],['players','Players',[['daily','Daily'],['redraft','Redraft'],['board','Dynasty']]],['league','League',[['standings','Standings'],['teams','Teams'],['sched','Matchups'],['fit','Roster fit']]],['trades','Trades',[['trades','Trades']]],['more','More',[['more','More'],['keepers','Keepers'],['draft','Draft'],['choices','Keep / pass'],['settings','Settings'],['about','Glossary'],['alerts','Alerts']]]];
 const lastInGroup={};
 function renderNav(){
   const btn=v=>document.querySelector(`#segView button[data-v="${v}"]`);
@@ -4916,10 +5077,10 @@ document.addEventListener('click',e=>{
 function wire(){
   document.getElementById('segView').addEventListener('click', e=>{
     const b=e.target.closest('button'); if(!b) return;
-    const READY={week:()=>!!W,standings:()=>!!(ODDS&&W),sched:()=>!!(ODDS&&W),board:()=>!!D,redraft:()=>!!RD,daily:()=>!!RD,teams:()=>!!(D&&L),trades:()=>!!W,draft:()=>!!(D&&DR),keepers:()=>!!(D&&DR),about:()=>true,cloud:()=>true,alerts:()=>true,choices:()=>true,settings:()=>!!D,more:()=>true};
+    const READY={week:()=>!!W,standings:()=>!!(ODDS&&W),sched:()=>!!(ODDS&&W),fit:()=>!!W,board:()=>!!D,redraft:()=>!!RD,daily:()=>!!RD,teams:()=>!!(D&&L),trades:()=>!!W,draft:()=>!!(D&&DR),keepers:()=>!!(D&&DR),about:()=>true,cloud:()=>true,alerts:()=>true,choices:()=>true,settings:()=>!!D,more:()=>true};
     if(READY[b.dataset.v]&&!READY[b.dataset.v]()){
       [...e.currentTarget.children].forEach(x=>x.setAttribute('aria-pressed', x===b));
-      ['board','redraft','daily','about','standings','teams','week','trades','sched','draft','keepers','cloud','alerts','choices','settings','more'].forEach(k=>{ const el=document.getElementById(k+'Pane'); if(el) el.style.display=(k===b.dataset.v)?'':'none'; });
+      ['board','redraft','daily','about','standings','teams','week','trades','sched','fit','draft','keepers','cloud','alerts','choices','settings','more'].forEach(k=>{ const el=document.getElementById(k+'Pane'); if(el) el.style.display=(k===b.dataset.v)?'':'none'; });
       const pn=document.getElementById(b.dataset.v+'Pane'); if(pn&&!pn.innerText.trim()) pn.innerHTML='<div class="hint" style="padding:1rem">Loading…</div>';
       setHash(b.dataset.v); renderNav(); return;
     }
@@ -4946,6 +5107,8 @@ function wire(){
     document.getElementById('tradesPane').style.display = b.dataset.v==='trades' ? '' : 'none';
     document.getElementById('schedPane').style.display = b.dataset.v==='sched' ? '' : 'none';
     if(b.dataset.v==='sched') renderMatchups();
+    document.getElementById('fitPane').style.display = b.dataset.v==='fit' ? '' : 'none';
+    if(b.dataset.v==='fit') renderFit();
     document.getElementById('draftPane').style.display = b.dataset.v==='draft' ? '' : 'none';
     document.getElementById('keepersPane').style.display = b.dataset.v==='keepers' ? '' : 'none';
     if(b.dataset.v==='keepers') renderKeepers();

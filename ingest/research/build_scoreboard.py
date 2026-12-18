@@ -24,6 +24,8 @@ CACHE = Path(__file__).resolve().parent.parent / "scoreboard_days.json"
 YEAR = current_season_id()
 BENCH, IR = 12, 13
 PRO = {}
+POS = {}
+POS_NAME = {0: "PG", 1: "SG", 2: "SF", 3: "PF", 4: "C"}
 
 
 def day_pull(lg, mp, sp):
@@ -42,6 +44,7 @@ def day_pull(lg, mp, sp):
                 pts = float(e["playerPoolEntry"].get("appliedStatTotal") or 0.0)
                 played = any(s.get("scoringPeriodId") == sp and s.get("statSourceId") == 0 and (s.get("stats") or {}).get("42") for s in p.get("stats", []))
                 PRO[p["id"]] = (p["fullName"], p.get("proTeamId"))
+                POS[p["id"]] = [POS_NAME[x] for x in p.get("eligibleSlots") or [] if x in POS_NAME]   # lineup-fit history (build_lineup_fit.py)
                 pl.append([p["id"], e["lineupSlotId"], round(pts, 1), int(played)])
             out[t["teamId"]] = pl
     return out
@@ -55,6 +58,7 @@ def main():
         old = {}
     frozen = {int(k): {int(t): v for t, v in d.items()} for k, d in (old.get("days") or {}).items()}          # scoring period -> {team: [[pid, slot, pts, played]]}
     names = {int(k): v for k, v in (old.get("players") or {}).items()}
+    POS.update({int(k): v for k, v in (old.get("pos") or {}).items()})
     raw = lg.espn_request.league_get(params={"view": ["mMatchupScore", "mTeam"]})
     teams = {t["id"]: {"abbrev": t.get("abbrev"), "name": (t.get("name") or f"{t.get('location', '')} {t.get('nickname', '')}").strip()} for t in raw["teams"]}
     days = dict(frozen)
@@ -102,6 +106,7 @@ def main():
         weeks.append(g)
     gen = datetime.now(timezone.utc).isoformat(timespec="seconds")
     CACHE.write_text(json.dumps({"season": YEAR, "players": {str(k): v for k, v in names.items()},
+                                 "pos": {str(k): v for k, v in POS.items()},
                                  "days": {str(k): {str(t): v for t, v in d.items()} for k, d in days.items()}}, separators=(",", ":")), encoding="utf-8")
     WK_DIR.mkdir(exist_ok=True)
     for w in sorted({g["week"] for g in weeks}):
