@@ -57,11 +57,12 @@ def clean_position(eligible_slots, default_position):
     real but ambiguous -- fall back to just the simple default position
     rather than manufacturing a 3+ position combo ESPN's own UI wouldn't
     show as a single tag."""
-    compounds = [s for s in eligible_slots if "/" in s and all(p in TRUE_POS for p in s.split("/"))]
-    matching = [c for c in compounds if default_position in c.split("/")]
-    if len(matching) == 1:
-        parts = matching[0].split("/")
-        return "/".join(p for p in TRUE_POS if p in parts)
+    # 2026-12-18 (design review F5, Tatum showed PF/C on the card and SF/PF everywhere else): ESPN's compound
+    # entries ("PG/SG", "SG/SF", "PF/C", ...) are LINEUP SLOTS that any player at either position may fill, not
+    # dual eligibility, so every PF matched "PF/C". The single-position slots are the real eligibility: use them.
+    singles = [p for p in TRUE_POS if p in (eligible_slots or [])]
+    if singles:
+        return "/".join(singles)
     return default_position
 
 
