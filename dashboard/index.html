@@ -1175,6 +1175,25 @@ sup.ours{font-size:.7em;color:var(--accent);margin-left:1px;font-weight:600;curs
   .fbCtl .tcF{min-height:40px}
   .fbCtl>.seg{display:flex !important;flex-wrap:nowrap !important;overflow-x:auto !important;max-width:100%;min-width:0;scrollbar-width:none;overscroll-behavior-x:contain}.fbCtl>.seg::-webkit-scrollbar{display:none}.fbCtl>.seg button{flex:none}
   .fbCtl{max-width:100%;min-width:0}
+  /* Search results (design review F17): full name with team/position under it, and a labelled Compare button */
+  #psList .psNm{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+  #psList .psNm .psN{white-space:normal;overflow:visible}
+  #psList .psNm .psM{font-size:.75rem;color:var(--ink-soft)}
+  #psList .psCmp{width:auto !important;height:36px;gap:4px;padding:0 var(--sp3);border-radius:var(--radius) !important;border:0 !important;background:var(--tonal);color:var(--tonal-ink) !important;font-size:.75rem !important;font-weight:700}
+  #psList .psCmp .ic{width:1em;height:1em}
+  #bdFPanel select{width:100%;min-height:44px;padding:0 var(--sp3) !important;border:1px solid var(--line-strong) !important;border-radius:var(--radius) !important;background:var(--surface) !important;color:var(--ink);font:inherit !important;font-size:.875rem !important}
+  #bdFPanel details.valSet{background:var(--surface-2);padding:0 var(--sp3) var(--sp2)}#bdFPanel .kbox{background:transparent;border:0}
+  .fbCtl .fbRow{display:flex;flex-wrap:wrap;gap:var(--sp2);align-items:center}
+  .fbCtl #sortBox{display:none}@media (max-width:720px){.fbCtl #sortBox{display:flex;flex:1 1 0;gap:var(--sp2)}.fbCtl #sortBox select{flex:1;min-width:0;width:0}.fbCtl #sortBox{min-width:0}}
+  .fbCtl #sortBox button{min-width:48px;min-height:44px;border:1px solid var(--line-strong);border-radius:var(--radius);background:var(--surface);color:var(--ink)}
+  /* One "where am I" style on laptops (design review F8): the 5 destinations are underline tabs like the sub-tabs below them, just larger */
+  @media (min-width:721px){
+    #navTop{display:flex !important;gap:var(--sp2);border:0 !important;border-radius:0;background:transparent;overflow:visible;box-shadow:none}
+    #navTop button{background:transparent !important;border:0 !important;border-radius:0;color:var(--ink-soft);font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:1.125rem;letter-spacing:.04em;text-transform:uppercase;padding:0 var(--sp3);min-height:44px}
+    #navTop button:hover{color:var(--ink)}
+    #navTop button[aria-pressed="true"]{color:var(--ink) !important;box-shadow:inset 0 -3px 0 var(--accent)}
+    #navSubWrap .seg button{font-size:.875rem}
+  }
   /* Section headers, three levels only:
      page/section title (.todayH, .pgT, More sub-page h2) · sub-section title (.secT, .tcH3, .roadH h3, .glH) · group label (.lfLbl, .owH, .tcFH, .alDay, .cmpSec h3) */
   .todayH,.pgT,#aboutPane>h2,#choicesPane>h2,#cloudPane>h2,#alertsPane>h2,#settingsPane>h2,#keepersPane>h2{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:1.375rem;letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
@@ -1240,7 +1259,9 @@ sup.ours{font-size:.7em;color:var(--accent);margin-left:1px;font-weight:600;curs
   <div id="boardPane" style="display:none">
   <div class="statbar" id="statbar"></div>
 
-  <div class="controls">
+  <!-- one filter bar (2026-12-18, design review step 3): search, player type, Filters + sort; owner and value settings sit in the Filters panel -->
+  <div class="tcCtl fbCtl" id="bdCtl">
+    <input type="search" id="q" placeholder="Search a player" autocomplete="off" enterkeyhint="search" />
     <div class="seg" id="segKind">
       <button data-v="all" aria-pressed="true">All</button>
       <button data-v="current">Current</button>
@@ -1248,8 +1269,7 @@ sup.ours{font-size:.7em;color:var(--accent);margin-left:1px;font-weight:600;curs
       <button data-v="prospect" id="segProspect">Prospects</button>
       <button data-v="breakout">Breakouts</button>
     </div>
-  </div>
-  <div class="controls" id="brkCtl" style="display:none">
+  <div class="fbRow" id="brkCtl" style="display:none">
     <div class="seg" id="segBrk">
       <button data-v="all" aria-pressed="true">All types</button>
       <button data-v="emergence">Emerging <span class="hint">(→ fantasy-relevant)</span></button>
@@ -1260,14 +1280,15 @@ sup.ours{font-size:.7em;color:var(--accent);margin-left:1px;font-weight:600;curs
     </div>
     <label class="kbox" style="gap:.5rem"><span>Season:</span><select id="brkYear" style="background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:.3rem .5rem;font:inherit"></select></label>
   </div>
-  <div class="controls">
-    <input type="search" id="q" placeholder="filter by name…" />
-    <select id="ownerSel" style="display:none;padding:.42rem .5rem;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;font-size:.75rem"></select>
-    <details class="valSet"><summary><span>Value settings</span><span class="hint" id="valSum"></span></summary>
+    <div class="tcBar"><button type="button" class="btn" id="bdFilt" aria-expanded="false">Filters <span class="tcN" id="bdFN" hidden></span></button><div class="mobileOnly" id="sortBox"><select id="sortSel" aria-label="Sort by"></select><button id="sortDir" type="button" aria-label="Reverse sort order">↓</button></div></div>
+    <div class="tcFPanel" id="bdFPanel" hidden>
+      <div class="tcFH">Players</div><select id="ownerSel" style="display:none;padding:.42rem .5rem;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;font-size:.75rem"></select>
+      <details class="valSet" open><summary><span>Value settings</span><span class="hint" id="valSum"></span></summary>
     <div class="kbox"><span>Keepers/team:</span><input type="range" id="kSlider" min="0" max="19" value="5" step="1" /><input type="number" id="kNum" min="0" max="19" step="1" value="5" /></div>
     <div class="kbox"><span>Horizon (seasons):</span><input type="range" class="hzSlider" id="hzBoard" min="1" max="10" value="10" step="1" /><b class="hzNum">10</b></div></details>
-    <div class="hint" id="hzMsgBoard" style="flex-basis:100%"></div>
-    <div class="mobileOnly" id="sortBox"><select id="sortSel" aria-label="Sort by"></select><button id="sortDir" type="button" aria-label="Reverse sort order">↓</button></div>
+      <div class="hint" id="hzMsgBoard" style="flex-basis:100%"></div>
+      <div class="tcBtnsR"><button type="button" class="btn primary" id="bdFDone">Done</button></div>
+    </div>
   </div>
 
   <div class="tablewrap"><table id="tbl"><thead><tr id="hrow"></tr></thead><tbody id="body"></tbody></table></div>
@@ -3162,7 +3183,7 @@ function psRender(){
   const rank=p=>{ if(p.k.startsWith(qn)) return 0; if(qw.every(w=>p.words.some(x=>x.startsWith(w)))) return 1; if(p.k.includes(qn)) return 2; return -1; };
   PS_HITS=PS_POOL.map(p=>[rank(p),p]).filter(x=>x[0]>=0).sort((a,b)=>a[0]-b[0]||(b[1].v??-1)-(a[1].v??-1)).slice(0,12).map(x=>x[1]);
   PS_SEL=Math.max(ak?-1:0,Math.min(PS_SEL,Math.max(PS_HITS.length-1,0)));
-  list.innerHTML=(ak?`<button type="button" data-ask="1" class="psAsk${PS_SEL===-1?' on':''}"><span class="psN">Ask: ${esc(q.trim())}</span></button>`:'')+(PS_HITS.length?PS_HITS.map((p,i)=>`<button type="button" data-i="${i}" class="${i===PS_SEL?'on':''}"><span class="psN">${esc(p.name)}</span><span class="psM">${esc([p.team,p.pos].filter(Boolean).join(' · '))}</span><span class="psO${p.own?'':' fa'}">${p.own?esc(p.own):'FA'}</span><span class="psV">${p.v!=null?p.v.toFixed(1):''}</span><span class="psCmp" data-cmp="${esc(p.name)}" role="button" tabindex="0" aria-label="Compare ${esc(p.name)}" title="Compare">⇄</span></button>`).join('')
+  list.innerHTML=(ak?`<button type="button" data-ask="1" class="psAsk${PS_SEL===-1?' on':''}"><span class="psN">Ask: ${esc(q.trim())}</span></button>`:'')+(PS_HITS.length?PS_HITS.map((p,i)=>`<button type="button" data-i="${i}" class="${i===PS_SEL?'on':''}"><span class="psNm"><span class="psN">${esc(p.name)}</span><span class="psM">${esc([p.team,p.pos].filter(Boolean).join(' · '))}</span></span><span class="psO${p.own?'':' fa'}">${p.own?esc(p.own):'FA'}</span><span class="psV">${p.v!=null?p.v.toFixed(1):''}</span><span class="psCmp" data-cmp="${esc(p.name)}" role="button" tabindex="0" aria-label="Compare ${esc(p.name)}">${ic('compare')}Compare</span></button>`).join('')
     :(ak?'':'<div class="psE">No players found.</div>'));
   list.querySelectorAll('button[data-i]').forEach(b=>b.addEventListener('click',()=>psPick(+b.dataset.i)));
   const ab=list.querySelector('[data-ask]'); if(ab) ab.addEventListener('click',()=>askRun(q.trim()));
@@ -5381,6 +5402,11 @@ function wire(){
   document.getElementById('sortSel').addEventListener('change', e=>{ sort.k=e.target.value; sort.asc=(sort.k==='player'||sort.k==='age'); render(); });
   document.getElementById('sortDir').addEventListener('click', ()=>{ sort.asc=!sort.asc; render(); });
   document.getElementById('q').addEventListener('input', e=>{ q=e.target.value; render(); });
+  { const fb=document.getElementById('bdFilt'), fp=document.getElementById('bdFPanel'), os=document.getElementById('ownerSel'), fn=document.getElementById('bdFN');
+    const tog=v=>{ fp.hidden=v===undefined?!fp.hidden:!v; fb.setAttribute('aria-expanded',String(!fp.hidden)); };
+    const cnt=()=>{ const n=os&&os.value&&os.value!=='all'?1:0; fn.hidden=!n; fn.textContent=n; };
+    fb.insertAdjacentHTML('afterbegin',ic('filter')); fb.addEventListener('click',()=>tog()); document.getElementById('bdFDone').addEventListener('click',()=>tog(false));
+    if(os) os.addEventListener('change',cnt); }
   document.getElementById('kSlider').addEventListener('input', e=>{ K=+e.target.value; document.getElementById('kNum').value=K; render(); });
   hzWire(document);
   document.getElementById('kNum').addEventListener('input', e=>{
