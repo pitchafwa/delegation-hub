@@ -40,3 +40,6 @@
 {"kind":"alert","ts":"2026-12-15T08:00:41-05:00","title":"Activate Jayson Tatum from IR","body":"ESPN lists him day-to-day. He can't score from IR. Activate him and drop Marcus Smart. Do it before 8pm, when roster moves lock for today. +171 pts this week.","priority":4,"ok":true}
 {"kind":"alert","ts":"2026-12-15T13:26:30-05:00","title":"Move Darryn Peterson to IR","body":"He's out. Free move; it opens a roster spot. +84 pts this week.","priority":4,"ok":true}
 {"kind":"alert","ts":"2026-12-15T13:26:31-05:00","title":"Now: add Carter Bryant","body":"Open roster spot before 8pm, when today's first game locks roster moves. Rental: drop him after his Thu game, +64 pts. If he's gone: Jaylon Tyson.","priority":4,"ok":true}
+{"kind":"alert","ts":"2026-12-18T08:00:44-05:00","title":"Now: add Gui Santos","body":"Drop Jaylon Tyson before 7pm, when today's first game locks roster moves. Long-term pickup, +56 pts. If he's gone: Isaiah Stewart.","priority":4,"ok":true}
+{"kind":"alert","ts":"2026-12-18T08:00:44-05:00","title":"Swap out Scottie Barnes by 7pm","body":"Scottie Barnes (SF) is out (injury report).\nNo bench fit. Free agent: Gui Santos (~34 pts), costs an add. Add him before 7pm, when roster moves lock.","priority":4,"ok":true}
+{"kind":"late_scratch","ts":"2026-12-18T08:00:44-05:00","player":"Scottie Barnes","stage":1,"mins_to_tip":659,"swap":null}
