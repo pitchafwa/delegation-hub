@@ -2219,10 +2219,6 @@ function renderWeek(){
             if(m.action==='activate_swap'){ doItems.push({keep:m.drop&&m.drop.id!==m.id&&!PAIRED(m.id)?m.drop:null,at:m.on&&m.on>todayIso?m.on:todayIso,when:m.on&&m.on>todayIso?dShort(m.on):'Now',what:PAIRED(m.id)?`Activate ${m.name} (no drop: spot opened by the IR stash)`:`Activate ${m.name}, drop ${(m.drop||{}).name||'?'}`,sub:m.unlock?'Unlocks your adds (blocked while a healthy player is on IR). Do it before the adds below.':'He plays and beats the player dropped.',gain:m.unlocks!=null?sgn0(m.unlocks):''}); return; }
       doItems.push({when:'Now',what:({to_ir:`Move ${m.name} to an open IR slot`,activate:`Activate ${m.name} from IR`})[m.action]||`Free a roster spot for ${m.name}`,sub:'Free move, do it first',gain:''}); });
     if(dayRow&&dayRow.locked) doItems.push({when:'Today',what:'Cap reached: nothing counts today',sub:'',gain:''});
-    else if(dayRow&&dayRow.start.length){
-      const doubt=dayRow.start.filter(x=>x.p<0.8).map(x=>x.name);
-      doItems.push({when:'Today',what:`Start ${dayRow.start.length} tonight`,sub:(dayRow.sat>0?`Bench ${dayRow.sat} who play, to save starts for later. `:'')+(doubt.length?`At risk: ${doubt.join(', ')}. `:'')+'Lineup below; set it in one click under Set lineup in ESPN.',gain:''});
-    }
     if(T.stash_suggest){ const s=T.stash_suggest, pr=s.pair; doItems.push({keep:s.drop||null,pass:{id:s.id,name:s.name},when:'Today',what:`Add ${s.name}${s.drop?', drop '+s.drop.name:''}, then move him to IR`,sub:`${pr?`Then ${pr.kind==='add'?'add '+pr.name:'activate '+pr.name}${pr.on>todayIso?' '+dShort(pr.on):''} with no drop: ${s.drop.name.split(' ').slice(-1)[0]}'s spot is the one that opens. `:(s.drop?'Refill the open spot later. ':'')}A free IR slot and an add that would go unused (${s.why}). ${s.injury?esc(s.injury)+', ':''}${s.back_date?'back about '+new Date(s.back_date+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'})+'. ':''}About +${s.gain} over the rest of the season.`,gain:''}); }
     const seq=(T.sequence||[]).map(a=>{ const g=(a.by_day||[]).map(x=>x.gain), mx=g.length?Math.max(...g):0, bi=(!g.length||g[0]>=mx-5)?0:g.indexOf(mx); let d=a.on||(g.length?a.by_day[bi].date:todayIso);
       // a waiver player the plan wants ON the day he clears must be claimed the night before (the claim runs at 3am); if the plan wants him later, he is a free agent by then: add him on the plan's day
@@ -2259,8 +2255,7 @@ function renderWeek(){
   const isToday=t=>t.when==='Now'||t.when==='Today'||t.when==='Tonight'||(t.at&&t.at<=todayIso&&t.when!=='Hold'&&t.when!=='Week');
   const doNowItems=doItems.filter(isToday), doLater=doItems.filter(t=>!isToday(t));
   const doRow=t=>`<div class="doItem"><span class="doWhen">${esc(t.when)}</span><span class="doBody"><b>${esc(t.what)}</b>${t.sub?`<span>${esc(t.sub)}</span>`:''}${t.mv?mvButton(t.mv):''}${chButtons(t)}</span><span class="doGain num">${esc(t.gain)}</span></div>`;
-  const nextUp=doLater.find(t=>t.at&&t.when!=='Hold'&&t.when!=='Week');
-  const doNowHtml=isMe?`<h2 class="todayH">Do now ${ib('Net gain')}${chgIcon}</h2><div class="doList">${doNowItems.length?doNowItems.map(doRow).join(''):`<div class="doNone">Nothing to do today.${nextUp?` <span>Next: ${esc(nextUp.when)}, ${esc(nextUp.what.charAt(0).toLowerCase()+nextUp.what.slice(1))}.</span>`:''}</div>`}</div>
+  const doNowHtml=isMe&&doNowItems.length?`<h2 class="todayH">Do now ${ib('Net gain')}${chgIcon}</h2><div class="doList">${doNowItems.map(doRow).join('')}</div>
     ${doLater.length?`<details class="doLater" ${DO_LATER_OPEN?'open':''}><summary><span>Later this week</span><span class="hint">${doLater.length} item${doLater.length===1?'':'s'}</span></summary><div class="doList">${doLater.map(doRow).join('')}</div></details>`:''}`:'';
   // tonight's lineup in ESPN slot order, points if he plays
   const SLOT_O={PG:0,SG:1,SF:2,PF:3,C:4,G:5,F:6,UT:7};
@@ -2298,11 +2293,10 @@ function renderWeek(){
     ${scoreHtml}
     ${doNowHtml}
     ${matchupHtml(T,O,M,liveOk)}
-    ${T.abbrev===W.my_abbrev?`<div class="slTop">${sec('setlineup','Set lineup in ESPN','preview the rest of this matchup, then set it in one click','<div id="slBox" class="hint">Loading preview…</div>',true)}</div>`:''}
+    ${T.abbrev===W.my_abbrev?`<div class="slTop">${sec('setlineup','Set lineup in ESPN','','<div id="slBox" class="hint">Loading preview…</div>',true)}</div>`:''}
     ${T.id===meT.id?roadHtml(T):''}
-    ${fitCard(T)}
-    <div class="cardPair" style="margin-top:1.2rem">${oddsHtml(T.id===meT.id)}${gamesHtml(T)}</div>
     <h2 class="todayH" style="margin-top:1.4rem">Details</h2>
+    ${fitCard(T)}
     ${lineupSec}
     ${wrapHdr('ir',irHtml,false)}
     ${wrapHdr('moves',seqRows?`<div style="font-family:'Barlow Condensed',monospace;font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);margin:.4rem 0">Full week plan: every move in order (${addsLeft} of ${M.adds_limit} adds left) · ${(T.sequence||[]).length} move${(T.sequence||[]).length===1?'':'s'}, then nothing else clears the bar</div>
@@ -2312,10 +2306,11 @@ function renderWeek(){
     ${wrapHdr('opp',oppHtml,false)}
     ${faTabsHtml?sec('fa','Free agents','outside the plan',faTabsHtml,false):''}
     ${sec('roster','Roster and schedule',`● = plays that day (${daysHdr.join(' ')})`,`<div class="tablewrap"><table><thead><tr><th style="text-align:left">Player</th><th style="text-align:left">NBA</th><th style="text-align:left">Pos</th><th>Projected</th><th style="text-align:left" title="last 10 games: minutes (change vs his baseline) and fantasy points per minute">Form (L10)</th><th>Keeper rank</th><th style="text-align:left">Games</th></tr></thead><tbody>${rosterRows}</tbody></table></div>`,false)}
+    ${(()=>{ const x=oddsHtml(T.id===meT.id)+gamesHtml(T); return x?sec('oddsgames','Season odds and key games','',`<div class="cardPair">${x}</div>`,false):''; })()}
     <div class="legend" style="margin-top:1rem"><b>How the numbers work.</b> <b>Free agent or waivers.</b> A player with no tag is a free agent: add him instantly, any hour. A <b>WAIVERS</b> tag means another team just dropped him, so he can only be claimed (ESPN processes claims at about 3am ET, at least 24 hours after the drop, in waiver order) and the plan counts him only from the day he clears. League rule: only 40 started games count per 7-day matchup (scaled for other lengths), checked at the <i>start</i> of each day. Start a day under the cap and you can start anyone and go over; start it at or over and nothing else counts. The plan picks lineups day by day to maximize <i>points</i>, not games, so it may cross the cap early when a day is strong and later days are thin, or sit weak starters to save games for better days. <b>Level</b> for a given day = the day-specific projection (DailyFantasyFuel, converted to league points) whenever that day's slate is posted; otherwise ESPN's season projection blended with the last 15 games. A free agent missing from a posted slate is treated as not expected to play. Chance of playing is measured, not guessed: for today's game the league's official injury designation sets it (rotation players: available 96%, probable 92%, questionable 57%, doubtful 4%, out 0%; bench players lower), a healthy player with no designation is 94% (89% on the second night of a back-to-back), and for later days it is 85% for rotation players, 81% at 15–20 points a game and 61% below that (they can get hurt or rest). For what a player is worth after this week, ESPN and our model (DELCO) are averaged; free agents are shrunk toward replacement, lightly for veterans whose two projections agree, more for short records. Position eligibility comes from ESPN. <b>Drops:</b> with only 5 keepers, a non-keeper's value is what he produces this season. So each team's top 6 dynasty assets (and anyone projecting 35+ a game) are never suggested as drops. Every suggestion's gain is <i>net</i>: this week's points minus the expected long-run cost. For a rental that cost is the chance the dropped player is taken before you re-add him (measured in this league: about 7% for a sub-20 player up to 32% for a 33+ player over two days); for a player you keep, it is the season-long gap between him and the player dropped. Add names to ingest/research/never_drop.json to protect anyone else. Opponent totals assume they also play their best lineups, and win chance uses a 253-point weekly spread measured last season. ${M.calendar_assumed?'<b>Matchup dates for ${(W.season||0)-1}-${String(W.season||0).slice(2)} are assumed</b> (6-day opener, then Monday–Sunday weeks) until ESPN publishes them in season. ':''}Games already tipped today can't be changed; late swaps are possible until each game starts.</div>`;
   { const secs=[...pane.querySelectorAll('details.sec')].filter(d=>!d.closest('.slTop'));
     if(secs.length>2){ const first=secs[0]; const jb=document.createElement('div'); jb.className='jumpBar';
-      jb.innerHTML='<span class="hint">Jump to</span>'+secs.map(d=>`<button type="button" data-jump="${d.dataset.sec}">${d.dataset.title.replace(/^Injured players$/,'Injuries').replace(/^Roster and IR moves$/,'Roster/IR').replace(/^Full week plan$/,'Week plan').replace(/^Injuries creating opportunity$/,'Opportunity').replace(/^Long-term adds$/,'Long-term').replace(/^Other free agents worth a look$/,'Other FAs').replace(/^Roster and schedule$/,'Roster').replace(/^Lineup plan by day$/,'Lineup')}</button>`).join('');
+      jb.innerHTML='<span class="hint">Jump to</span>'+secs.map(d=>`<button type="button" data-jump="${d.dataset.sec}">${d.dataset.title.replace(/^Injured players$/,'Injuries').replace(/^Roster and IR moves$/,'Roster/IR').replace(/^Full week plan$/,'Week plan').replace(/^Injuries creating opportunity$/,'Opportunity').replace(/^Long-term adds$/,'Long-term').replace(/^Other free agents worth a look$/,'Other FAs').replace(/^Roster and schedule$/,'Roster').replace(/^Lineup plan by day$/,'Lineup').replace(/^Season odds and key games$/,'Odds')}</button>`).join('');
       first.parentNode.insertBefore(jb,first);   // sits under the Details heading
       jb.addEventListener('click',e=>{ const b=e.target.closest('button[data-jump]'); if(!b) return; const d=document.getElementById('sec-'+b.dataset.jump); if(!d) return; d.open=true; secState[b.dataset.jump]=true; d.scrollIntoView({behavior:'smooth',block:'start'}); }); }
     secs.forEach(d=>d.addEventListener('toggle',()=>{ secState[d.dataset.sec]=d.open; })); }
@@ -3376,7 +3371,7 @@ function coverStarts(days,plain){ return days.reduce((a,d)=>a+(plain||d.starts_c
    never in the page source); that workflow holds the ESPN login as a repository secret, rebuilds the preview, and (when APPLY_READY is on in set_lineup.py) applies exactly the
    preview hash he confirmed. Results are published to the lineup-data branch and read back here. Applying is NOT switched on yet. */
 const SL_REPO='pitchafwa/delegation-hub';
-let SL_EXAMPLE=false, SL_MSG='';
+let SL_EXAMPLE=false, SL_MSG='', SL_MOVES_OPEN=false;
 const slTok=()=>{ try{ return localStorage.getItem('sl_token')||''; }catch(e){ return ''; } };
 function slSetTok(v){ try{ if(v) localStorage.setItem('sl_token',v); else localStorage.removeItem('sl_token'); }catch(e){} }
 // a file a workflow just published: read through GitHub's API. raw.githubusercontent.com served the new file about 5 minutes late (measured 2026-11-05: API 24s, raw 285s),
@@ -3460,14 +3455,16 @@ function slRender(pv,isExample){
   const why=isExample?'This is only an example.':(!tok?'Add your GitHub token below to unlock the buttons.':(!pv.apply_supported?'Applying is not switched on yet (waiting on the ESPN lineup request capture). The preview works.':(pv.total_moves===0?'Nothing to apply.':'')));
   const btn='padding:.45rem .9rem;border-radius:8px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);font:inherit;';
   return `${isExample?'<div class="note" style="margin-bottom:.4rem"><span class="liveStatus">EXAMPLE</span> This is what the panel looks like when nothing is set in ESPN yet (every move shown starts from an empty lineup). It is not your real lineup.</div>':''}
-    <div style="margin:.2rem 0 .5rem">${sum} <span class="hint">Preview built ${new Date(pv.generated).toLocaleString()} from the plan of ${new Date(pv.plan_generated).toLocaleString()}; matchup ${pv.matchup} (${pv.start} to ${pv.end}).</span></div>
-    <div class="tablewrap"><table><thead><tr><th style="text-align:left">Day</th><th style="text-align:left">Starters the plan wants</th><th style="text-align:left">Moves ESPN needs</th><th>Moves</th></tr></thead><tbody>${days}</tbody></table></div>
-    <div class="controls" style="margin-top:.6rem;gap:.6rem;flex-wrap:wrap">
+    <div style="margin:.2rem 0 .3rem">${sum}</div>
+    <div class="controls" style="margin-top:.3rem;gap:.6rem;flex-wrap:wrap">
       <button type="button" id="slApply" data-off="${canApply?0:1}" ${canApply&&!SL_BUSY?'':'disabled'} style="${btn}${canApply?'border-color:var(--accent);cursor:pointer':'color:var(--ink-faint);cursor:not-allowed'}">Set my lineup for the rest of the matchup</button>
       <button type="button" id="slRefresh" data-off="${tok&&!isExample?0:1}" ${tok&&!isExample&&!SL_BUSY?'':'disabled'} style="${btn}${tok&&!isExample?'cursor:pointer':'color:var(--ink-faint);cursor:not-allowed'}">Refresh preview</button>
-      <button type="button" id="slUndo" data-off="${tok&&!isExample?0:1}" ${tok&&!isExample&&!SL_BUSY?'':'disabled'} title="Puts every player moved by the last apply back where he was" style="${btn}${tok&&!isExample?'cursor:pointer':'color:var(--ink-faint);cursor:not-allowed'}">Undo last apply</button>
-      <button type="button" id="slExBtn" style="background:none;border:0;color:var(--accent);cursor:pointer;font:inherit;text-decoration:underline">${isExample?'Back to my real preview':'Show an example with moves'}</button></div>
+      <button type="button" id="slUndo" data-off="${tok&&!isExample?0:1}" ${tok&&!isExample&&!SL_BUSY?'':'disabled'} title="Puts every player moved by the last apply back where he was" style="${btn}${tok&&!isExample?'cursor:pointer':'color:var(--ink-faint);cursor:not-allowed'}">Undo last apply</button></div>
     <div id="slStatus" class="note" style="margin-top:.4rem">${SL_MSG||(why?`<span class="hint">${esc(why)}</span>`:'')}${SL_MSG&&why&&!tok?` <span class="hint">(${esc(why)})</span>`:''}</div>
+    <details id="slMoves" style="margin-top:.5rem" ${SL_MOVES_OPEN||isExample?'open':''}><summary class="hint" style="cursor:pointer">Show the moves, day by day</summary>
+      <div class="hint" style="margin:.4rem 0">Preview built ${new Date(pv.generated).toLocaleString()} from the plan of ${new Date(pv.plan_generated).toLocaleString()}; matchup ${pv.matchup} (${pv.start} to ${pv.end}).</div>
+      <div class="tablewrap"><table><thead><tr><th style="text-align:left">Day</th><th style="text-align:left">Starters the plan wants</th><th style="text-align:left">Moves ESPN needs</th><th>Moves</th></tr></thead><tbody>${days}</tbody></table></div>
+      <button type="button" id="slExBtn" style="background:none;border:0;color:var(--accent);cursor:pointer;font:inherit;text-decoration:underline;margin-top:.4rem">${isExample?'Back to my real preview':'Show an example with moves'}</button></details>
     <details style="margin-top:.5rem"><summary class="hint" style="cursor:pointer">${tok?'GitHub token saved on this device':'One-time setup: add a GitHub token (works on your phone too)'}</summary>
       <div class="note" style="margin-top:.4rem">${tok?`<button type="button" id="slTokClear" style="${btn}cursor:pointer">Remove token from this device</button>`:`<ol style="margin:.2rem 0 .5rem 1.1rem;padding:0"><li>On GitHub: Settings, Developer settings, Personal access tokens, <b>Fine-grained tokens</b>, Generate new token.</li><li>Repository access: <b>only</b> pitchafwa/delegation-hub. Permissions: <b>Actions: Read and write</b>. Expiration: your choice (90 days is fine).</li><li>Paste it here. It is saved only in this browser on this device. Do this once on each device you want to use (phone and computer).</li></ol>
         <input type="password" id="slTokIn" autocomplete="off" placeholder="github_pat_..." style="padding:.4rem;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);color:var(--ink);width:min(22rem,100%)" /> <button type="button" id="slTokSave" style="${btn}cursor:pointer">Save</button>`}
@@ -3481,6 +3478,7 @@ async function fillSetLineup(force){
   if(!pv){ box.textContent=SL_EXAMPLE?'The example is not available.':'No lineup preview yet. It is built after each plan refresh.'; return; }
   box.className=''; box.innerHTML=slRender(pv,SL_EXAMPLE);
   const on=(id,fn)=>{ const e=box.querySelector('#'+id); if(e) e.addEventListener('click',fn); };
+  { const mv=box.querySelector('#slMoves'); if(mv) mv.addEventListener('toggle',()=>{ if(!SL_EXAMPLE) SL_MOVES_OPEN=mv.open; }); }
   on('slExBtn',()=>{ SL_EXAMPLE=!SL_EXAMPLE; SL_MSG=''; fillSetLineup(); });
   on('slRefresh',()=>slRun('preview'));
   on('slUndo',async()=>{ if(await hubConfirm('Undo the last apply?','Every player it moved goes back to the slot he came from. Days whose games have started cannot be changed.','Undo',true)) slRun('undo'); });
@@ -3583,7 +3581,7 @@ function fitCard(T){
     ${why}
     <div class="lfFoot"><span>${tally}</span><button type="button" class="btn ghost lfGo">League roster fit</button></div>
   </div>`;
-  return sec('fit','Lineup fit',meta,inner,true);
+  return sec('fit','Lineup fit',meta,inner,false);
 }
 document.addEventListener('click',e=>{ if(e.target.closest('.lfGo')) setView('fit'); });
 function renderFit(){
