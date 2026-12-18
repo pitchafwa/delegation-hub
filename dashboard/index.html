@@ -1007,7 +1007,7 @@ sup.ours{font-size:.7em;color:var(--accent);margin-left:1px;font-weight:600;curs
 
   /* My team (Today, 2026-12-18): ESPN-style roster. Desktop = columns; phone = slot, name, projection, with the rest on a second line */
   .mt{display:grid;gap:1px;background:var(--line);border-radius:12px;overflow:hidden}
-  .mtR{display:grid;grid-template-columns:3rem minmax(11rem,1fr) 5rem 4.5rem 4.5rem 6.5rem 5rem 6.5rem;align-items:center;gap:var(--sp2);padding:.5rem var(--sp3);background:var(--surface)}
+  .mtR{display:grid;grid-template-columns:2.6rem minmax(12rem,1fr) 4rem 3.5rem 8.5rem 5.5rem 4.2rem 5.5rem 1.2rem;cursor:pointer;align-items:center;gap:var(--sp2);padding:.5rem var(--sp3);background:var(--surface)}
   .mtH{font-family:"Barlow Condensed",monospace;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint);padding:.35rem var(--sp3)}
   .mtG{background:var(--surface-2,var(--surface));font-family:"Barlow Condensed",monospace;font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);padding:.3rem var(--sp3)}
   .mtS{font-family:"Barlow Condensed",monospace;font-weight:700;font-size:.85rem;color:var(--accent)}
@@ -1017,10 +1017,24 @@ sup.ours{font-size:.7em;color:var(--accent);margin-left:1px;font-weight:600;curs
   .mtP{text-align:right;font-variant-numeric:tabular-nums}.mtP b{font-size:1rem}
   .mtX{display:contents}.mtX>span{text-align:right;font-variant-numeric:tabular-nums}
   .mtX .lbl{display:none}
+  .mtH{cursor:default}
+  .mtNews{display:block;font-size:.78rem;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:.1rem}
+  .mtTag{font-family:"Barlow Condensed",monospace;font-size:.75rem;font-weight:600;padding:.04rem .32rem;border-radius:4px;margin-left:.35rem;background:var(--line);color:var(--ink)}
+  .mtTag.warn{background:color-mix(in srgb, var(--warn) 22%, transparent);color:var(--warn)}
+  .mtTag.good{background:color-mix(in srgb, var(--good) 22%, transparent);color:var(--good)}
+  .mtTag.acc{background:color-mix(in srgb, var(--accent) 22%, transparent);color:var(--accent)}
+  .mtN .mtNews .hint{display:inline;font-size:inherit}
+  .mtX>span.mtF{text-align:left;line-height:1.2}.mtWhy{display:block;font-size:.72rem}
+  .mtMore{background:none;border:0;padding:0;width:1.2rem;height:1.2rem;cursor:pointer;justify-self:end}
+  .mtMore::after{content:"";display:block;width:7px;height:7px;margin:auto;border-right:2px solid var(--ink-faint);border-bottom:2px solid var(--ink-faint);transform:rotate(45deg)}
+  .mtR.open .mtMore::after{transform:rotate(-135deg)}
+  .mtDet{display:none;grid-column:2 / -1;grid-template-columns:9rem 1fr;gap:.25rem var(--sp3);padding:.6rem var(--sp3);margin-top:.3rem;border-radius:8px;background:var(--paper);font-size:.82rem;cursor:default}
+  .mtR.open .mtDet{display:grid}
   .mtDots{font-family:"Barlow Condensed",monospace;letter-spacing:.15em;color:var(--ink-faint)}
   @media (max-width:720px){
     .mtH{display:none}
-    .mtR{grid-template-columns:2.6rem 1fr 4rem;row-gap:.15rem}
+    .mtR{grid-template-columns:2.6rem minmax(0,1fr) 4rem;row-gap:.15rem}
+    .mtMore{display:none}.mtDet{grid-column:1 / -1;grid-template-columns:6.2rem minmax(0,1fr);font-size:.8rem}.mtWhy{display:inline;margin-left:.3rem}
     .mtX{display:flex;flex-wrap:wrap;gap:.2rem .8rem;grid-column:2 / 4;font-size:.78rem;color:var(--ink-faint)}
     .mtX>span{text-align:left}.mtX .lbl{display:inline;margin-right:.25rem}
     .mtX>span:empty{display:none}
@@ -2314,29 +2328,73 @@ function renderWeek(){
     else { ids=T.roster.filter(p=>!p.from||p.from<=todayIso).map(p=>String(p.id)); slotOf=id=>{ const p=byId.get(id); return p&&p.ir?'IR':(planStart.get(id)||{}).slot||'BE'; }; }
     const md=todayIso.slice(5);
     const tipT=iso=>iso?new Date(iso).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'';
+    // points he has scored for you this matchup (ESPN starters only): earlier days from the live tracker's "past", plus today's lineup
+    const wkPts=new Map(); if(side&&LIVE){ const add=(n,v)=>{ if(v!=null) wkPts.set(n,(wkPts.get(n)||0)+v); };
+      Object.entries(LIVE.past||{}).forEach(([d,x])=>{ if(d>=M.start&&d<todayIso) ((x[side]||{}).lineup||[]).forEach(e=>add(e.name,e.pts)); });
+      ((LIVE[side]||{}).lineup||[]).forEach(e=>add(e.name,e.pts)); }
+    const showWk=wkPts.size>0;
+    // the plan's usual drop when a pickup is worth it (most common drop across its pickup checks)
+    const nextDrop=(()=>{ const c={}; Object.values(T.pickup_checks||{}).forEach(v=>{ const d=typeof v.drop==='string'?v.drop:(v.drop&&v.drop.name); if(d) c[d]=(c[d]||0)+1; }); const e=Object.entries(c).sort((a,b)=>b[1]-a[1])[0]; return e?e[0]:null; })();
+    const REG=REGS;
+    const OFFP={probable:0.92,questionable:0.57,doubtful:0.04};
+    const ago=t=>{ const h=(Date.now()-Date.parse(t))/36e5; return h<1?'just now':h<24?Math.round(h)+'h ago':Math.round(h/24)+'d ago'; };
+    const formTxt=(f,r)=>{ const l10=r.l10!=null?+r.l10:null, avg=r.s_avg!=null?+r.s_avg:null;
+      if(l10==null) return '<span class="hint">—</span>';
+      const dd=avg!=null?l10-avg:0, big=Math.abs(dd)>=3;
+      let why='';
+      if(big&&f&&f.d!=null&&Math.sign(f.d)===Math.sign(dd)){ const ch=(f.chips||[]).filter(c=>Math.sign(c.v)===Math.sign(dd)).sort((a,b)=>Math.abs(b.v)-Math.abs(a.v))[0];
+        const k=Math.abs(f.d)>0.5?Math.abs(f.keep)/Math.abs(f.d):0; why=`${ch?esc(ch.k)+', ':''}${k>=0.6?'mostly lasts':k>=0.3?'half lasts':'likely fades'}`; }
+      return `<span>${l10.toFixed(1)}${avg!=null?` <span style="color:${!big?'var(--ink-faint)':dd>0?'var(--good)':'var(--warn)'}">${dd>=0?'+':'−'}${Math.abs(dd).toFixed(1)}</span>`:''}</span>${why?`<span class="hint mtWhy">${why}</span>`:''}`; };
     const row=(slot,id)=>{
       const cls=slot==='IR'?'ir':(slot==='BE'?'bench':'');
       if(!id) return `<div class="mtR empty"><span class="mtS">${slot}</span><span class="mtN">Empty</span><span class="mtP"></span><span class="mtX"></span></div>`;
       const p=byId.get(id)||{}, r=rdBy.get(id)||{}, h=p.hub_id?hubBy.get(p.hub_id):null;
       const name=p.name||r.name||'?', team=p.team||r.team||'';
       const pos=(p.slots||[]).filter(x=>!['UT','G','F'].includes(x)).join('/')||r.pos||'';
-      const tag=p.official?`<span class="liveStatus">${esc(p.official)}</span>`:((p.status||r.status)&&(p.status||r.status)!=='ACTIVE'?`<span class="liveStatus">${esc((p.status||r.status).replace(/_/g,' '))}</span>`:'');
-      const back=p.back&&(p.status&&p.status!=='ACTIVE')?` · back ~${fmtDow(p.back)}`:'';
-      const nx=(r.next||[])[0], plays=(p.games||[]).includes(todayIso);
-      const opp=plays&&nx&&nx[0]===md?nx[1]:(plays?'plays':''), st=planStart.get(id);
-      const tonight=plays?`${esc(opp)}${st&&st.tip?' '+tipT(st.tip):''}`:'no game';
       const outT=/^out$/i.test(p.official||'')||['OUT','INJURY_RESERVE','SUSPENSION'].includes(p.status);
+      const nx=(r.next||[])[0], plays=(p.games||[]).includes(todayIso), st=planStart.get(id);
+      // tags, only when they apply
+      const tags=[];
+      if(p.official) tags.push(`<span class="liveStatus">${esc(p.official)}</span>`); else if(p.status&&p.status!=='ACTIVE') tags.push(`<span class="liveStatus">${esc(p.status.replace(/_/g,' '))}</span>`);
+      const pPlay=plays&&!outT?(st&&st.p!=null?st.p:OFFP[(p.official||'').toLowerCase()]):null;
+      if(pPlay!=null&&pPlay<0.9) tags.push(`<span class="mtTag warn">${Math.round(pPlay*100)}% to play</span>`);
+      if(p.ramp) tags.push(rampTag(p.ramp));
+      const bo=p.boost&&typeof p.boost==='object'?p.boost[todayIso]:null;
+      if(plays&&bo>=4) tags.push(`<span class="mtTag good" title="${esc('Teammates out: '+(p.boost_why||[]).join(', '))}">+${bo.toFixed(1)} boost</span>`);
+      const rg=REG&&h?REG[h.id]:null;
+      if(rg&&rg.label==='sell_high') tags.push('<span class="mtTag acc" title="Producing above what the model expects to last: a good time to sell">Sell high</span>');
+      if(rg&&rg.label==='buy_low') tags.push('<span class="mtTag acc" title="Producing below what the model expects: likely to bounce back">Bounce-back</span>');
+      if(nextDrop===name) tags.push('<span class="mtTag" title="The player the plan drops first when a pickup is worth it">Next drop</span>');
+      const back=p.back&&outT?` · back ~${fmtDow(p.back)}`:'';
+      const opp=plays&&nx&&nx[0]===md?nx[1]:(plays?'plays':'');
+      const tonight=plays?`${esc(opp)}${st&&st.tip?' '+tipT(st.tip):''}`:'no game';
+      const nw=NEWS&&NEWS.players?(NEWS.players[id]||[])[0]:null;
       const proj=plays&&!outT&&p.tonight!=null?`<b>${(+p.tonight).toFixed(1)}</b>`:(p.level!=null?`<span class="hint">${(+p.level).toFixed(1)}</span>`:'');
       const left=(p.games||[]).filter(d=>d>=todayIso);
       const tv=r.id?fmtTitle(titleValRD(r)):null;
       const av=h&&h.asset_k?h.asset_k[K]:null;
-      return `<div class="mtR ${cls}"><span class="mtS">${slot==='BE'?'BN':slot}</span>
-        <span class="mtN">${pc(name)}${tag}<span class="hint">${esc(team)}${pos?' · '+esc(pos):''} · ${tonight}${back}</span></span>
-        <span class="mtP" title="${plays?'projected tonight':'projected per game (no game today)'}">${proj}</span>
-        <span class="mtX"><span><span class="lbl hint">Avg</span>${r.s_avg!=null?(+r.s_avg).toFixed(1):''}</span><span><span class="lbl hint">L10</span>${r.l10!=null?(+r.l10).toFixed(1):''}</span>
+      const f=typeof p.form==='string'&&W.form?W.form[p.form]:null; const age=r.age!=null?Math.floor(+r.age):(h&&h.age!=null?Math.floor(+h.age):null);
+      const wk=wkPts.has(name)?wkPts.get(name).toFixed(0):(showWk?'0':'');
+      // the tap-open row: the rest of what we know
+      const nxt=(r.next||[]).slice(plays&&nx&&nx[0]===md?1:0,3).map((g,k)=>`${fmtDow((g[0]<md?String(+todayIso.slice(0,4)+1):todayIso.slice(0,4))+'-'+g[0])} ${esc(g[1])}${r.next_proj&&r.next_proj[(plays&&nx&&nx[0]===md?1:0)+k]!=null?' · '+(+r.next_proj[(plays&&nx&&nx[0]===md?1:0)+k]).toFixed(1):''}`).join('<br>');
+      const inj=p.inj&&outT?`${esc(p.inj.g||'')}${p.inj.t?', '+esc(p.inj.t):''}${p.back?` · back about ${fmtDow(p.back)}`:''}`:'';
+      const pg=poG(team), luck=rg&&rg.luck_pts!=null&&Math.abs(rg.luck_pts)>=1?`${rg.luck_pts>0?'running lucky':'running unlucky'} (${rg.luck_pts>0?'+':''}${rg.luck_pts.toFixed(1)} a game)`:'normal';
+      const det=[['This matchup',wk!==''?`${wk} points for you so far`:''],
+        ['Minutes',f&&f.m!=null?`${f.m} last 10${f.m_b!=null?` (normal ${f.m_b}${Math.abs(f.m-f.m_b)>=2?(f.m>f.m_b?', up':', down'):''})`:''}`:''],
+        ['Injury',inj],['Injury risk',h&&h.injury_tier!=null?injLine(h.injury_tier,h.injury_health_missed!=null?h.injury_health_missed:h.injury_missed,h.injury_tags):''],['Boost from',plays&&bo>=1?`+${bo.toFixed(1)} tonight: `+esc((p.boost_why||[]).join(', ')):''],
+        ['Next games',nxt],['Playoff-week games',pg!=null?String(pg):''],['Shooting luck',rg?luck:''],
+        ['Breakout chance',h&&h.p_break!=null&&h.p_break>=0.15?Math.round(h.p_break*100)+'%':''],
+        ['Latest news',nw?`${esc(nw.h)}${nw.s?' '+esc(nw.s):''} <span class="hint">(${ago(nw.t)})</span>`:'']].filter(x=>x[1]);
+      const open=MT_OPEN.has(id);
+      return `<div class="mtR ${cls}${open?' open':''}" data-mt="${id}"><span class="mtS">${slot==='BE'?'BN':slot}</span>
+        <span class="mtN">${pc(name)}${tags.join('')}<span class="hint">${esc(team)}${pos?' · '+esc(pos):''}${age!=null?' · '+age:''} · ${tonight}${back}</span>${nw?`<span class="mtNews" title="${esc(nw.h)}">${esc(nw.h)} <span class="hint">${ago(nw.t)}</span></span>`:''}</span>
+        <span class="mtP" title="${plays&&!outT?'projected tonight':'projected per game'}">${proj}</span>
+        <span class="mtX"><span title="season average"><span class="lbl hint">Avg</span>${r.s_avg!=null?(+r.s_avg).toFixed(1):''}</span><span class="mtF" title="last 10 games, and how far that is from his season average"><span class="lbl hint">L10</span>${formTxt(f,r)}</span>
         <span title="games left this matchup"><span class="lbl hint">Left</span>${left.length} <span class="mtDots">${M.planned_days.map(d=>p.games&&p.games.includes(d)?'●':'·').join('')}</span></span>
         <span title="what he adds to your title chance over the rest of the season"><span class="lbl hint">Title</span>${tv||''}</span>
-        <span><span class="lbl hint">Value</span>${av!=null?`${av.toFixed(1)} <span class="hint">#${aRank.get(h.id)||'—'}</span>`:''}</span></span></div>`;
+        <span><span class="lbl hint">Value</span>${av!=null?`${av.toFixed(1)} <span class="hint">#${aRank.get(h.id)||'—'}</span>`:''}</span></span>
+        <button type="button" class="mtMore" aria-label="More about ${esc(name)}" aria-expanded="${open}"></button>
+        <div class="mtDet">${det.map(([k,v])=>`<span class="hint">${k}</span><span>${v}</span>`).join('')}</div></div>`;
     };
     const ORD=['PG','SG','SF','PF','C','G','F','UT','UT','UT'];
     const used=new Set(), starters=ORD.map(sl=>{ const id=ids.find(i=>!used.has(i)&&slotOf(i)===sl); if(id) used.add(id); return row(sl,id||null); });
@@ -2344,7 +2402,7 @@ function renderWeek(){
     const lvl=i=>{ const p=byId.get(i); return p?(p.tonight&&(p.games||[]).includes(todayIso)?+p.tonight:+p.level||0):0; };
     const bench=ids.filter(i=>!used.has(i)&&slotOf(i)==='BE').sort((a,b)=>lvl(b)-lvl(a)).map(i=>row('BE',i));
     const ir=ids.filter(i=>!used.has(i)&&slotOf(i)==='IR').map(i=>row('IR',i));
-    const hdr=`<div class="mtR mtH"><span>Slot</span><span>Player</span><span style="text-align:right">Proj</span><span style="text-align:right">Avg</span><span style="text-align:right">L10</span><span style="text-align:right">Games left</span><span style="text-align:right">Title</span><span style="text-align:right">Value</span></div>`;
+    const hdr=`<div class="mtR mtH"><span>Slot</span><span>Player</span><span style="text-align:right">Proj</span><span style="text-align:right">Avg</span><span>Form (L10)</span><span style="text-align:right">Games left</span><span style="text-align:right">Title</span><span style="text-align:right">Value</span></div>`;
     const inner=`<div class="mt">${hdr}<div class="mtG">Starters</div>${starters.join('')}${bench.length?`<div class="mtG">Bench</div>${bench.join('')}`:''}${ir.length?`<div class="mtG">IR</div>${ir.join('')}`:''}</div>`;
     const meta=live?`ESPN lineup as of ${new Date(LIVE.generated).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}`:"today's planned lineup";
     return sec('myteam',T.id===meT.id?'My team':'Roster',meta,inner,true);
@@ -2381,6 +2439,7 @@ function renderWeek(){
       first.parentNode.insertBefore(jb,first);   // sits under the Details heading
       jb.addEventListener('click',e=>{ const b=e.target.closest('button[data-jump]'); if(!b) return; const d=document.getElementById('sec-'+b.dataset.jump); if(!d) return; d.open=true; secState[b.dataset.jump]=true; d.scrollIntoView({behavior:'smooth',block:'start'}); }); }
     secs.forEach(d=>d.addEventListener('toggle',()=>{ secState[d.dataset.sec]=d.open; })); }
+  pane.querySelectorAll('.mtR[data-mt]').forEach(r=>r.addEventListener('click',e=>{ if(e.target.closest('.pName,a,.mtDet')) return; const id=r.dataset.mt, o=!MT_OPEN.has(id); if(o) MT_OPEN.add(id); else MT_OPEN.delete(id); r.classList.toggle('open',o); const b=r.querySelector('.mtMore'); if(b) b.setAttribute('aria-expanded',String(o)); }));
   { const dl=pane.querySelector('details.doLater'); if(dl) dl.addEventListener('toggle',()=>{ DO_LATER_OPEN=dl.open; }); }
   pane.querySelectorAll('.muChip').forEach(b=>b.addEventListener('click',()=>{ MU_DAY=b.dataset.mud; MU_PICKED=true; const y=window.scrollY; renderWeek(); window.scrollTo(0,y); }));
   pane.querySelectorAll('.faTabs button').forEach(b=>b.addEventListener('click',()=>{ pane.querySelectorAll('.faTabs button').forEach(x=>x.setAttribute('aria-selected',String(x===b))); pane.querySelectorAll('.faPanel').forEach(pn=>pn.hidden=pn.dataset.fap!==b.dataset.fat); }));
@@ -2900,7 +2959,10 @@ function findPlayer(name){
   if(!out.hub&&!out.week&&!out.redraft&&!out.draft&&!out.sched&&!out.dynAdd&&!out.stash) return null;
   return out;
 }
-let NEWS=null, NEWS_P=null;
+let NEWS=null, NEWS_P=null, MT_OPEN=new Set(), REGS=null;
+// My team (2026-12-18): news lines and shooting-luck tags arrive after the first draw, so redraw Today when they land
+setTimeout(()=>{ loadNews().then(()=>{ if(activeView()==='week'&&W) renderWeek(); });
+  fetch('regression_signals.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(x=>{ REGS=x&&x.players||null; if(REGS&&activeView()==='week'&&W) renderWeek(); }).catch(()=>{}); },0);
 function loadNews(){ if(!NEWS_P) NEWS_P=fetch('player_news.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{ NEWS=j; return j; }); return NEWS_P; }
 function newsAgo(t){ const d=(Date.now()-new Date(t).getTime())/864e5; return d<1?'today':d<2?'yesterday':d<30?Math.floor(d)+' days ago':new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric',year:d>300?'numeric':undefined}); }
 function fillNews(panel){ const el=panel.querySelector('#pcNews'); if(!el) return;
