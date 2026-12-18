@@ -1005,6 +1005,27 @@ sup.ours{font-size:.7em;color:var(--accent);margin-left:1px;font-weight:600;curs
   .alRow .alT{flex:none;width:4.5rem;color:var(--ink-soft);font-size:.875rem;padding-top:1px;font-variant-numeric:tabular-nums}
   .alRow .alF{color:var(--warn)}
 
+  /* My team (Today, 2026-12-18): ESPN-style roster. Desktop = columns; phone = slot, name, projection, with the rest on a second line */
+  .mt{display:grid;gap:1px;background:var(--line);border-radius:12px;overflow:hidden}
+  .mtR{display:grid;grid-template-columns:3rem minmax(11rem,1fr) 5rem 4.5rem 4.5rem 6.5rem 5rem 6.5rem;align-items:center;gap:var(--sp2);padding:.5rem var(--sp3);background:var(--surface)}
+  .mtH{font-family:"Barlow Condensed",monospace;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint);padding:.35rem var(--sp3)}
+  .mtG{background:var(--surface-2,var(--surface));font-family:"Barlow Condensed",monospace;font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);padding:.3rem var(--sp3)}
+  .mtS{font-family:"Barlow Condensed",monospace;font-weight:700;font-size:.85rem;color:var(--accent)}
+  .mtR.bench .mtS,.mtR.ir .mtS{color:var(--ink-faint)}
+  .mtR.empty .mtN{color:var(--ink-faint);font-style:italic}
+  .mtN{min-width:0}.mtN .hint{display:block;font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mtP{text-align:right;font-variant-numeric:tabular-nums}.mtP b{font-size:1rem}
+  .mtX{display:contents}.mtX>span{text-align:right;font-variant-numeric:tabular-nums}
+  .mtX .lbl{display:none}
+  .mtDots{font-family:"Barlow Condensed",monospace;letter-spacing:.15em;color:var(--ink-faint)}
+  @media (max-width:720px){
+    .mtH{display:none}
+    .mtR{grid-template-columns:2.6rem 1fr 4rem;row-gap:.15rem}
+    .mtX{display:flex;flex-wrap:wrap;gap:.2rem .8rem;grid-column:2 / 4;font-size:.78rem;color:var(--ink-faint)}
+    .mtX>span{text-align:left}.mtX .lbl{display:inline;margin-right:.25rem}
+    .mtX>span:empty{display:none}
+  }
+
   /* Road ahead (Today) */
   .road{background:var(--surface);border-radius:12px;padding:var(--sp3) var(--sp4);margin-top:var(--sp4)}
   .roadH{display:flex;align-items:center;justify-content:space-between;gap:var(--sp2);margin-bottom:var(--sp2)}
@@ -2152,10 +2173,6 @@ function renderWeek(){
   const unlock=irm.find(m=>m.unlocks!=null);
   const irHtml=irm.length?`<div style="font-family:'Barlow Condensed',monospace;font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);margin:.4rem 0">Roster and IR moves · ${T.roster_spots.non_ir}/${T.roster_spots.of} roster spots, ${T.roster_spots.ir_used}/${T.roster_spots.ir_of} IR</div>
     <div class="irBox">${irm.map(m=>`<div class="irRow">${irLine(m)}</div>`).join('')}${unlock&&unlock.unlocks>0.5?`<div class="note" style="margin-top:.4rem">Making these moves and then using the freed spots is worth about <b>+${unlock.unlocks.toFixed(0)} points</b> this week compared with leaving them as they are (the plan and adds below already assume the moves are made).</div>`:''}</div>`:'';
-  const daysHdr=M.planned_days.map(shortDay);
-  const rosterRows=T.roster.slice().sort((a,b)=>b.level-a.level).map(p=>`<tr><td style="text-align:left">${pc(p.name)}${p.from?` <span class="hint">joins ${new Date(p.from+'T12:00:00').toLocaleDateString(undefined,{weekday:'short'})}</span>`:''}${p.until?` <span class="hint">leaves after ${new Date(p.until+'T12:00:00').toLocaleDateString(undefined,{weekday:'short'})}</span>`:''}${p.ir?' <span class="hint">IR</span>':''}${p.official?` <span class="liveStatus" title="official NBA injury report designation for today${p.avail_state?' · '+({first:'first day listed',played:'played his last game',missed:'missed his last game'})[p.avail_state]:''}">${esc(p.official)}</span>`:(p.status!=='ACTIVE'?` <span class="liveStatus">${esc(p.status)}</span>`:'')}${formTag(p.form)}${rampTag(p.ramp)}${matchupTag(p.matchup)}</td>
-      <td style="text-align:left">${esc(p.team)}</td><td style="text-align:left">${p.slots.filter(x=>x!=='UT').join('/')}</td><td class="num">${p.level}</td><td style="text-align:left;white-space:nowrap">${formCell(p.form)}</td><td class="num">${p.protected?'<span class="hint" title="never suggested as a drop">keep</span> ':''}${p.asset_rank?'#'+p.asset_rank:'<span class="hint">—</span>'}</td>
-      <td style="text-align:left;font-family:'Barlow Condensed',monospace;letter-spacing:.2em">${M.planned_days.map(d=>p.games.includes(d)?'●':'·').join('')}</td></tr>`).join('');
   const wp=T.win_prob!=null?`${(T.win_prob*100).toFixed(0)}%`:'—';
   // live matchup card (data from the alerts job every ~20 minutes; only for the user's own team and the matchup the plan is for)
   const meT=W.teams.find(t=>t.abbrev===W.my_abbrev);
@@ -2282,6 +2299,56 @@ function renderWeek(){
   const faPanels=[['tonight','Tonight',faTonight,'Points each adds to tonight alone','No pickup adds to tonight: your best lineup is already full.'],['week','This week',faWeek,'Best single move for each, judged one at a time (they overlap)','Nobody beyond the plan is worth an add this week.'],['season','Season',faSeason,'What each adds to your title odds over the rest of the season (playoff weeks weighted by how much they decide titles)','No free agent beats streaming over the rest of the season.']];
   const faFirst=Math.max(0,faPanels.findIndex(x=>x[2]));   // open on the first horizon that has someone in it
   const faTabsHtml=isMe?`<div class="faTabs" role="tablist">${faPanels.map((x,i)=>`<button type="button" role="tab" data-fat="${x[0]}" aria-selected="${i===faFirst}">${x[1]}</button>`).join('')}</div>${faPanels.map((x,i)=>`<div class="faPanel" data-fap="${x[0]}" ${i===faFirst?'':'hidden'}><div class="hint" style="margin:0 0 .4rem">${x[3]}</div>${x[2]||`<div class="hint" style="padding:.6rem 0">${x[4]}</div>`}</div>`).join('')}`:'';
+  // MY TEAM (2026-12-18, Tommy: "a screen that looks like the ESPN roster page"): every player where ESPN has him slotted right now (live_matchup.json "slots",
+  // refreshed every few minutes, so it follows Set lineup), else the plan's lineup for today. Starters in slot order, bench, IR.
+  const myTeamSec=(()=>{
+    const side=LIVE&&LIVE.slots&&LIVE.date===todayIso?(LIVE.me&&LIVE.me.abbrev===T.abbrev?'me':(LIVE.opp&&LIVE.opp.abbrev===T.abbrev?'opp':null)):null;
+    const live=side?LIVE.slots[side]:null;
+    const byId=new Map(T.roster.map(p=>[String(p.id),p]));
+    const rdBy=RD&&RD.players?new Map(RD.players.map(x=>[String(x.id),x])):new Map();
+    const hubBy=D&&D.players?new Map(D.players.map(x=>[x.id,x])):new Map();
+    const aRank=D&&D.players?assetRanks():new Map();
+    const planStart=new Map(((dayRow&&dayRow.start)||[]).map(x=>[String(x.id),x]));
+    let ids, slotOf;
+    if(live&&Object.keys(live).length){ ids=Object.keys(live); slotOf=id=>live[id]||'BE'; }
+    else { ids=T.roster.filter(p=>!p.from||p.from<=todayIso).map(p=>String(p.id)); slotOf=id=>{ const p=byId.get(id); return p&&p.ir?'IR':(planStart.get(id)||{}).slot||'BE'; }; }
+    const md=todayIso.slice(5);
+    const tipT=iso=>iso?new Date(iso).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'';
+    const row=(slot,id)=>{
+      const cls=slot==='IR'?'ir':(slot==='BE'?'bench':'');
+      if(!id) return `<div class="mtR empty"><span class="mtS">${slot}</span><span class="mtN">Empty</span><span class="mtP"></span><span class="mtX"></span></div>`;
+      const p=byId.get(id)||{}, r=rdBy.get(id)||{}, h=p.hub_id?hubBy.get(p.hub_id):null;
+      const name=p.name||r.name||'?', team=p.team||r.team||'';
+      const pos=(p.slots||[]).filter(x=>!['UT','G','F'].includes(x)).join('/')||r.pos||'';
+      const tag=p.official?`<span class="liveStatus">${esc(p.official)}</span>`:((p.status||r.status)&&(p.status||r.status)!=='ACTIVE'?`<span class="liveStatus">${esc((p.status||r.status).replace(/_/g,' '))}</span>`:'');
+      const back=p.back&&(p.status&&p.status!=='ACTIVE')?` · back ~${fmtDow(p.back)}`:'';
+      const nx=(r.next||[])[0], plays=(p.games||[]).includes(todayIso);
+      const opp=plays&&nx&&nx[0]===md?nx[1]:(plays?'plays':''), st=planStart.get(id);
+      const tonight=plays?`${esc(opp)}${st&&st.tip?' '+tipT(st.tip):''}`:'no game';
+      const outT=/^out$/i.test(p.official||'')||['OUT','INJURY_RESERVE','SUSPENSION'].includes(p.status);
+      const proj=plays&&!outT&&p.tonight!=null?`<b>${(+p.tonight).toFixed(1)}</b>`:(p.level!=null?`<span class="hint">${(+p.level).toFixed(1)}</span>`:'');
+      const left=(p.games||[]).filter(d=>d>=todayIso);
+      const tv=r.id?fmtTitle(titleValRD(r)):null;
+      const av=h&&h.asset_k?h.asset_k[K]:null;
+      return `<div class="mtR ${cls}"><span class="mtS">${slot==='BE'?'BN':slot}</span>
+        <span class="mtN">${pc(name)}${tag}<span class="hint">${esc(team)}${pos?' · '+esc(pos):''} · ${tonight}${back}</span></span>
+        <span class="mtP" title="${plays?'projected tonight':'projected per game (no game today)'}">${proj}</span>
+        <span class="mtX"><span><span class="lbl hint">Avg</span>${r.s_avg!=null?(+r.s_avg).toFixed(1):''}</span><span><span class="lbl hint">L10</span>${r.l10!=null?(+r.l10).toFixed(1):''}</span>
+        <span title="games left this matchup"><span class="lbl hint">Left</span>${left.length} <span class="mtDots">${M.planned_days.map(d=>p.games&&p.games.includes(d)?'●':'·').join('')}</span></span>
+        <span title="what he adds to your title chance over the rest of the season"><span class="lbl hint">Title</span>${tv||''}</span>
+        <span><span class="lbl hint">Value</span>${av!=null?`${av.toFixed(1)} <span class="hint">#${aRank.get(h.id)||'—'}</span>`:''}</span></span></div>`;
+    };
+    const ORD=['PG','SG','SF','PF','C','G','F','UT','UT','UT'];
+    const used=new Set(), starters=ORD.map(sl=>{ const id=ids.find(i=>!used.has(i)&&slotOf(i)===sl); if(id) used.add(id); return row(sl,id||null); });
+    ids.filter(i=>!used.has(i)&&!['BE','IR'].includes(slotOf(i))).forEach(i=>{ used.add(i); starters.push(row(slotOf(i),i)); });   // any slot outside the usual ten
+    const lvl=i=>{ const p=byId.get(i); return p?(p.tonight&&(p.games||[]).includes(todayIso)?+p.tonight:+p.level||0):0; };
+    const bench=ids.filter(i=>!used.has(i)&&slotOf(i)==='BE').sort((a,b)=>lvl(b)-lvl(a)).map(i=>row('BE',i));
+    const ir=ids.filter(i=>!used.has(i)&&slotOf(i)==='IR').map(i=>row('IR',i));
+    const hdr=`<div class="mtR mtH"><span>Slot</span><span>Player</span><span style="text-align:right">Proj</span><span style="text-align:right">Avg</span><span style="text-align:right">L10</span><span style="text-align:right">Games left</span><span style="text-align:right">Title</span><span style="text-align:right">Value</span></div>`;
+    const inner=`<div class="mt">${hdr}<div class="mtG">Starters</div>${starters.join('')}${bench.length?`<div class="mtG">Bench</div>${bench.join('')}`:''}${ir.length?`<div class="mtG">IR</div>${ir.join('')}`:''}</div>`;
+    const meta=live?`ESPN lineup as of ${new Date(LIVE.generated).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}`:"today's planned lineup";
+    return sec('myteam',T.id===meT.id?'My team':'Roster',meta,inner,true);
+  })();
   const lineupSec=sec('lineup','Lineup plan by day',`${T.expected.toFixed(0)} expected points`,`
     <div class="hint" style="margin:0 0 1rem">${gainVsAll>=0.5?`Following the plan is worth <b>+${gainVsAll.toFixed(0)} points</b> over starting everyone who plays, by saving games for better days once the cap matters. `:`Your roster is expected to use about ${Math.min(M.cap,coverStarts(T.days)).toFixed(0)} of the ${M.cap} cap games this week (counting a bench player stepping in for anyone who is ruled out${coverStarts(T.days)>coverStarts(T.days,true)+1?`; the day-by-day table below counts only the players already in the lineup, so it shows about ${(T.days[T.days.length-1].starts_after).toFixed(0)}`:''}), so starting everyone who plays is best.${T.days_after&&(T.sequence||[]).length?` With the suggested moves it reaches about ${Math.min(M.cap,coverStarts(T.days_after)).toFixed(0)}. `:' '}`}${emptySlotDays>0?`${emptySlotDays} starting slot-days are empty on this schedule, so adds that play then are worth the most. `:''}Numbers are expected fantasy points (chance of playing x projected points per game).</div>
     ${T.days_after&&(T.sequence||[]).length?`<label class="kbox" style="margin:0 0 .5rem;gap:.5rem"><input type="checkbox" id="weekAfterCb" ${weekAfter?'checked':''} /> <span>Show plan after suggested moves <span class="hint">(${T.expected.toFixed(0)} now, ${T.expected_after.toFixed(0)} with all ${(T.sequence||[]).length} moves)</span></span></label>`:''}
@@ -2295,6 +2362,7 @@ function renderWeek(){
     ${matchupHtml(T,O,M,liveOk)}
     ${T.abbrev===W.my_abbrev?`<div class="slTop">${sec('setlineup','Set lineup in ESPN','','<div id="slBox" class="hint">Loading preview…</div>',true)}</div>`:''}
     ${T.id===meT.id?roadHtml(T):''}
+    ${myTeamSec}
     <h2 class="todayH" style="margin-top:1.4rem">Details</h2>
     ${fitCard(T)}
     ${lineupSec}
@@ -2305,7 +2373,6 @@ function renderWeek(){
     ${wrapHdr('inj',advHtml,false)}
     ${wrapHdr('opp',oppHtml,false)}
     ${faTabsHtml?sec('fa','Free agents','outside the plan',faTabsHtml,false):''}
-    ${sec('roster','Roster and schedule',`● = plays that day (${daysHdr.join(' ')})`,`<div class="tablewrap"><table><thead><tr><th style="text-align:left">Player</th><th style="text-align:left">NBA</th><th style="text-align:left">Pos</th><th>Projected</th><th style="text-align:left" title="last 10 games: minutes (change vs his baseline) and fantasy points per minute">Form (L10)</th><th>Keeper rank</th><th style="text-align:left">Games</th></tr></thead><tbody>${rosterRows}</tbody></table></div>`,false)}
     ${(()=>{ const x=oddsHtml(T.id===meT.id)+gamesHtml(T); return x?sec('oddsgames','Season odds and key games','',`<div class="cardPair">${x}</div>`,false):''; })()}
     <div class="legend" style="margin-top:1rem"><b>How the numbers work.</b> <b>Free agent or waivers.</b> A player with no tag is a free agent: add him instantly, any hour. A <b>WAIVERS</b> tag means another team just dropped him, so he can only be claimed (ESPN processes claims at about 3am ET, at least 24 hours after the drop, in waiver order) and the plan counts him only from the day he clears. League rule: only 40 started games count per 7-day matchup (scaled for other lengths), checked at the <i>start</i> of each day. Start a day under the cap and you can start anyone and go over; start it at or over and nothing else counts. The plan picks lineups day by day to maximize <i>points</i>, not games, so it may cross the cap early when a day is strong and later days are thin, or sit weak starters to save games for better days. <b>Level</b> for a given day = the day-specific projection (DailyFantasyFuel, converted to league points) whenever that day's slate is posted; otherwise ESPN's season projection blended with the last 15 games. A free agent missing from a posted slate is treated as not expected to play. Chance of playing is measured, not guessed: for today's game the league's official injury designation sets it (rotation players: available 96%, probable 92%, questionable 57%, doubtful 4%, out 0%; bench players lower), a healthy player with no designation is 94% (89% on the second night of a back-to-back), and for later days it is 85% for rotation players, 81% at 15–20 points a game and 61% below that (they can get hurt or rest). For what a player is worth after this week, ESPN and our model (DELCO) are averaged; free agents are shrunk toward replacement, lightly for veterans whose two projections agree, more for short records. Position eligibility comes from ESPN. <b>Drops:</b> with only 5 keepers, a non-keeper's value is what he produces this season. So each team's top 6 dynasty assets (and anyone projecting 35+ a game) are never suggested as drops. Every suggestion's gain is <i>net</i>: this week's points minus the expected long-run cost. For a rental that cost is the chance the dropped player is taken before you re-add him (measured in this league: about 7% for a sub-20 player up to 32% for a 33+ player over two days); for a player you keep, it is the season-long gap between him and the player dropped. Add names to ingest/research/never_drop.json to protect anyone else. Opponent totals assume they also play their best lineups, and win chance uses a 253-point weekly spread measured last season. ${M.calendar_assumed?'<b>Matchup dates for ${(W.season||0)-1}-${String(W.season||0).slice(2)} are assumed</b> (6-day opener, then Monday–Sunday weeks) until ESPN publishes them in season. ':''}Games already tipped today can't be changed; late swaps are possible until each game starts.</div>`;
   { const secs=[...pane.querySelectorAll('details.sec')].filter(d=>!d.closest('.slTop'));
@@ -5356,7 +5423,7 @@ async function loadLive(){
 }
 loadLive(); setInterval(loadLive,120000);
 fetch('playoff_odds.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(x=>{ if(x&&x.teams){ODDS=x; if(['week','standings','sched'].includes(activeView())) setView(activeView()); if(activeView()==='redraft'&&RD) renderRedraft(); if(activeView()==='teams') renderTeams();} }).catch(()=>{});
-fetch('redraft_data.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(x=>{ if(x&&x.players){RD=x; renderNav(); renderStamp(); if(activeView()==='standings') renderStandings(); if(activeView()==='redraft') renderRedraft(); if(activeView()==='daily') renderDaily(); if(activeView()==='teams'&&L&&D) renderTeams();} }).catch(()=>{});
+fetch('redraft_data.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(x=>{ if(x&&x.players){RD=x; renderNav(); renderStamp(); if(activeView()==='week'&&W) renderWeek(); if(activeView()==='standings') renderStandings(); if(activeView()==='redraft') renderRedraft(); if(activeView()==='daily') renderDaily(); if(activeView()==='teams'&&L&&D) renderTeams();} }).catch(()=>{});
 fetch('schedule_plan.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(x=>{ if(x&&x.nba){SP=x; if(activeView()==='sched'||activeView()==='week') setView(activeView()); if(activeView()==='redraft'&&RD) renderRedraft(); if(activeView()==='teams'&&L&&D) renderTeams();} }).catch(()=>{});
 fetch('hub_data.json',{cache:'no-cache'}).then(r=>r.json()).then(data=>{
   D=data;
@@ -5368,6 +5435,7 @@ fetch('hub_data.json',{cache:'no-cache'}).then(r=>r.json()).then(data=>{
   HZ_SAVED=D.value_horizon||10; { let lh=null; try{ lh=slTok()?null:+localStorage.getItem('hubHZ'); }catch(_){} applyHZ(lh||HZ_SAVED); }
   document.getElementById('hSub').innerHTML = (D.ctx_mode==='carry' ? '<b style="color:var(--warn)">VARIANT: for incoming rookies the team-situation boost applies to year 1 only, and that boosted year-1 level is the baseline for every later season (no fade).</b> ' : '') + D.note;
   if(activeView()==='settings') renderSettings();
+  if(activeView()==='week'&&W) renderWeek();   // My team's long-term value column needs these numbers
   fetch('league_rosters.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(l=>{ if(l&&l.teams){L=l; if(activeView()==='standings') renderStandings(); initLeague(); render(); if(RD) RD._own=null; if(activeView()==='teams') setView('teams'); if(RD) renderRedraft(); if(RD&&activeView()==='daily') renderDaily();} }).catch(()=>{});
   fetch('draft_data.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{ if(d&&d.draft){DR=d; if(activeView()==='draft') setView('draft'); if(activeView()==='keepers') setView('keepers'); pollDraftLive(); setInterval(pollDraftLive,5000);} }).catch(()=>{});
   fetch('team_profiles.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(p=>{ if(p&&p.teams){PROF=p;} }).catch(()=>{});

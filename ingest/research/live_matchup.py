@@ -608,7 +608,10 @@ def main():
            "me": {"abbrev": teams[my_id], "name": names[my_id], "pts": round(pts[my_id], 1), "exp_rem": round(exp_rem[my_id], 1), "exp_final": round(pts[my_id] + exp_rem[my_id], 1), "starts": starts[my_id], "adds_used": adds_used, "left_today": sorted(left_today[my_id], key=lambda x: -x["ef"])[:8], "lineup": lineup[my_id], "starts_before_today": sb[my_id], "starts_end_today": round(cum_end[my_id], 1)},
            "opp": {"abbrev": teams[opp_id], "name": names[opp_id], "pts": round(pts[opp_id], 1), "exp_rem": round(exp_rem[opp_id], 1), "exp_final": round(pts[opp_id] + exp_rem[opp_id], 1), "starts": starts[opp_id], "left_today": sorted(left_today[opp_id], key=lambda x: -x["ef"])[:8], "lineup": lineup[opp_id], "starts_before_today": sb[opp_id], "starts_end_today": round(cum_end[opp_id], 1), "exp_stream": round(stream, 1)},
            "cap": cap, "days_left": round(rem_days, 2), "win_prob": round(wp, 3), "expected_margin": round(mu, 1), "advice": advice, "history": hist,
-           "past": past, "proj_by_day": proj_by_day}
+           "past": past, "proj_by_day": proj_by_day,
+           # MY TEAM (2026-12-18): where ESPN has every player slotted today, bench and IR included, for the Today tab's roster table (player id -> PG..UT / BE / IR)
+           "slots": {side: {str(e["id"]): _PM.get(e["slot"], "") for e in (today_box or {}).get(tid, []) if e["id"] is not None}
+                     for side, tid in (("me", my_id), ("opp", opp_id))}}
     print(json.dumps({k: v for k, v in out.items() if k != "history"}, indent=1)[:40000])
     if DRY:
         return
