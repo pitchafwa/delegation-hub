@@ -1128,6 +1128,63 @@ sup.ours{font-size:.7em;color:var(--accent);margin-left:1px;font-weight:600;curs
     .lfMini{grid-template-columns:repeat(5,22px)}.lfSq .lfBar{width:44px}
     #fitPane td,#fitPane th{padding-left:6px;padding-right:6px}
   }
+
+  /* ===== Shared look (2026-12-18, design review follow-up step 1; rules in README.md "Design system").
+     One tag, one filter bar, one section header, one main button per view. Older per-feature class names are mapped here
+     so every page reads the same; new code uses .tag + a tone (.t-good .t-warn .t-info .t-acc .t-intl .t-caution, none = neutral).
+     My team (.mt*) is left as it is on purpose. */
+  :root{--ink-faint:#5a6b80;--tag-bg:14%}
+  @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink-faint:#8597ac}}
+  :root[data-theme="dark"]{--ink-faint:#8597ac}
+
+  /* Tag: a small tinted rounded rectangle, never outlined (outlined pills are filter chips) */
+  .tag,.liveStatus,.tcTag,.raTag,.raFocus,.lfTag,.lfPill,.clTag,.wnKind,.owPost,.kind{--tt:var(--ink-soft);
+    display:inline-flex;align-items:center;gap:4px;vertical-align:1px;white-space:nowrap;
+    font-family:"Barlow Condensed",sans-serif !important;font-size:.75rem !important;font-weight:700;letter-spacing:.04em !important;text-transform:uppercase;line-height:1.35;
+    padding:1px 7px !important;border-radius:6px !important;border:0 !important;box-shadow:none;
+    background:color-mix(in srgb,var(--tt) var(--tag-bg),transparent) !important;color:color-mix(in srgb,var(--tt) 82%,var(--ink)) !important}
+  .liveStatus,.clTag{margin-left:.35rem}
+  .t-good,.liveStatus.t-good,.tcTag.buy,.tcTag.role,.raTag.safe,.lfTag.ok,.clTag,.owPost.contend,.wnKind.k-Climbing,.wnKind.k-Pricedrop{--tt:var(--good)}
+  .t-warn,.liveStatus,.tcTag.sell,.raTag.long,.lfTag,.lfPill.short,.owPost.rebuild,.wnKind.k-Injury,.wnKind.k-Falling{--tt:var(--warn)}
+  .t-info,.tcTag.po,.lfPill.heavy{--tt:var(--current)}
+  .t-acc,.liveStatus.t-acc,.tcTag.ch,.tcTag.kp,.raTag.close,.raFocus,.wnKind{--tt:var(--accent)}
+  .t-intl,.tcTag.inj,.kind.rookie{--tt:var(--intl)}
+  .t-caution,.tcTag.over{--tt:#b26b00}
+  @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .t-caution,:root:not([data-theme="light"]) .tcTag.over{--tt:#f2b45c}}
+  :root[data-theme="dark"] .t-caution,:root[data-theme="dark"] .tcTag.over{--tt:#f2b45c}
+  .tag.t-neutral,.liveStatus.t-neutral,.tcTag:not(.buy):not(.sell):not(.over):not(.po):not(.ch):not(.inj):not(.role):not(.kp),.clTag.out,.owPost:not(.contend):not(.rebuild),.lfPill.none,.kind:not(.rookie){--tt:var(--ink-soft)}
+  .lfPill.none{background:transparent !important}
+  .owHab .tcTag{font-family:inherit !important;text-transform:none;letter-spacing:0 !important;font-weight:600}   /* player names in a tag stay in normal case */
+
+  /* Filter / sort bar: search, chips, selects all 44px, one radius, one surface (.controls on Players/Dynasty, .tcCtl on Trades) */
+  .controls,.tcBar{gap:var(--sp2);margin-bottom:var(--sp3)}
+  .controls input[type=search],.controls select,.tcCtl input[type=search],.tcBar select,.jumpBar select{min-height:44px;padding:0 var(--sp3);border:1px solid var(--line-strong);border-radius:var(--radius);background:var(--surface);color:var(--ink);font:inherit;font-size:.875rem}
+  .controls select,.tcBar select,.jumpBar select{padding-right:var(--sp5)}
+  .controls .kbox{min-height:44px;border-radius:var(--radius)}
+  .controls .seg:not(#navTop):not(#navSub) button{min-height:44px}
+  @media(max-width:720px){
+    .controls{max-width:100%}
+    .controls>.seg:not(#navTop):not(#navSub){flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none;overscroll-behavior-x:contain}
+    .controls>.seg:not(#navTop):not(#navSub)::-webkit-scrollbar{display:none}
+    .controls>.seg:not(#navTop):not(#navSub) button{flex:none}
+    .controls input[type=search],.tcCtl input[type=search]{flex:1 1 100%;order:-1}
+  }
+
+  /* Section headers, three levels only:
+     page/section title (.todayH, .pgT, More sub-page h2) · sub-section title (.secT, .tcH3, .roadH h3, .glH) · group label (.lfLbl, .owH, .tcFH, .alDay, .cmpSec h3) */
+  .todayH,.pgT,#aboutPane>h2,#choicesPane>h2,#cloudPane>h2,#alertsPane>h2,#settingsPane>h2,#keepersPane>h2{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:1.375rem;letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
+  .secT,.tcH3,.roadH h3,.glH{font-family:"Barlow Condensed",sans-serif !important;font-weight:700;font-size:1.125rem !important;letter-spacing:.04em !important;text-transform:uppercase !important;color:var(--ink)}
+  .lfLbl,.owH,.tcFH,.alDay,.cmpSec h3,#psList .psRc{font-family:inherit;font-size:.75rem !important;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-soft) !important}
+
+  /* Buttons: one main (accent) action per view; repeated card actions are tonal */
+  .btn.tonal{background:var(--tonal);color:var(--tonal-ink)}
+  .btn.tonal:hover{background:color-mix(in srgb,var(--accent) 24%,transparent)}
+  .btn.primary:hover,.tcGo:hover{background:color-mix(in srgb,var(--accent) 88%,var(--ink))}
+  .dbtn:hover,.btn:not(.primary):not(.tonal):not(.ghost):not(.danger):hover{background:color-mix(in srgb,var(--surface-2) 80%,var(--ink))}
+  .btn:focus-visible,.dbtn:focus-visible,.tcGo:focus-visible,.seg button:focus-visible,.tcF:focus-visible,.chBtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+  /* Faint text that was also faded: keep it readable (empty matchup slot) */
+  .muPl.empty{opacity:1}.muPl.empty .muWho{color:var(--ink-soft);font-style:italic}
 </style>
 </head>
 <body>
@@ -2143,7 +2200,7 @@ function renderWeek(){
   const dynRows=dyn.map(e=>{ const x=e.d||e.s, S=e.s, D=e.d;
     const dynWorthy=false;   // same bar dyn_pool itself uses (DYN_MIN_ASSET) -- independent of whether he made the top-12
     // dynasty_adds slice (D), so a player with real dynasty value still gets tagged even when he surfaced here only via the ROS/stash side.
-    const tags=`${S?'<span class="kind" style="background:var(--good);color:#fff" title="Rest-of-season stash: worth holding for the points he adds over the remaining season, even if he does not help this week">ROS</span> ':''}${dynWorthy?'<span class="kind rookie" style="background:var(--accent);color:var(--on-accent)" title="Dynasty stash: keeper-league value for next season and beyond">DYNASTY</span>':''}${wvTag(x.waiver)}`;
+    const tags=`${S?'<span class="tag t-good" title="Rest-of-season stash: worth holding for the points he adds over the remaining season, even if he does not help this week">ROS</span> ':''}${dynWorthy?'<span class="tag t-acc" title="Dynasty stash: keeper-league value for next season and beyond">DYNASTY</span>':''}${wvTag(x.waiver)}`;
     const age=x.age!=null?x.age.toFixed(1):'—', asset=x.asset!=null?x.asset.toFixed(0):'—';
     const fit=[];
     if(S){ fit.push(`<b>+${S.gain}</b> points over the rest of the season <span class="hint">(${S.reg} regular season, ${S.po} playoffs)</span>`);
@@ -2621,11 +2678,11 @@ function setView(v){
 function matchupTag(v){
   if(v==null||Math.abs(v)<0.15) return '';
   const sg=(v>0?'+':'')+v.toFixed(1);
-  return ` <span class="liveStatus" style="background:${v>0?'var(--good)':'var(--warn)'};color:#fff" title="Tonight's matchup (opponent defense, positional defense, who they're missing, back-to-back, expected pace of this specific game): ${sg} pts vs a neutral opponent">M${sg}</span>`;
+  return ` <span class="liveStatus ${v>0?'t-good':'t-warn'}" title="Tonight's matchup (opponent defense, positional defense, who they're missing, back-to-back, expected pace of this specific game): ${sg} pts vs a neutral opponent">M${sg}</span>`;
 }
 function wvTag(w){ return w?` <span class="liveStatus" title="On waivers: another team just dropped him, so he cannot be added directly. Place a claim. ESPN processes claims at about 3am ET (${esc(w.when)}) in waiver order, so a team ahead of you can win him; players nobody claims become free agents after that run. A player without this tag is a free agent you can add instantly, any hour.">WAIVERS &middot; clears ${esc(w.when)}${w.approx?'?':''}</span>`:''; }
 function rampTag(note){
-  return note?` <span class="liveStatus" style="background:var(--accent);color:var(--on-accent)" title="${esc(note)}: recent 2025-27 returns from a 5+ game absence gave about 70% of normal in game 1, 85% by games 2-3, 90%+ by game 8-10">RAMP</span>`:'';
+  return note?` <span class="liveStatus t-acc" title="${esc(note)}: recent 2025-27 returns from a 5+ game absence gave about 70% of normal in game 1, 85% by games 2-3, 90%+ by game 8-10">RAMP</span>`:'';
 }
 function formTag(f,always){
   if(typeof f==='string') f=W&&W.form?W.form[f]:null;
@@ -2634,7 +2691,7 @@ function formTag(f,always){
   const sg=v=>(v>0?'+':'')+v.toFixed(1);
   const chips=(f.chips||[]).filter(c=>Math.abs(c.v)>=1).map(c=>`${esc(c.k)} ${sg(c.v)} (${esc(c.p)})`).join(' · ');
   const tip=`Last 10 games vs his previous 365 days: ${sg(f.d)}, about ${sg(f.keep)} should last${chips?' — '+chips:''}${f.adj?`. Level ${f.adj>0?'raised':'lowered'} ${Math.abs(f.adj).toFixed(1)}.`:''} (minutes/volume mostly last; shooting luck mostly fades)`;
-  return ` <span class="liveStatus" style="background:${f.d>=0?'var(--good)':'var(--warn)'};color:#fff" title="${esc(tip)}">${f.d>=0?'▲':'▼'}${Math.abs(f.d).toFixed(0)}</span>`;
+  return ` <span class="liveStatus ${f.d>=0?'t-good':'t-warn'}" title="${esc(tip)}">${f.d>=0?'▲':'▼'}${Math.abs(f.d).toFixed(0)}</span>`;
 }
 function formCell(f){
   if(typeof f==='string') f=W&&W.form?W.form[f]:null;
@@ -3229,7 +3286,7 @@ async function askTrades(a,put,run){
       <div class="hint" style="font-size:.75rem">${i.get.map(p=>esc(p.n.split(' ').slice(-1)[0]+': '+stat(p))).join('<br>')}</div>
       <div class="tcNote">${esc(i.note)}</div>
       ${tcWhyHtml(i.give,i.get,i.partner,null)}
-      <div class="tcBtns"><button type="button" class="tcGo" data-aso="${k}">Open trade sheet</button><button type="button" class="dbtn" data-asa="${k}">Edit in analyzer</button></div></article>`).join('')
+      <div class="tcBtns"><button type="button" class="btn tonal" data-aso="${k}">Open trade sheet</button><button type="button" class="dbtn" data-asa="${k}">Edit in analyzer</button></div></article>`).join('')
     :`<div class="askErr">No trade that helps you and clears the acceptance check fits these settings.${(ASK.checked||[]).length?' Checked: '+esc(ASK.checked.map(p=>p.n+' ('+p.t+')').join(', '))+'.':''}</div>`}`);
   const list=document.getElementById('psList');
   list.querySelectorAll('[data-aso]').forEach(b=>b.addEventListener('click',()=>{ const i=ASK.ideas[+b.dataset.aso]; psClose(); TCC.mode=Object.assign({},ASK.mode); TCC.view='targets'; setView('trades');
@@ -4249,7 +4306,7 @@ async function winView(body){
   body.innerHTML=L2.length?`<div class="owList">${L2.map((w,k)=>`<article class="owCard wn"><div class="owHd"><span class="wnKind k-${w.kind.replace(' ','')}">${w.kind}</span><span class="owPost ${w.t?w.t.posture:''}">${w.t?esc(w.t.ab)+' · '+ownPostL(w.t.posture):''}</span></div>
       <div class="wnHead">${esc(w.head)}</div><div class="wnBody">${esc(w.body)}</div>
       ${w.fits&&w.fits.length?`<div class="owHab" style="margin-top:.35rem"><span class="hint">Your fits:</span> ${w.fits.slice(0,3).map(p=>`<span class="tcTag kp">${esc(p.n)} · ${f1(p.lvl)}</span>`).join(' ')}</div>`:''}
-      <div class="tcBtns">${w.pid?`<button type="button" class="tcGo" data-wnp="${w.pid}">Trade sheet</button>`:''}${w.t?`<button type="button" class="dbtn" data-wno="${w.t.tid}">${esc(w.t.ab)}'s needs</button>`:''}</div></article>`).join('')}</div>`
+      <div class="tcBtns">${w.pid?`<button type="button" class="btn tonal" data-wnp="${w.pid}">Trade sheet</button>`:''}${w.t?`<button type="button" class="dbtn" data-wno="${w.t.tid}">${esc(w.t.ab)}'s needs</button>`:''}</div></article>`).join('')}</div>`
     :'<div class="hint" style="padding:1rem;text-align:center">No trade windows open right now.</div>';
   body.querySelectorAll('[data-wnp]').forEach(b=>b.addEventListener('click',()=>tcOpen(+b.dataset.wnp,false)));
   body.querySelectorAll('[data-wno]').forEach(b=>b.addEventListener('click',()=>{ TCC.view='owners'; TCC.owFocus=+b.dataset.wno; TCC.sel=null; renderTrades(); }));
@@ -4341,7 +4398,7 @@ function tcIdeasView(body){
       <div class="tcFull"><div>Title <b>${pct(i.me.odds_before.title)}</b> to <b class="${i.me.d_title_pp>=0?'up':'down'}">${pct(i.me.odds_after.title)}</b> · Playoffs ${pct(i.me.odds_before.made)} to ${pct(i.me.odds_after.made)}</div>
         <div class="hint">Keeper strength ${i.me.keeper_strength.before} to ${i.me.keeper_strength.after}${i.me.drops.length?' · drops '+i.me.drops.map(esc).join(', '):''} · ${esc(i.partner)} title ${pct(i.them.odds_before.title)} to ${pct(i.them.odds_after.title)}</div></div>
       ${tcWhyHtml(i.give.map(n=>toItem(n,TB.me_id)),i.get.map(n=>toItem(n,tid)),tid,i.them)}
-      <div class="tcBtns"><button type="button" class="tcGo" data-tco="${i.target}">Open ${esc((B.byId.get(i.target)||{}).n||'target')}</button><button type="button" class="dbtn" data-tci="${k}" data-tid="${tid}">Edit in analyzer</button></div></article>`; }).join('');
+      <div class="tcBtns"><button type="button" class="btn tonal" data-tco="${i.target}">Open ${esc((B.byId.get(i.target)||{}).n||'target')}</button><button type="button" class="dbtn" data-tci="${k}" data-tid="${tid}">Edit in analyzer</button></div></article>`; }).join('');
   body.innerHTML=`<div class="hint" style="margin:.2rem 0 .6rem">Every idea here has been through the full check · updated ${new Date(TB.generated).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</div>${cards||'<div class="hint" style="padding:1rem;text-align:center">No trade that helps you also clears the acceptance check today.</div>'}`;
   body.querySelectorAll('[data-tco]').forEach(b=>b.addEventListener('click',()=>tcOpen(+b.dataset.tco,false)));
   body.querySelectorAll('[data-tci]').forEach(b=>b.addEventListener('click',()=>{ const i=TB.ideas[+b.dataset.tci], tid=+b.dataset.tid;
@@ -4953,11 +5010,11 @@ let dLimit=60;
 let DLS={ok:null,at:null,err:null,filled:0,sim:false,fails:0};
 function liveStatHtml(){
   const tot=(DR&&DR.draft&&DR.draft.picks)?DR.draft.picks.filter(x=>x.r>(DR.draft.keepers_now||3)).length:0, hh=DLS.at?DLS.at.toLocaleTimeString():'';
-  if(DLS.ok===false&&!dLive) return `<span class="liveStatus" style="background:var(--warn);color:#fff">No live connection</span> <span class="hint">retrying every 5 s (${esc(DLS.err||'')}). Ticking Me / Oth by hand still works.</span>`;
+  if(DLS.ok===false&&!dLive) return `<span class="liveStatus t-warn">No live connection</span> <span class="hint">retrying every 5 s (${esc(DLS.err||'')}). Ticking Me / Oth by hand still works.</span>`;
   if(!dLive) return '';
-  if(DLS.ok===false) return `<span class="liveStatus" style="background:var(--warn);color:#fff">Connection lost</span> <span class="hint">last update ${hh}; retrying (${esc(DLS.err||'')})</span>`;
-  const lab=DLS.sim?'<span class="liveStatus" style="background:var(--accent);color:var(--on-accent)">TEST: simulated picks</span>':'<span class="liveStatus" style="background:var(--good);color:#fff">LIVE from ESPN</span>';
-  const st=DLS.err?`<span class="liveStatus" style="background:var(--warn);color:#fff" title="${esc(DLS.err)}">ESPN not answering</span> `:'';
+  if(DLS.ok===false) return `<span class="liveStatus t-warn">Connection lost</span> <span class="hint">last update ${hh}; retrying (${esc(DLS.err||'')})</span>`;
+  const lab=DLS.sim?'<span class="liveStatus t-acc">TEST: simulated picks</span>':'<span class="liveStatus t-good">LIVE from ESPN</span>';
+  const st=DLS.err?`<span class="liveStatus t-warn" title="${esc(DLS.err)}">ESPN not answering</span> `:'';
   const wait=(!DR.draft.in_progress&&!DLS.filled)?' · connected, waiting for the draft to start':'';
   return `${lab} ${st}<span class="hint">${DLS.filled} of ${tot} picks made${wait} · checked ${hh}</span>`;
 }
