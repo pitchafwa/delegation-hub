@@ -1170,6 +1170,11 @@ sup.ours{font-size:.7em;color:var(--accent);margin-left:1px;font-weight:600;curs
     .controls input[type=search],.tcCtl input[type=search]{flex:1 1 100%;order:-1}
   }
 
+  .fbCtl>*,.fbCtl #dyQ,.fbCtl #rdQ,.fbCtl #dyDays{order:0 !important}
+  .fbCtl .tcBar .plSort{display:flex;flex:1 1 0;margin:0}.fbCtl .tcBar .btn .ic{margin-right:2px}
+  .fbCtl .tcF{min-height:40px}
+  .fbCtl>.seg{display:flex !important;flex-wrap:nowrap !important;overflow-x:auto !important;max-width:100%;min-width:0;scrollbar-width:none;overscroll-behavior-x:contain}.fbCtl>.seg::-webkit-scrollbar{display:none}.fbCtl>.seg button{flex:none}
+  .fbCtl{max-width:100%;min-width:0}
   /* Section headers, three levels only:
      page/section title (.todayH, .pgT, More sub-page h2) · sub-section title (.secT, .tcH3, .roadH h3, .glH) · group label (.lfLbl, .owH, .tcFH, .alDay, .cmpSec h3) */
   .todayH,.pgT,#aboutPane>h2,#choicesPane>h2,#cloudPane>h2,#alertsPane>h2,#settingsPane>h2,#keepersPane>h2{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:1.375rem;letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
@@ -2666,9 +2671,13 @@ function setHash(v,extra,replace){   // every tab has its own address (#teams, #
   if(location.hash===h||(!extra&&location.hash.startsWith('#'+v+'/'))) return;
   try{ (replace?history.replaceState:history.pushState).call(history,null,'',h); }catch(e){}
 }
+const TC_VIEWS=['targets','windows','owners','ideas','mine','analyzer'];
 function applyHash(){
-  const m=location.hash.replace(/^#/,'').split('/'); const v=m[0];
-  if(!VIEWS.includes(v)) return false;
+  const m=location.hash.replace(/^#/,'').split('/'); let v=m[0];
+  // a group's name (#players, #league, #today) opens its first page instead of doing nothing (design review F11)
+  if(!VIEWS.includes(v)){ const g=typeof navGroups==='function'?navGroups().find(x=>x[0]===v||x[1].toLowerCase()===v):null; if(!g) return false; v=g[0]==='more'?'more':g[2][0][0]; try{ history.replaceState(null,'','#'+v); }catch(e){} }
+  // each Trades tab has its own address (#trades/owners), so back and refresh keep the tab (F10)
+  if(v==='trades'&&m[1]&&TC_VIEWS.includes(m[1])&&typeof TCC!=='undefined'&&TCC.view!==m[1]){ TCC.view=m[1]; TCC.sel=null; if(activeView()==='trades'){ renderTrades(); return true; } }
   if(v==='teams'&&m[1]) pendingTeam=decodeURIComponent(m[1]);
   if(v!==activeView()) setView(v); else if(v==='teams'&&L&&D) renderTeams();
   return true;
@@ -2782,7 +2791,7 @@ function rdRows(){
    Season avg, last 3, last 10 and DELCO's next-game number come from redraft_data.json; Vegas = DraftKings player props turned into league points
    (day_proj.json, written by each plan run for today and tomorrow); Min = the minutes the lines imply, else DELCO's; DARKO = DARKO's per-minute
    production x that Min; Plan = the number the weekly plan uses that day (rostered players + its top free agents). ---------------- */
-let dyOpen=new Set(), DP=undefined, dySort={k:'delco',asc:false}, dyQ='', dyFilter='all', dyPos='all', dyDay=null, dyHideOut=true, dyLimit=60, dyRefocus=false;
+let dyFOpen=false, rdFOpen=false, dyOpen=new Set(), DP=undefined, dySort={k:'delco',asc:false}, dyQ='', dyFilter='all', dyPos='all', dyDay=null, dyHideOut=true, dyLimit=60, dyRefocus=false;
 const etISO=(off=0)=>{ const t=new Date(Date.now()+off*864e5); return new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(t); };
 function dyLoad(){
   if(DP===undefined){ DP=null; fetch('day_proj.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(x=>{ DP=x||{players:{}}; if(activeView()==='daily') renderDaily(); }).catch(()=>{ DP={players:{}}; if(activeView()==='daily') renderDaily(); }); }
@@ -2846,7 +2855,7 @@ function renderDaily(){
     const st=p.status&&p.status!=='ACTIVE'?` <span class="liveStatus">${esc(stTxt(p.status))}</span>`:'';
     if(mob){
       const KEY={min:[x.min!=null?x.min.toFixed(0):'—','Min'],szn:[f1(x.szn),'Season avg'],l3:[f1(x.l3),'Last 3 avg'],l10:[f1(x.l10),'Last 10 avg'],darko:[f1(x.darko),'DARKO '+dyT],vegas:[f1(x.vegas),'Vegas '+dyT],plan:[f1(x.plan),'Plan']}[dySort.k]||[f1(x.delco),'DELCO '+dyT];
-      const third=[['vegas','Vegas '+dyT],['delco','DELCO '+dyT],['darko','DARKO '+dyT]].find(([k])=>k!==dySort.k&&x[k]!=null);
+      const third=[['vegas','Vegas'],['delco','DELCO'],['darko','DARKO']]   // same game as the big number, which names it.find(([k])=>k!==dySort.k&&x[k]!=null);
       const stats=[[f1(x.szn),'Avg'],[f1(x.l3),'Last 3'],third?[f1(x[third[0]]),third[1]]:null].filter(Boolean);
       const open=dyOpen.has(p.id), all=[['Min',x.min!=null?x.min.toFixed(0)+(x.minV?' (lines)':''):'—'],['Season avg',f1(x.szn)],['Last 3 avg',f1(x.l3)+(x.m3!=null?` <small>${x.m3.toFixed(0)}m</small>`:'')],['Last 10 avg',f1(x.l10)],['DELCO '+dyT,f1(x.delco)],['DARKO '+dyT,f1(x.darko)],['Vegas '+dyT,f1(x.vegas)],['Plan',f1(x.plan)]];
       return `<tr class="plTr" data-id="${p.id}"><td colspan="${cols.length}">${plRow({name:p.name,espn:p.id,team:p.team,pos:p.pos,meta:[esc(x.opp)+' '+tipT(x.tip)],own:L?(o?o.abbrev:null):undefined,mine,chips:[stCls(p.status)],stats,key:{v:KEY[0],l:KEY[1]}})}</td></tr>${open?`<tr class="detail"><td colspan="${cols.length}"><div class="statline">${all.map(([l,v])=>xpT(v,l)).join('')}</div></td></tr>`:''}`;
@@ -2862,20 +2871,19 @@ function renderDaily(){
   }).join('');
   const more=(mob&&rows.length>dyLimit)?`<tr class="moreRow"><td colspan="${cols.length}"><button id="dyMore" type="button">Show ${Math.min(60,rows.length-dyLimit)} more · ${rows.length-dyLimit} left</button></td></tr>`:'';
   const seg=(v,t,cur)=>`<button data-v="${v}" aria-pressed="${cur===v}">${t}</button>`;
-  pane.innerHTML=`<div class="controls">
-      <div class="seg" id="dyDays">${days.map(d=>seg(d,dLbl(d),dyDay)).join('')}</div>
-      <input type="search" id="dyQ" placeholder="filter by name…" value="${esc(dyQ)}"/>
-      <div class="seg" id="dySeg">${seg('all','All',dyFilter)}${seg('fa','Free agents',dyFilter)}${seg('mine','My team',dyFilter)}${seg('rostered','Rostered',dyFilter)}</div>
-      <select id="dyPos" style="padding:.42rem .5rem;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;font-size:.75rem">${['all','PG','SG','SF','PF','C'].map(x=>`<option value="${x}" ${x===dyPos?'selected':''}>${x==='all'?'All positions':x}</option>`).join('')}</select>
-      <label class="hint" style="display:flex;align-items:center;gap:.3rem"><input type="checkbox" id="dyOut" ${dyHideOut?'checked':''}/> Hide players out</label>
-      ${sortMenu('dySortSel',[['delco','DELCO'],['vegas','Vegas'],['darko','DARKO'],['plan','Plan'],['l3','Last 3'],['l10','Last 10'],['szn','Season'],['min','Minutes'],['player','Name']],dySort.k,dySort.asc)}</div>
+  const dyWho={all:'All',fa:'Free agents',mine:'My team',rostered:'Rostered'};
+  const dyAct=[...(dyFilter!=='all'?[[dyWho[dyFilter],'who']]:[]),...(dyPos!=='all'?[[dyPos,'pos']]:[]),...(!dyHideOut?[['Players out shown','out']]:[])];
+  pane.innerHTML=`${fbHtml({p:'dy',q:dyQ,open:dyFOpen,n:rows.length,active:dyAct,
+      pre:`<div class="seg" id="dyDays">${days.map(d=>seg(d,dLbl(d),dyDay)).join('')}</div>`,
+      sort:sortMenu('dySortSel',[['delco','DELCO'],['vegas','Vegas'],['darko','DARKO'],['plan','Plan'],['l3','Last 3'],['l10','Last 10'],['szn','Season avg'],['min','Minutes'],['player','Name']],dySort.k,dySort.asc),
+      groups:[['Players',Object.entries(dyWho).map(([v,l])=>[v,l,dyFilter===v]),'who'],['Position',['all','PG','SG','SF','PF','C'].map(x=>[x,x==='all'?'All':x,dyPos===x]),'pos'],['Injured',[['hide','Hide players out',dyHideOut]],'out']]})}
     <div class="hint" style="margin:.2rem 0 .6rem"><b>${rows.length}</b> players · ${((NSCH.games||{})[dyDay]||[]).length} games${!hasV?(dyDay<=etISO(1)?' · Vegas lines not posted yet':' · Vegas lines post the day before or the day of the game'):''}${!hasPl&&dyDay>etISO(1)?' · the plan number covers today and tomorrow':''}</div>
     <div class="tablewrap"><table id="dyTbl"><thead><tr>${th}</tr></thead><tbody>${body||`<tr><td colspan="${cols.length}" style="text-align:center;padding:2rem;color:var(--ink-faint)">no matches</td></tr>`}${more}</tbody></table></div>`;
   const q=document.getElementById('dyQ'); q.addEventListener('input',e=>{ dyQ=e.target.value; dyRefocus=true; renderDaily(); }); if(dyRefocus){ q.focus(); q.setSelectionRange(dyQ.length,dyQ.length); dyRefocus=false; }
   document.getElementById('dyDays').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; dyDay=b.dataset.v; dyLimit=60; renderDaily(); });
-  document.getElementById('dySeg').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; dyFilter=b.dataset.v; dyLimit=60; renderDaily(); });
-  document.getElementById('dyPos').addEventListener('change',e=>{ dyPos=e.target.value; dyLimit=60; renderDaily(); });
-  document.getElementById('dyOut').addEventListener('change',e=>{ dyHideOut=e.target.checked; renderDaily(); });
+  fbWire(pane,{p:'dy',toggle:v=>{ dyFOpen=v===undefined?!dyFOpen:v; renderDaily(); },
+    set:(k,v)=>{ if(k==='who') dyFilter=v; else if(k==='pos') dyPos=v; else if(k==='out') dyHideOut=!dyHideOut; dyLimit=60; renderDaily(); },
+    clear:k=>{ if(k==='who') dyFilter='all'; else if(k==='pos') dyPos='all'; else if(k==='out') dyHideOut=true; dyLimit=60; renderDaily(); }});
   document.getElementById('dySortSel').addEventListener('change',e=>{ dySort.k=e.target.value; dySort.asc=dySort.k==='player'; renderDaily(); });
   document.getElementById('dySortSelDir').addEventListener('click',()=>{ dySort.asc=!dySort.asc; renderDaily(); });
   document.querySelector('#dyTbl thead tr').addEventListener('click',e=>{ const t=e.target.closest('th'); if(!t) return; if(dySort.k===t.dataset.k) dySort.asc=!dySort.asc; else { dySort.k=t.dataset.k; dySort.asc=['player','team','owner'].includes(t.dataset.k); } renderDaily(); });
@@ -2914,6 +2922,25 @@ const chip=(t,cls)=>`<span class="plCh${cls?' '+cls:''}">${t}</span>`;
 const stTxt=s=>String(s||'').replace('INJURY_RESERVE','IR').replace('DAY_TO_DAY','DTD').replace('SUSPENSION','Susp');   // one short ESPN status label in tags (design review F15)
 const stCls=s=>s&&s!=='ACTIVE'?chip(esc(stTxt(s)),'warn'):'';
 /* a phone sort menu: [key,label] pairs */
+/* ===== ONE FILTER BAR (2026-12-18, design review F7/F14): search first, optional chip row (days), a Filters button + sort,
+   active filters as removable chips, and a filter panel. Same model as Trades Targets. o.groups: [[title,[[value,label,on]...],key]]; o.active: [[label,key]]. */
+function fbHtml(o){
+  const chipsH=g=>g[1].map(([v,l,on])=>`<button type="button" class="tcF" data-fk="${g[2]}" data-fv="${esc(String(v))}" aria-pressed="${!!on}">${esc(l)}</button>`).join('');
+  return `<div class="tcCtl fbCtl">
+    <input type="search" id="${o.p}Q" placeholder="${esc(o.ph||'Search a player')}" value="${esc(o.q||'')}" autocomplete="off" enterkeyhint="search">
+    ${o.pre||''}
+    <div class="tcBar"><button type="button" class="btn" id="${o.p}Filt" aria-expanded="${!!o.open}">${ic('filter')}Filters${o.active.length?` <span class="tcN">${o.active.length}</span>`:''}</button>${o.sort||''}</div>
+    ${o.active.length?`<div class="tcActive">${o.active.map(([l,k])=>`<button type="button" class="tcA" data-fa="${esc(k)}" aria-label="Remove ${esc(l)}">${esc(l)}${ic('x')}</button>`).join('')}</div>`:''}
+    <div class="tcFPanel" ${o.open?'':'hidden'}>${o.groups.map(g=>`<div class="tcFH">${g[0]}</div><div class="tcChips">${chipsH(g)}</div>`).join('')}
+      <div class="tcBtnsR"><button type="button" class="btn primary" id="${o.p}FDone">Show ${o.n} player${o.n===1?'':'s'}</button></div></div></div>`;
+}
+/* wire it: set(key,value) changes one filter, clear(key) resets it, toggle() opens/closes the panel, q(text) is the search box */
+function fbWire(root,o){
+  root.querySelector(`#${o.p}Filt`).addEventListener('click',()=>o.toggle());
+  root.querySelector(`#${o.p}FDone`).addEventListener('click',()=>o.toggle(false));
+  root.querySelectorAll('[data-fk]').forEach(b=>b.addEventListener('click',()=>o.set(b.dataset.fk,b.dataset.fv)));
+  root.querySelectorAll('[data-fa]').forEach(b=>b.addEventListener('click',()=>o.clear(b.dataset.fa)));
+}
 function sortMenu(id,opts,cur,asc){ return `<div class="plSort"><select id="${id}" aria-label="Sort by">${opts.map(([k,l])=>`<option value="${k}" ${k===cur?'selected':''}>Sort: ${l}</option>`).join('')}</select><button type="button" id="${id}Dir" aria-label="Reverse sort order">${asc?'↑':'↓'}</button></div>`; }
 
 function renderRedraft(){
@@ -2969,17 +2996,17 @@ function renderRedraft(){
   }).join('');
   const more=(isMobile()&&rows.length>rdLimit)?`<tr class="moreRow"><td colspan="${cols.length}"><button id="rdMore" type="button">Show ${Math.min(60,rows.length-rdLimit)} more · ${rows.length-rdLimit} left</button></td></tr>`:'';
   pane.innerHTML=`<div class="statbar"><div><b>${rows.length}</b>players shown</div><div><b>${RD.repl_ppg}</b>replacement level (points/game, #${RD.repl_rank} player)</div><div><b>${RD.season_end.slice(5)}</b>fantasy season ends</div></div>
-    <div class="controls"><input type="search" id="rdQ" placeholder="filter by name…" value="${esc(rdQ)}"/>
-      <div class="seg" id="rdSeg">${seg('all','All')}${seg('fa','Free agents')}${seg('mine','My team')}${seg('rostered','Rostered')}</div>
-      <select id="rdPos" style="padding:.42rem .5rem;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;font-size:.75rem">${['all','PG','SG','SF','PF','C'].map(x=>`<option value="${x}" ${x===rdPos?'selected':''}>${x==='all'?'All positions':x}</option>`).join('')}</select>
-      ${sortMenu('rdSortSel',[['vor','Season value'],['ppg','PPG'],['l10','Last 10'],['pts','Projected pts'],['exp_gp','Games left'],['po','Playoff games'],['mkt','Market rank'],['pts90','90th pct pts'],['age','Age'],['player','Name']],rdSort.k,rdSort.asc)}</div>
+    ${fbHtml({p:'rd',q:rdQ,open:rdFOpen,n:rows.length,active:[...(rdFilter!=='all'?[[{fa:'Free agents',mine:'My team',rostered:'Rostered'}[rdFilter],'who']]:[]),...(rdPos!=='all'?[[rdPos,'pos']]:[])],
+      sort:sortMenu('rdSortSel',[['vor','Season value'],['ppg','Proj PPG'],['l10','Last 10'],['pts','Projected pts'],['exp_gp','Games left'],['po','Playoff games'],['mkt','Market rank'],['pts90','90th pct pts'],['age','Age'],['player','Name']],rdSort.k,rdSort.asc),
+      groups:[['Players',[['all','All'],['fa','Free agents'],['mine','My team'],['rostered','Rostered']].map(([v,l])=>[v,l,rdFilter===v]),'who'],['Position',['all','PG','SG','SF','PF','C'].map(x=>[x,x==='all'?'All':x,rdPos===x]),'pos']]})}
     ${pre?`<div class="note" style="margin-bottom:.6rem">Preseason: the last-10 chart shows each player's final ${RD.season_now} games until the new season starts.</div>`:''}
     <div class="tablewrap"><table id="rdTbl"><thead><tr>${th}</tr></thead><tbody>${body||'<tr><td colspan="14" style="text-align:center;padding:2rem;color:var(--ink-faint)">no matches</td></tr>'}${more}</tbody></table></div>
     <div class="legend" style="margin:1rem 0 0"><b>How to read the Redraft board.</b> Everything here covers only the rest of this fantasy season (through ${RD.season_end.slice(5)}, playoffs included), not future years. <b>PPG</b> is DELCO's projection for this season (small grey number: DARKO's, in this league's scoring). <b>GP left</b> = team games remaining x how often he plays, minus games he is expected to miss right now (the injury advisor's estimate). <b>Proj PTS</b> = PPG x expected games. <b>VOR</b> = points above a replacement-level free agent (${RD.repl_ppg} a game, about the #${RD.repl_rank} player) over those games. <b>MKT</b> = the market's rank of him: ESPN's points-league rankings averaged with ESPN's ADP (FantasyPros' consensus fills in only for players ESPN does not rank, and it will replace ESPN here once its injury and rookie rankings catch up). Players in none of those lists show a dash. The number beside it is the gap to our rank (+ = we like him more than the market does). <b>90PCT PTS</b> = the total if he plays at the 90th-percentile level of his season (projection + 1.28 x the typical forecast error of about ${RD.sigma.late.toFixed(1)}–${RD.sigma.pre.toFixed(1)} a game, measured on 2010-2026). <b>L10</b> = last 10 games' average and minutes (green/red when 7% above/below projection). The small line is the last 10 games (solid), then the projection for the next 3 (dashed) inside the shaded 80% range; click a row for the full chart, the reason for his form, schedule and health. Values change every day as games are played and injuries are reported. Unlike the Dynasty view there is no asset value or keeper count here.</div>`;
   fillXpNews(pane);
   const q=document.getElementById('rdQ'); if(q){ q.addEventListener('input',e=>{rdQ=e.target.value; rdRefocus=true; renderRedraft();}); if(rdRefocus){ q.focus(); q.setSelectionRange(rdQ.length,rdQ.length); rdRefocus=false; } }
-  document.getElementById('rdSeg').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; rdFilter=b.dataset.v; rdLimit=60; renderRedraft(); });
-  document.getElementById('rdPos').addEventListener('change',e=>{ rdPos=e.target.value; rdLimit=60; renderRedraft(); });
+  fbWire(pane,{p:'rd',toggle:v=>{ rdFOpen=v===undefined?!rdFOpen:v; renderRedraft(); },
+    set:(k,v)=>{ if(k==='who') rdFilter=v; else if(k==='pos') rdPos=v; rdLimit=60; renderRedraft(); },
+    clear:k=>{ if(k==='who') rdFilter='all'; else if(k==='pos') rdPos='all'; rdLimit=60; renderRedraft(); }});
   document.getElementById('rdSortSel').addEventListener('change',e=>{ rdSort.k=e.target.value; rdSort.asc=(rdSort.k==='player'||rdSort.k==='mkt'||rdSort.k==='age'); renderRedraft(); });
   document.getElementById('rdSortSelDir').addEventListener('click',()=>{ rdSort.asc=!rdSort.asc; renderRedraft(); });
   document.querySelector('#rdTbl thead tr').addEventListener('click',e=>{ const t=e.target.closest('th'); if(!t||t.dataset.sortable==='false') return; if(rdSort.k===t.dataset.k) rdSort.asc=!rdSort.asc; else {rdSort.k=t.dataset.k; rdSort.asc=(t.dataset.k==='player'||t.dataset.k==='rank');} renderRedraft(); });
@@ -3072,7 +3099,7 @@ const ICONS={
   refresh:'<path d="M20 11a8 8 0 0 0-14.9-3"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.9 3"/><path d="M20 20v-4h-4"/>',
   'arrow-down':'<path d="M12 5v14"/><path d="M6 13l6 6 6-6"/>','arrow-up':'<path d="M12 19V5"/><path d="M6 11l6-6 6 6"/>',
   'chevron-left':'<path d="M15 18l-6-6 6-6"/>','chevron-right':'<path d="M9 6l6 6-6 6"/>',
-  x:'<path d="M6 6l12 12"/><path d="M18 6L6 18"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/>',
+  x:'<path d="M6 6l12 12"/><path d="M18 6L6 18"/>',filter:'<path d="M4 6h16"/><path d="M7 12h10"/><path d="M10 18h4"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/>',
   compare:'<path d="M4 7h14"/><path d="M15 3l4 4-4 4"/><path d="M20 17H6"/><path d="M9 13l-4 4 4 4"/>',
   book:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
   check:'<path d="M5 12l5 5 9-10"/>',
@@ -4062,6 +4089,7 @@ async function renderTrades(){
     try{ TB=await (await fetch('trade_board.json',{cache:'no-cache'})).json(); }catch(e){ TB=false; } }
   if(!TB){ pane.innerHTML='<div class="hint" style="padding:1rem">Trade data is not built yet.</div>'; return; }
   const tabs=[['targets','Targets'],['windows','Windows'],['owners','Owners'],['ideas','Ideas'],['mine','My roster'],['analyzer','Analyzer']];
+  if(activeView()==='trades') setHash('trades',TCC.view,location.hash==='#trades'||!location.hash.startsWith('#trades'));
   pane.innerHTML=`<div class="tcTabs" role="tablist">${tabs.map(([k,l])=>`<button type="button" role="tab" data-tcv="${k}" aria-selected="${TCC.view===k&&!TCC.sel?'true':'false'}">${l}</button>`).join('')}</div><div id="tcBody"></div><div id="taBox" ${TCC.view==='analyzer'&&!TCC.sel?'':'hidden'}></div>`;
   pane.querySelectorAll('[data-tcv]').forEach(b=>b.addEventListener('click',()=>{ TCC.view=b.dataset.tcv; TCC.sel=null; renderTrades(); }));
   const body=document.getElementById('tcBody');
@@ -4300,7 +4328,7 @@ function winList(){
     // a starter out: they need a body at his spot now (most for contenders)
     for(const p of t.hurt.slice(0,2)){ if(p.lvl<38) continue; const sl=(p.slots||[]).filter(s=>OWN_POS.includes(s)), short=sl.filter(s=>t.depth[s]<=2);
       out.push({s:(p.lvl-30)*(t.posture==='contend'?1.4:t.posture==='rebuild'?0.5:1)+(short.length?6:0),kind:'Injury',t,head:`${t.ab} lost ${p.n} (${f1(p.lvl)} a game)${p.back?', back about '+p.back.slice(5):''}`,
-        body:`${short.length?`They now have ${short.map(s=>`${t.depth[s]} healthy ${s}${t.depth[s]===1?'':'s'}`).join(' and ')} scoring 30+. `:''}${t.posture==='contend'?'A contender without a starter is the easiest buyer.':(t.posture==='rebuild'?'Out of the race: they may sell him cheap as an injury buy.':'On the bubble: they may pay for a replacement now.')}`,
+        body:`${short.length?`They now have ${short.map(s=>`${t.depth[s]} healthy ${s}${t.depth[s]===1?'':'s'}`).join(' and ')} scoring 30+.`:''}`,   // posture shows as the tag; the generic posture sentence was explainer copy (design review F21)
         pid:p.id,fits:ownFits(sl)}); }
     // race movement
     if(t.d7!=null&&t.o){ const m=t.o.made;
@@ -4428,7 +4456,7 @@ function tcIdeasView(body){
         <div class="hint">Keeper strength ${i.me.keeper_strength.before} to ${i.me.keeper_strength.after}${i.me.drops.length?' · drops '+i.me.drops.map(esc).join(', '):''} · ${esc(i.partner)} title ${pct(i.them.odds_before.title)} to ${pct(i.them.odds_after.title)}</div></div>
       ${tcWhyHtml(i.give.map(n=>toItem(n,TB.me_id)),i.get.map(n=>toItem(n,tid)),tid,i.them)}
       <div class="tcBtns"><button type="button" class="btn tonal" data-tco="${i.target}">Open ${esc((B.byId.get(i.target)||{}).n||'target')}</button><button type="button" class="dbtn" data-tci="${k}" data-tid="${tid}">Edit in analyzer</button></div></article>`; }).join('');
-  body.innerHTML=`<div class="hint" style="margin:.2rem 0 .6rem">Every idea here has been through the full check · updated ${new Date(TB.generated).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</div>${cards||'<div class="hint" style="padding:1rem;text-align:center">No trade that helps you also clears the acceptance check today.</div>'}`;
+  body.innerHTML=`<div class="hint" style="margin:.2rem 0 .6rem">Updated ${new Date(TB.generated).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</div>${cards||'<div class="hint" style="padding:1rem;text-align:center">No trade that helps you also clears the acceptance check today.</div>'}`;
   body.querySelectorAll('[data-tco]').forEach(b=>b.addEventListener('click',()=>tcOpen(+b.dataset.tco,false)));
   body.querySelectorAll('[data-tci]').forEach(b=>b.addEventListener('click',()=>{ const i=TB.ideas[+b.dataset.tci], tid=+b.dataset.tid;
     tcToAnalyzer({partner:tid,give:i.give.map(n=>toItem(n,TB.me_id)),get:i.get.map(n=>toItem(n,tid))}); }));
@@ -5171,7 +5199,7 @@ function renderStandings(){
   }
   pane.innerHTML=`<div class="controls"><span class="hint">Week ${ODDS.current_week} of 19 · ${ODDS.weeks_left} regular-season matchups left · top ${nPO} make the playoffs</span></div>
     <div class="stTiles">${tiles.map(([l,v])=>`<div><span>${l}</span><b>${v}</b></div>`).join('')}</div>
-    ${isMobile()?`<div class="controls">${sortMenu('stSortSel',Object.entries(SK).map(([k,v])=>[k,v[0]]),stSort.k,stSort.asc).replace(/<\/div>$/,`<button type="button" id="stFullBtn" aria-pressed="${stFull}">${stFull?'Fewer':'More'}</button></div>`)}</div><div class="plList" id="standList">${listHtml}</div>`:''}
+    ${isMobile()?`<div class="controls">${sortMenu('stSortSel',Object.entries(SK).filter(([k])=>stFull||['rec','proj','made','title'].includes(k)||k===stSort.k).map(([k,v])=>[k,v[0]]),stSort.k,stSort.asc).replace(/<\/div>$/,`<button type="button" id="stFullBtn" aria-pressed="${stFull}">${stFull?'Fewer':'More'}</button></div>`)}</div><div class="plList" id="standList">${listHtml}</div>`:''}
     <div class="tablewrap"${isMobile()?' style="display:none"':''}><table id="standTbl"><thead><tr><th>Rk</th><th style="text-align:left">Team</th><th>Record</th><th>Proj</th><th style="text-align:left">Streak</th><th>Pts/wk</th><th>Opp pts/wk</th><th>All-play</th><th>Luck</th><th>Proj pts/wk</th><th>Playoff pts/wk</th><th data-gloss="Starts per matchup">Starts</th><th>PPS</th><th>Inj pts/wk</th><th style="text-align:left">This week</th><th>Playoffs</th><th>Bye</th><th>Title</th><th style="text-align:left">Title trend</th></tr></thead><tbody>${body}</tbody></table></div>
     <h2 class="todayH" style="margin-top:1.6rem">Seed odds</h2>
     <div class="tablewrap"><table class="heat seedTbl"><thead><tr><th style="text-align:left">Team</th>${Array.from({length:nPO},(_,k)=>`<th>${k+1}</th>`).join('')}<th>Out</th></tr></thead><tbody>${rows.map(r=>{ const sd=r.o.seed||[], out=1-(r.o.made||0);
