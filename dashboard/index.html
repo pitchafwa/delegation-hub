@@ -3642,6 +3642,7 @@ async function slFetch(name){
   let best=null;
   const stamp=j=>Date.parse(j.generated||j.ts||0)||0, a=await ghFile('lineup-data',name);
   if(a) best={j:a,t:stamp(a)};
+  if(name==='lineup_preview.json'){ const b=await ghFile('live-data',name); if(b&&(!best||stamp(b)>best.t)) best={j:b,t:stamp(b)}; }   // the 5-minute check's copy (2026-12-19)
   try{ const r=await fetch(name+'?t='+Date.now(),{cache:'no-store'}); if(r.ok){ const j=await r.json(), t=stamp(j); if(!best||t>best.t) best={j,t}; } }catch(e){}
   return best?best.j:null;
 }

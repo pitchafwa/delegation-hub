@@ -82,6 +82,22 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: python research/live_matchup.py || true
 
+      # Today's lineup vs the plan (2026-12-19): one read-only ESPN request -> live_out/lineup_today.json (widget to-do); if today changed, a fresh full
+      # lineup_preview.json goes to live-data too (the This week panel reads the newest copy). The last published copies are passed in so a mismatch Tommy leaves alone
+      # is not rebuilt every 5 minutes.
+      - name: Lineup check
+        if: github.event_name == 'schedule' || inputs.mode == 'check' || inputs.mode == 'lineup'
+        working-directory: ingest
+        env:
+          ESPN_S2: ${{ secrets.ESPN_S2 }}
+          SWID: ${{ secrets.SWID }}
+        run: |
+          mkdir -p live_out
+          for b in live-data lineup-data; do
+            git fetch -q --depth 1 origin "$b" 2>/dev/null && git show "FETCH_HEAD:lineup_preview.json" > "live_out/.prev_preview_$b.json" 2>/dev/null || rm -f "live_out/.prev_preview_$b.json"
+          done
+          python research/set_lineup.py --mode today --out live_out || true
+
       # Alert log for the site (More > Alerts): the last 30 days of alerts from the ledger + when this check ran and whether it worked
       - name: Alert log
         if: always()

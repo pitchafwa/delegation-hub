@@ -5,6 +5,7 @@ currently has for that day, and writes the list of moves to dashboard/lineup_pre
   python research/set_lineup.py --demo      same, but pretends nothing is set in ESPN yet (writes lineup_preview_example.json so the page can show a full example)
   python research/set_lineup.py --mode apply --hash H --out DIR   apply exactly the preview with hash H (refuses if the preview changed). NOT SWITCHED ON YET
                                              (APPLY_READY=False): needs the lineup-write request captured from Tommy's browser (see APPLY below)
+  python research/set_lineup.py --mode today --out DIR   today only (one ESPN read): lineup_today.json for the widget, plus a fresh full preview if today's changed
   --out DIR writes the preview/result files there (the set-lineup workflow publishes them to the lineup-data branch for the site)
 
 What the plan means per day: `week_plan.json` teams[me].days[i].start = the starters (id, slot) the cap-aware plan wants, for the plan with NO adds. Everyone else on the active
@@ -336,6 +337,43 @@ def fresh_day_moves(lg, ds):
     return moves
 
 
+def today_check(out_dir):
+    """5-minute check (2026-12-19, for the iPhone widget): re-read TODAY's lineup from ESPN (one request, read-only) and write lineup_today.json. If today's moves no
+    longer match the newest full preview (Tommy changed his lineup, or the plan was rebuilt), rebuild the full preview into out_dir as well, so the This week panel
+    catches up within minutes instead of at the next scheduled plan build. Earlier copies of the preview (live-data / lineup-data branches) are passed in as
+    out_dir/.prev_preview*.json by the workflow, so an unchanged mismatch is not rebuilt every 5 minutes."""
+    W = load("week_plan.json")
+    me = next(t for t in W["teams"] if t["abbrev"] == W["my_abbrev"])
+    today = datetime.now(ET).date().isoformat()
+    day = next((x for x in me["days"] if x["date"] == today), None)
+    body = {"date": today, "matchup": W["matchup"]["id"], "plan_generated": W["generated"], "generated": datetime.now(timezone.utc).isoformat(), "moves": []}
+    if day:
+        import config
+        from espn_api.basketball import League
+        lg = League(league_id=config.LEAGUE_ID, year=W["season"], espn_s2=config.ESPN_S2, swid=config.SWID)
+        body["moves"] = fresh_day_moves(lg, today)
+    (out_dir / "lineup_today.json").write_text(json.dumps(body, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"today's lineup: {len(body['moves'])} moves" + "".join(f"\n    {m['name']} {m['from']} -> {m['to']}" for m in body["moves"]))
+    if not day:
+        return
+    bases = []
+    for f in [HUB / "lineup_preview.json", *out_dir.glob(".prev_preview*.json")]:
+        try:
+            bases.append(json.loads(f.read_text(encoding="utf-8")))
+        except Exception:
+            pass
+    base = max(bases, key=lambda j: j.get("generated") or "", default=None)
+    key = lambda ms: sorted((m["id"], m["to"]) for m in ms if not m.get("problem"))
+    bday = next((d for d in base["days"] if d["date"] == today), None) if base else None
+    if base and base.get("matchup") == W["matchup"]["id"] and base.get("plan_generated") == W["generated"] and bday is not None and key(bday["moves"]) == key(body["moves"]):
+        print("full preview still matches")
+        return
+    pv = build_preview()
+    pv["apply_supported"] = APPLY_READY
+    (out_dir / "lineup_preview.json").write_text(json.dumps(pv, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"full preview rebuilt: {pv['total_moves']} moves (preview {pv['hash']})")
+
+
 def do_apply(pv, want_hash, out_dir):
     """apply exactly the previewed moves: refuses unless the freshly built preview has the same hash the user reviewed"""
     if not want_hash or pv["hash"] != want_hash:
@@ -391,6 +429,9 @@ if __name__ == "__main__":
         (out_dir / "lineup_result.json").write_text(json.dumps(res, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         print("RESULT:", res["message"])
         sys.exit(0 if res["ok"] else 1)
+    if mode == "today":
+        today_check(out_dir)
+        sys.exit(0)
     pv = build_preview(from_scratch=demo)
     pv["apply_supported"] = APPLY_READY
     (out_dir / ("lineup_preview_example.json" if demo else "lineup_preview.json")).write_text(json.dumps(pv, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

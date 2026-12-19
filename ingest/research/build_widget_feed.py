@@ -1,7 +1,7 @@
 """iPhone widget feed (2026-12-19, Tommy): one small JSON with what the Home Screen widget shows.
 
 Matchup win chance and score (live tracker), title odds and their change since the day before, today's to-dos (the same plan steps the
-Today tab and the phone alerts use, in short words) and my top scorer tonight. Written by the alerts workflow every few minutes, right after
+Today tab and the phone alerts use, in short words, plus "Set lineup" when today's ESPN lineup differs from the plan) and my top scorer tonight. Written by the alerts workflow every few minutes, right after
 the live tracker, and copied to R2 (widget/feed.json); the public Worker in widget-feed/ serves only that one file. Nothing private goes in:
 team abbreviations, NBA player names and the hub's own numbers.
 
@@ -39,6 +39,29 @@ def dshort(iso):
     return "Today" if d <= TODAY else ("Tomorrow" if d == TODAY + timedelta(days=1) else d.strftime("%a"))
 
 
+def lineup_moves(W):
+    """today's lineup moves: the 5-minute check's copy (live_out/lineup_today.json) when it is for today and this plan's matchup, else the plan build's preview"""
+    lt = load(LIVE.parent / "lineup_today.json")
+    if lt and lt.get("date") == TODAY.isoformat() and lt.get("matchup") == W["matchup"]["id"]:
+        return lt.get("moves") or []
+    pv = load(DASH / "lineup_preview.json")
+    if pv and pv.get("matchup") == W["matchup"]["id"]:
+        d = next((x for x in pv.get("days") or [] if x.get("date") == TODAY.isoformat()), None)
+        return (d or {}).get("moves") or []
+    return []
+
+
+def lineup_text(moves):
+    moves = [m for m in moves if not m.get("problem")]
+    if not moves:
+        return None
+    bench = [last(m["name"]) for m in moves if m["to"] == "BE"]
+    start = [last(m["name"]) for m in moves if m["from"] in ("BE", "IR") and m["to"] != "BE"]
+    parts = ([f"bench {', '.join(bench)}"] if bench else []) + ([f"start {', '.join(start)}"] if start else [])
+    t = "Set lineup: " + "; ".join(parts)
+    return t if parts and len(t) <= 40 else f"Set lineup: {len(moves)} move{'s' if len(moves) > 1 else ''}"
+
+
 def todos(W, T):
     """today's steps first, then the next later one; each {when, text}, short enough for a widget row"""
     M, today = W["matchup"], TODAY.isoformat()
@@ -70,6 +93,9 @@ def todos(W, T):
     day = next((x for x in T.get("days") or [] if x.get("date") == today), None)
     if day and day.get("locked"):
         items.append((today, "Cap reached: nothing counts"))
+    lt = lineup_text(lineup_moves(W))          # after the roster moves: the lineup panel's button fixes it in one tap
+    if lt:
+        items.append((today, lt))
     items.sort(key=lambda x: x[0])
     now = [{"when": "Today", "text": t} for d, t in items if d <= today]
     later = [{"when": dshort(d), "text": t} for d, t in items if d > today and d <= M["end"]]
