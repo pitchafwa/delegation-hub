@@ -42,6 +42,7 @@ dashboard/rookie_scores.json
 *_log.txt
 *.log
 ingest/live_out/
+ingest/widget_out/
 dashboard/live_matchup.json
 ingest/research/data/form/
 ingest/research/data/market/
@@ -50,3 +51,9 @@ ingest/rebuild_request.txt
 dashboard/week_plan_test.json
 .wrangler/
 ingest/research/data/*.parquet
+widget/index.html
+widget/preview.json
+widget/start.js
+widget/kept/
+widget/replies.json
+widget/*.svg

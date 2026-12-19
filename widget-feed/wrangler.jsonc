@@ -1,0 +1,7 @@
+{
+  // Public widget feed: serves only widget/feed.json from the hub's R2 bucket (see worker.js). Deployed by pages.yml when this folder changes.
+  "name": "delegation-widget",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-13",
+  "r2_buckets": [{ "binding": "DATA", "bucket_name": "delegation-hub-data" }]
+}

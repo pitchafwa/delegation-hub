@@ -8,6 +8,7 @@ on:
       - ".github/workflows/pages.yml"
       - "src/**"
       - "wrangler.jsonc"
+      - "widget-feed/**"
   workflow_dispatch:
 
 permissions:
@@ -55,3 +56,5 @@ jobs:
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::notice::CLOUDFLARE_API_TOKEN secret not set; skipping the Cloudflare deploy"; exit 0; fi
           npx --yes wrangler@4 deploy
+          # the public widget feed Worker (widget-feed/): cheap, so it simply redeploys with the site
+          (cd widget-feed && npx --yes wrangler@4 deploy) || echo "::warning::widget feed Worker deploy failed (the site deploy above is fine)"

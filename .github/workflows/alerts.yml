@@ -109,6 +109,17 @@ jobs:
             git push -q -f origin live-data
           fi
 
+      # iPhone widget feed (2026-12-19): win chance, title odds, today's to-dos, top scorer -> R2 widget/feed.json, served publicly by widget-feed/ (that one file only)
+      - name: Widget feed
+        if: always()
+        working-directory: ingest
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+        run: |
+          python research/build_widget_feed.py && aws s3 cp widget_out/feed.json s3://delegation-hub-data/widget/feed.json --endpoint-url https://1f00ed93c4886579cdff70413c48ead4.r2.cloudflarestorage.com --content-type application/json --only-show-errors || echo "widget feed skipped"
+
       - name: Save state
         run: |
           git config user.name "alerts-bot"

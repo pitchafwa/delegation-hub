@@ -1,0 +1,12 @@
+{"level": 3, "use": "personal",
+ "core": "this week's matchup win chance (hero) with its change since this morning, the score vs the opponent, today's to-dos (or all set), title odds with change, my top scorer tonight",
+ "asked": "",
+ "theme": true,
+ "build": "pingpong",
+ "things": ["arena scoreboard", "shot clock", "court three-point arc", "jersey number", "ticket stub", "win-probability line"],
+ "ideas": [
+  {"name": "Arena scoreboard", "body": "deep navy board, big orange win % like scoreboard digits, team abbreviations over the score", "holds": "big digits = win chance; two score columns = DRNK vs opponent; under line = to-dos", "detail": "no bulbs, no frame, flat", "own": false, "ground": "#0B1624 #13233A #FF7A29 #E8EEF5 dark twin #0B1624", "type": "rounded", "rows": "orange dot + short move text", "fit": 5, "calm": false},
+  {"name": "Court arc", "body": "a three-point arc ring in orange on hardwood tan, fill of the arc = win chance", "holds": "arc fill = win chance; inside the arc the % ; beside it the score and to-dos", "detail": "no wood grain", "own": true, "ground": "#E9C79A #C4530C #3A2410 #FFFFFF dark twin #2A1A0C", "type": "rounded", "rows": "plain text rows", "fit": 4, "calm": false},
+  {"name": "Win line", "body": "the week's win-chance line as an area chart across the bottom, orange over navy", "holds": "line height = win chance through the week; last point = now", "detail": "no axes", "own": false, "ground": "#0B1624 #FF7A29 #E8EEF5 #5FD39A dark twin #0B1624", "type": "default", "rows": "to-do rows over the line", "fit": 4, "calm": false},
+  {"name": "Clean card", "body": "white card, navy ink, gray labels, one orange for the win %", "holds": "big % left, rows right", "detail": "no shapes", "own": false, "ground": "#FFFFFF #0B1624 #7B8CA1 #C4530C dark twin #121419", "type": "default", "rows": "gray when label + ink text", "fit": 4, "calm": true}
+ ]}
