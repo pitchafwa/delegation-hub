@@ -57,3 +57,4 @@ widget/start.js
 widget/kept/
 widget/replies.json
 widget/*.svg
+widget/.rounds.json
