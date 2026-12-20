@@ -93,7 +93,7 @@
   "4997536": {
    "date": "2026-12-20",
    "espn": "DAY_TO_DAY",
-   "official": "Questionable"
+   "official": "Probable"
   },
   "5041939": {
    "date": "2026-12-20",
@@ -132,11 +132,11 @@
   "4997536:2026-12-18:jaylon tyson:today": "2026-12-18"
  },
  "plan_rebuild": {
-  "at": "2026-12-20T05:02:40+00:00",
+  "at": "2026-12-20T19:00:47+00:00",
   "sig": "6430,3102531,3135045,3138196,3907497,4065648,4065733,4066328,4277905,4395724,4431680,4432194,4433083,4433134,4683678,4997536,5041939,5041955,5144091",
-  "why": "NBA injury report: Scottie Barnes not listed to Out, Darryn Peterson not listed to Out, Ty Jerome not listed to Out, Jimmy Butler III not listed to Out"
+  "why": "NBA injury report: Gui Santos Questionable to Probable"
  },
- "report_rebuild_sig": "2026-12-20:Darryn Peterson not listed to Out|Gui Santos not listed to Questionable|Jimmy Butler III not listed to Out|Kristaps Porzingis not listed to Out|Scottie Barnes not listed to Out|Ty Jerome not listed to Out",
+ "report_rebuild_sig": "2026-12-20:Gui Santos Questionable to Probable",
  "rosterfix_sent": {},
  "sent": {
   "daily": "2026-10-23",
