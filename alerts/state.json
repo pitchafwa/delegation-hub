@@ -9,112 +9,115 @@
  },
  "fa_high": {},
  "fa_official": {
-  "date": "2026-12-19",
-  "st": {}
+  "date": "2026-12-20",
+  "st": {
+   "bensaraf": "Out",
+   "isaiahjackson": "Questionable",
+   "jaylinwilliams": "Questionable",
+   "johnnyfurphy": "Questionable"
+  }
  },
  "irback_sent": {},
  "last_status": {
   "3102531": {
-   "date": "2026-12-19",
+   "date": "2026-12-20",
    "espn": "OUT",
-   "official": null
+   "official": "Out"
   },
   "3135045": {
-   "date": "2026-12-19",
+   "date": "2026-12-20",
    "espn": "ACTIVE",
    "official": null
   },
   "3138196": {
-   "date": "2026-12-19",
+   "date": "2026-12-20",
    "espn": "ACTIVE",
    "official": null
   },
   "3907497": {
-   "date": "2026-12-19",
+   "date": "2026-12-20",
    "espn": "ACTIVE",
    "official": null
   },
   "4065648": {
-   "date": "2026-12-19",
+   "date": "2026-12-20",
    "espn": "ACTIVE",
    "official": null
   },
   "4065733": {
-   "date": "2026-12-19",
+   "date": "2026-12-20",
    "espn": "OUT",
-   "official": null
+   "official": "Out"
   },
   "4066328": {
-   "date": "2026-12-19",
+   "date": "2026-12-20",
    "espn": "ACTIVE",
    "official": null
   },
   "4277905": {
-   "date": "2026-12-19",
+   "date": "2026-12-20",
    "espn": "ACTIVE",
    "official": null
   },
   "4395724": {
-   "date": "2026-12-19",
+   "date": "2026-12-20",
    "espn": "ACTIVE",
    "official": null
   },
   "4431680": {
-   "date": "2026-12-19",
+   "date": "2026-12-20",
    "espn": "ACTIVE",
    "official": null
   },
   "4432194": {
-   "date": "2026-12-19",
+   "date": "2026-12-20",
    "espn": "ACTIVE",
    "official": null
   },
   "4433083": {
-   "date": "2026-12-19",
+   "date": "2026-12-20",
    "espn": "ACTIVE",
    "official": null
   },
   "4433134": {
-   "date": "2026-12-19",
+   "date": "2026-12-20",
    "espn": "OUT",
-   "official": null
+   "official": "Out"
   },
   "4683678": {
-   "date": "2026-12-19",
+   "date": "2026-12-20",
    "espn": "ACTIVE",
    "official": null
   },
   "4997536": {
-   "date": "2026-12-19",
+   "date": "2026-12-20",
    "espn": "DAY_TO_DAY",
-   "official": null
+   "official": "Questionable"
   },
   "5041939": {
-   "date": "2026-12-19",
+   "date": "2026-12-20",
    "espn": "ACTIVE",
    "official": null
   },
   "5041955": {
-   "date": "2026-12-19",
+   "date": "2026-12-20",
    "espn": "OUT",
-   "official": null
+   "official": "Out"
   },
   "5144091": {
-   "date": "2026-12-19",
+   "date": "2026-12-20",
    "espn": "ACTIVE",
    "official": null
   },
   "6430": {
-   "date": "2026-12-19",
+   "date": "2026-12-20",
    "espn": "OUT",
-   "official": null
+   "official": "Out"
   }
  },
  "league_req": "2026-12-19",
  "lu": {},
  "my_drops": {
-  "2990992": "2026-12-15",
-  "4432810": "2026-12-15",
   "4683747": "2026-12-18"
  },
  "pickup_sent": {},
@@ -123,11 +126,11 @@
   "4997536:2026-12-18:jaylon tyson:today": "2026-12-18"
  },
  "plan_rebuild": {
-  "at": "2026-12-20T01:40:35+00:00",
+  "at": "2026-12-20T05:02:40+00:00",
   "sig": "6430,3102531,3135045,3138196,3907497,4065648,4065733,4066328,4277905,4395724,4431680,4432194,4433083,4433134,4683678,4997536,5041939,5041955,5144091",
-  "why": "scheduled build at 01:07Z did not run (plan from 00:47Z)"
+  "why": "NBA injury report: Scottie Barnes not listed to Out, Darryn Peterson not listed to Out, Ty Jerome not listed to Out, Jimmy Butler III not listed to Out"
  },
- "report_rebuild_sig": "2026-12-18:Nate Ament Doubtful to Out",
+ "report_rebuild_sig": "2026-12-20:Darryn Peterson not listed to Out|Gui Santos not listed to Questionable|Jimmy Butler III not listed to Out|Kristaps Porzingis not listed to Out|Scottie Barnes not listed to Out|Ty Jerome not listed to Out",
  "rosterfix_sent": {},
  "sent": {
   "daily": "2026-10-23",
