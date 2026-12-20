@@ -43,3 +43,6 @@
 {"kind":"alert","ts":"2026-12-18T08:00:44-05:00","title":"Now: add Gui Santos","body":"Drop Jaylon Tyson before 7pm, when today's first game locks roster moves. Long-term pickup, +56 pts. If he's gone: Isaiah Stewart.","priority":4,"ok":true}
 {"kind":"alert","ts":"2026-12-18T08:00:44-05:00","title":"Swap out Scottie Barnes by 7pm","body":"Scottie Barnes (SF) is out (injury report).\nNo bench fit. Free agent: Gui Santos (~34 pts), costs an add. Add him before 7pm, when roster moves lock.","priority":4,"ok":true}
 {"kind":"late_scratch","ts":"2026-12-18T08:00:44-05:00","player":"Scottie Barnes","stage":1,"mins_to_tip":659,"swap":null}
+{"kind":"alert","ts":"2026-12-20T08:00:52-05:00","title":"Now: add Kevin Huerter","body":"Drop Scoot Henderson before 3pm, when today's first game locks roster moves. Long-term pickup, +17 pts. If he's gone: Jake LaRavia.","priority":4,"ok":true}
+{"kind":"alert","ts":"2026-12-20T08:00:53-05:00","title":"Swap out Scottie Barnes by 3:30pm","body":"Scottie Barnes (F) is out (injury report).\nNo bench fit. Free agent: Max Strus (~30 pts), costs an add. Add him before 3pm, when roster moves lock.","priority":4,"ok":true}
+{"kind":"late_scratch","ts":"2026-12-20T08:00:53-05:00","player":"Scottie Barnes","stage":1,"mins_to_tip":449,"swap":null}
