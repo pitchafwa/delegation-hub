@@ -48,3 +48,7 @@
 {"kind":"late_scratch","ts":"2026-12-20T08:00:53-05:00","player":"Scottie Barnes","stage":1,"mins_to_tip":449,"swap":null}
 {"kind":"alert","ts":"2026-12-20T13:00:53-05:00","title":"Still to do: add Kevin Huerter","body":"Drop Scoot Henderson before 3pm (119 min), when roster moves lock for today.","priority":5,"ok":true}
 {"kind":"alert","ts":"2026-12-20T14:04:05-05:00","title":"Fix lineup by 3pm","body":"Start Dejounte Murray: he's on your bench.\nBench Jarrett Allen today: saving the start for a bigger day this week (games cap).","priority":4,"ok":true}
+{"kind":"alert","ts":"2026-12-20T14:18:07-05:00","title":"Now: add Kenrich Williams","body":"Drop Scoot Henderson before 3pm, when today's first game locks roster moves. Long-term pickup, +26 pts.","priority":4,"ok":true}
+{"kind":"alert","ts":"2026-12-20T14:18:07-05:00","title":"Still to do: add Kenrich Williams","body":"Drop Scoot Henderson before 3pm (41 min), when roster moves lock for today.","priority":5,"ok":true}
+{"kind":"alert","ts":"2026-12-20T14:18:07-05:00","title":"Now: add Jake LaRavia","body":"Open roster spot before 3pm, when today's first game locks roster moves. Rental: drop him after tomorrow's game, +13 pts. If he's gone: Nikola Vucevic.","priority":4,"ok":true}
+{"kind":"alert","ts":"2026-12-20T14:18:07-05:00","title":"Still to do: add Jake LaRavia","body":"Open roster spot before 3pm (41 min), when roster moves lock for today.","priority":5,"ok":true}
