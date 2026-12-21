@@ -487,7 +487,9 @@ def main():
     # still to come (average of the two teams), not how many calendar days: sigma^2 = c0 + c1 x starts left (win_prob_games_study.py; scored on held-out weeks a hair better than by days).
     starts_left = sum(max(0.0, cum[tid] - starts[tid]) for tid in (my_id, opp_id)) / 2.0
     _ss = MODEL.get("starts_sigma")
-    sig_now = math.sqrt(max(_ss["c0"] + _ss["c1"] * starts_left, 400.0)) if _ss else sigma(rem_days)
+    # The fixed part c0 (lineup/injury/day-to-day uncertainty) fades out over the last ~8 starts: with one player left it was still ~120 points of spread, so +212 with only Ingram
+    # left read 93% (2026-12-20, Tommy). By 8+ starts left nothing changes.
+    sig_now = math.sqrt(max(_ss["c0"] * min(1.0, starts_left / 8.0) + _ss["c1"] * starts_left, 400.0)) if _ss else sigma(rem_days)
     wp = Phi(mu / sig_now) if rem_days > 0.02 or starts_left > 0.5 else (1.0 if margin > 0 else 0.0 if margin < 0 else 0.5)
     try:                                                     # points put back after that wipe, merged in every run
         _rs = json.load(open(Path(__file__).resolve().parent / "data" / "live_history_restore.json", encoding="utf-8")).get(str(YEAR), {}).get(str(mp), [])
