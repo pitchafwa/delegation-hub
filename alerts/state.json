@@ -12,7 +12,8 @@
   "date": "2026-12-21",
   "st": {
    "bensaraf": "Out",
-   "dominickbarlow": "Probable"
+   "dominickbarlow": "Probable",
+   "isaiahstewart": "Questionable"
   }
  },
  "irback_sent": {},
@@ -45,7 +46,7 @@
   "4065733": {
    "date": "2026-12-21",
    "espn": "OUT",
-   "official": null
+   "official": "Out"
   },
   "4066328": {
    "date": "2026-12-21",
@@ -136,11 +137,11 @@
   "4997536:2026-12-18:jaylon tyson:today": "2026-12-18"
  },
  "plan_rebuild": {
-  "at": "2026-12-21T18:20:33+00:00",
+  "at": "2026-12-21T19:20:44+00:00",
   "sig": "6430,3133626,3135045,3138196,3907497,4065648,4065733,4066328,4277905,4395724,4431680,4432194,4433083,4433134,4683678,4997536,5041939,5041955,5144091",
-  "why": "NBA injury report: Day'Ron Sharpe not listed to Doubtful"
+  "why": "NBA injury report: Ty Jerome not listed to Out"
  },
- "report_rebuild_sig": "2026-12-21:Day'Ron Sharpe not listed to Doubtful",
+ "report_rebuild_sig": "2026-12-21:Ty Jerome not listed to Out",
  "rosterfix_sent": {},
  "sent": {
   "daily": "2026-10-23",
