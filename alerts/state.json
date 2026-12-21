@@ -11,6 +11,7 @@
  "fa_official": {
   "date": "2026-12-21",
   "st": {
+   "bensaraf": "Out",
    "dominickbarlow": "Probable"
   }
  },
@@ -69,7 +70,7 @@
   "4432194": {
    "date": "2026-12-21",
    "espn": "ACTIVE",
-   "official": null
+   "official": "Doubtful"
   },
   "4433083": {
    "date": "2026-12-21",
@@ -113,7 +114,9 @@
   }
  },
  "league_req": "2026-12-19",
- "lu": {},
+ "lu": {
+  "2026-12-21:4432194": 1
+ },
  "my_drops": {
   "3102531": "2026-12-20",
   "4683747": "2026-12-18"
@@ -133,11 +136,11 @@
   "4997536:2026-12-18:jaylon tyson:today": "2026-12-18"
  },
  "plan_rebuild": {
-  "at": "2026-12-20T19:30:43+00:00",
+  "at": "2026-12-21T18:20:33+00:00",
   "sig": "6430,3133626,3135045,3138196,3907497,4065648,4065733,4066328,4277905,4395724,4431680,4432194,4433083,4433134,4683678,4997536,5041939,5041955,5144091",
-  "why": "roster changed: +Kenrich Williams"
+  "why": "NBA injury report: Day'Ron Sharpe not listed to Doubtful"
  },
- "report_rebuild_sig": "2026-12-20:Gui Santos Questionable to Probable",
+ "report_rebuild_sig": "2026-12-21:Day'Ron Sharpe not listed to Doubtful",
  "rosterfix_sent": {},
  "sent": {
   "daily": "2026-10-23",
