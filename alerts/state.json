@@ -11,7 +11,7 @@
  "fa_official": {
   "date": "2026-12-22",
   "st": {
-   "alhorford": "Questionable",
+   "alhorford": "Out",
    "calebmartin": "Available",
    "garypayton": "Questionable",
    "jaylinwilliams": "Questionable",
@@ -139,11 +139,11 @@
   "4592691:2026-12-20::today": "2026-12-20"
  },
  "plan_rebuild": {
-  "at": "2026-12-22T19:40:43+00:00",
+  "at": "2026-12-22T20:21:01+00:00",
   "sig": "6430,3133626,3135045,3138196,3907497,4065648,4065733,4066328,4277905,4395724,4431680,4432194,4433083,4433134,4683678,4997536,5041939,5041955,5144091",
-  "why": "NBA injury report: Will Riley Questionable to Available"
+  "why": "NBA injury report: Al Horford Questionable to Out"
  },
- "report_rebuild_sig": "2026-12-22:Will Riley Questionable to Available",
+ "report_rebuild_sig": "2026-12-22:Al Horford Questionable to Out",
  "rosterfix_sent": {},
  "sent": {
   "daily": "2026-10-23",
