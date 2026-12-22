@@ -1,6 +1,6 @@
 # Plan: trade deadline calendar + injured-star buy list
 
-Status: PLAN ONLY, questions answered; build on Tommy's go-ahead (Tommy, 2026-11-25: "make a plan for this but don't implement yet"). Backlog item #3.
+Status: part 2 (injured-star buy list) BUILT 2026-12-22, see BACKLOG.md; part 1 (calendar) and the deadline alert not built. Was: PLAN ONLY, questions answered; build on Tommy's go-ahead (Tommy, 2026-11-25: "make a plan for this but don't implement yet"). Backlog item #3.
 
 ## What we know
 

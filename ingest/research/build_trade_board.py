@@ -47,6 +47,7 @@ SELL_GAP, SELL_BACK = 7.0, 0.42
 PERF_GAP = 5.0                   # under / overperforming vs ESPN's preseason number
 ROLE_JUMP, ROLE_KEEP = 4.0, 0.33
 PO_GAMES = 12                    # games in the fantasy-playoff weeks (most players get 10-11)
+INJ_LEVEL, INJ_GAMES = 35.0, 2   # injured-star buy list: healthy level, and at least this many more games out
 CH_GAMES = 4                     # games in the championship week (2026-27: 19 NBA teams play 4, 10 play 3, CLE 2)
 CH_TOP = 20                      # tag only the top 20 by projected title-week points (4 games is the norm, so the games alone tag ~80 players)
 KEEPER_RANK = 60                 # 12 teams x 5 keepers
@@ -334,6 +335,14 @@ def main():
         r, q, dk, drops, _ = parts(G, R)
         return ab[0] * r + ab[1] * q + dk, drops
 
+    # ---------------- injured stars on other teams (2026-12-22, PLAN_trade_deadline.md): players in IR spots were never scored, which is where nearly all of them are.
+    # Added after the morning fit so the fit's sample stays the same kind of player. League prices do not know about injuries, so offers are at his healthy price.
+    def hurt(p):
+        return p["status"] in TV.OUT_STATUS and p["level"] >= INJ_LEVEL and ((p.get("advice") or {}).get("plan_games") or 0) >= INJ_GAMES
+    inj = [p for tid, ro in rosters.items() if tid != me_id for p in ro if hurt(p)]
+    have = {p["id"] for p in targets}
+    targets += [p for p in inj if p["id"] not in have]
+
     # ---------------- target scores
     best, alts = {}, {}
     for T in targets:
@@ -460,11 +469,19 @@ def main():
                         "pv": round(p["pv"], 2), "t5": pid in t5.get(p["tid"], set()), "delco": r.get("ppg"), "avg": r.get("s_avg"), "gp": r.get("n_season"), "espn": r.get("espn_ppg"),
                         "gpo": r.get("gpo"), "gch": r.get("gch"), "age": p.get("age"), "back": r.get("back"), "tags": tags(p), "best": best.get(pid), "cost": my_cost.get(pid)})
     players.sort(key=lambda x: -((x["best"] or {}).get("v") or -99))
+
+    def inj_row(p):
+        a = p["advice"]
+        i = a.get("injury") or {}
+        pb = a.get("p_back_playoffs")
+        return {"id": p["id"], "type": i.get("type"), "ret": (i.get("espn_return") or "")[:10] or None, "g": a.get("plan_games"), "pb": pb, "kind": "keeper" if pb is not None and pb < 0.25 else "season"}
+    injured = {"buy": sorted((inj_row(p) for p in inj), key=lambda x: -((best.get(x["id"]) or {}).get("v") or -99)),
+               "sell": [r_ for r_ in (inj_row(p) for p in R_ME if hurt(p)) if r_["pb"] is not None and r_["pb"] < 0.5]}      # your own who probably miss the playoffs
     out = {"generated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "me": me_ab, "me_id": me_id, "posture": post,
            "params": {"a": ab[0], "b": ab[1], "c_fut": c_fut, "c_next": c_next, "f_reg": F_REG, "f_po": F_PO, "fa_level": fa_level, "fa_er": fa_e[0], "fa_ep": fa_e[1], "reg_wk": reg_wk, "po_wk": po_wk,
                       "spots": TV.ROSTER_SPOTS, "ir": TV.IR_SLOTS, "stream7": TV.STREAM_SPOT_7, "asset_noise": TV.ASSET_NOISE, "chip": TV.CHIP_WEIGHT, "draws": DRAWS,
                       "lp": TV.LEAGUE_PV, "give_pool": GIVE_POOL, "other_pool": OTHER_POOL},
-           "fit": fit, "order": {str(tid): [p["id"] for p in ro] for tid, ro in rosters.items()}, "picks": list(picks.values()), "players": players, "ideas": ideas, "seconds": round(time.time() - T0)}
+           "fit": fit, "order": {str(tid): [p["id"] for p in ro] for tid, ro in rosters.items()}, "picks": list(picks.values()), "players": players, "ideas": ideas, "injured": injured, "seconds": round(time.time() - T0)}
     for k in out["picks"]:
         k["eq"], k["pv"], k["en"], k["el"] = round(k["eq"], 2), round(k["pv"], 2), round(k["en"], 2), round(k["el"], 2)
     (TV.HUB / os.environ.get("TB_OUT", "trade_board.json")).write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

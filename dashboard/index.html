@@ -539,6 +539,8 @@ select{background:var(--surface);color:var(--ink);border:1px solid var(--line-st
   .wnKind{font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:.1rem .5rem;border-radius:6px;background:var(--surface-2);color:var(--accent)}
   .wnKind.k-Injury{color:var(--warn)} .wnKind.k-Falling{color:var(--warn)} .wnKind.k-Climbing{color:var(--good)} .wnKind.k-Pricedrop{color:var(--good)}
   .wnHead{font-weight:700;margin:.4rem 0 .15rem}
+  .owCard.wn .tcBtns{margin-top:.6rem} .injH{font-size:1rem;margin:1rem 0 .5rem} .injH:first-child{margin-top:.2rem} .injNm{font-size:1rem}
+  .injRest{margin-top:.8rem} .injRest summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--ink-soft);font-weight:600}
   .wnBody{color:var(--ink-soft)}
   .tcTabs button{border:0;min-height:44px;background:var(--surface);color:var(--ink-soft);font:inherit;font-size:.875rem;cursor:pointer}
   .tcTabs button+button{border-left:1px solid var(--line)}
@@ -4362,11 +4364,6 @@ function winList(){
   const X=OWN_X||{}, out=[], f1=v=>v!=null?v.toFixed(1):'—', pct=x=>Math.round(100*x)+'%';
   const tids=[...new Set(TB.players.filter(p=>p.tid!==TB.me_id).map(p=>p.tid))], T=new Map(tids.map(t=>[t,ownTeam(t)]));
   for(const t of T.values()){
-    // a starter out: they need a body at his spot now (most for contenders)
-    for(const p of t.hurt.slice(0,2)){ if(p.lvl<38) continue; const sl=(p.slots||[]).filter(s=>OWN_POS.includes(s)), short=sl.filter(s=>t.depth[s]<=2);
-      out.push({s:(p.lvl-30)*(t.posture==='contend'?1.4:t.posture==='rebuild'?0.5:1)+(short.length?6:0),kind:'Injury',t,head:`${t.ab} lost ${p.n} (${f1(p.lvl)} a game)${p.back?', back about '+p.back.slice(5):''}`,
-        body:`${short.length?`They now have ${short.map(s=>`${t.depth[s]} healthy ${s}${t.depth[s]===1?'':'s'}`).join(' and ')} scoring 30+.`:''}`,   // posture shows as the tag; the generic posture sentence was explainer copy (design review F21)
-        pid:p.id,fits:ownFits(sl)}); }
     // race movement
     if(t.d7!=null&&t.o){ const m=t.o.made;
       if(t.d7<=-0.1&&m<0.45) out.push({s:30*-t.d7+(m<0.3?8:2),kind:'Falling',t,head:`${t.ab} fell to ${pct(m)} to make the playoffs (${Math.round(100*t.d7)} in 7 days)`,body:'Teams sliding out of the race start selling veterans for keepers, youth and picks.'});
@@ -4381,18 +4378,43 @@ function winList(){
       for(const p of TB.players){ if(p.tid===TB.me_id) continue; const id=byName.get(pnorm(p.n)), v=id?X.kh.v[id]:null; if(!v||v[i0]==null||v[n]==null) continue;
         const d=v[n]-v[i0]; if(d<=-4&&v[n]>=20&&d/v[i0]<=-0.1){ const t=T.get(p.tid);
           out.push({s:-d+(p.lvl>=35?4:0),kind:'Price drop',t,head:`${p.n}'s keeper value fell ${v[i0].toFixed(0)} to ${v[n].toFixed(0)} this week`,body:`${(p.tags||[]).some(x=>x[0]==='Buy low')?`Averaging ${f1(p.avg)} with DELCO at ${f1(p.delco)}, so a bounce back is expected. `:`DELCO ${f1(p.delco)}, averaging ${f1(p.avg)}. `}On ${p.t}${t?', '+ownPostL(t.posture).toLowerCase():''}.`,pid:p.id}); } } } }
-  out.sort((a,b)=>b.s-a.s); let nInj=0; return out.filter(w=>w.kind!=='Injury'||++nInj<=5).slice(0,15);
+  out.sort((a,b)=>b.s-a.s); return out.slice(0,15);
+}
+/* INJURED STARS (2026-12-22): trade_board.json `injured`, built each morning; offers are the board's own checked best package */
+function injCard(x){
+  const p=TB.players.find(q=>q.id===x.id); if(!p) return '';
+  const mine=p.tid===TB.me_id, f1=v=>v!=null?v.toFixed(1):'—', b=p.best, t=mine?null:ownTeam(p.tid);
+  const sl=(p.slots||[]).filter(s=>OWN_POS.includes(s)), nm=k=>{ if(!String(k).startsWith('PICK:')) return k; return tcPickName(k,true); };
+  const why=[]; if(t){ const thin=sl.filter(s=>t.depth[s]<=2), ir=TB.players.filter(q=>q.tid===p.tid&&q.ir).length;
+    if(thin.length) why.push(`${t.ab} is thin at ${thin.join(' and ')}`); if(ir>=TB.params.ir) why.push(`${t.ab}'s IR is full`);
+    if(p.t5) why.push(`one of ${t.ab}'s 5 most valuable players`); }
+  const fits=mine?[]:ownFits(sl), od=b&&b.full&&b.full.me;
+  return `<article class="owCard wn"><div class="owHd"><b class="injNm">${esc(p.n)}</b>${t?`<span class="owPost ${t.posture}">${esc(t.ab)} · ${ownPostL(t.posture)}</span>`:''}</div>
+    <div class="owStats"><span>Healthy <b>${f1(p.lvl)}</b></span><span>${esc(x.type||'Injury')}${x.ret?` · back about <b>${new Date(x.ret+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:x.kind==='keeper'?'numeric':undefined})}</b>`:''}</span>${x.pb!=null&&x.kind!=='keeper'?`<span>Back by playoffs <b>${Math.round(100*x.pb)}%</b></span>`:''}${x.kind==='keeper'?'':`<span>Playoff games <b>${p.gpo??'—'}</b>, title week <b>${p.gch??'—'}</b></span>`}</div>
+    ${b?`<div class="tcDeal"><span class="lbl">You give</span><span>${b.give.map(k=>esc(nm(k))).join(' + ')}</span><span class="lbl">You get</span><b>${b.get.map(k=>esc(nm(k))).join(' + ')}</b></div>
+      <div class="owStats"><span>Worth <b>${tcSg(b.v)}</b> to you</span>${od&&od.d_title_pp!=null?`<span>Title odds <b>${tcSg(od.d_title_pp)}</b></span>`:''}<span>Owner accepts: <b>${b.band==='likely'?'likely':'possible'}</b></span>${b.drops&&b.drops.length?`<span>You drop <b>${b.drops.map(d=>esc(d.name||d)).join(', ')}</b></span>`:''}</div>`:''}
+    ${why.length?`<div class="wnBody">${esc(why.join(' · '))}</div>`:''}
+    ${fits.length?`<div class="owHab" style="margin-top:.35rem"><span class="hint">Fits their need:</span> ${fits.map(q=>`<span class="tcTag kp">${esc(q.n)} · ${f1(q.lvl)}</span>`).join(' ')}</div>`:''}
+    <div class="tcBtns"><button type="button" class="btn tonal" data-wnp="${p.id}"${mine?' data-sell="1"':''}>Trade sheet</button>${t?`<button type="button" class="dbtn" data-wno="${t.tid}">${esc(t.ab)}'s needs</button>`:''}</div></article>`;
+}
+function injHtml(){
+  const I=TB.injured; if(!I) return '';
+  const v=x=>{ const p=TB.players.find(q=>q.id===x.id); return p&&p.best?p.best.v:null; };
+  const good=I.buy.filter(x=>v(x)>0), now=good.filter(x=>x.kind!=='keeper'), keep=good.filter(x=>x.kind==='keeper'), rest=I.buy.filter(x=>!(v(x)>0));
+  const sec=(h,L)=>L.length?`<h3 class="injH">${h}</h3><div class="owList">${L.map(injCard).join('')}</div>`:'';
+  return sec('Injured stars to buy',now)+sec('Out for the season: keeper buys',keep)+sec('Your injured players to sell',I.sell||[])
+    +(rest.length?`<details class="injRest"><summary>No good deal right now · ${rest.length}</summary><div class="owList">${rest.map(injCard).join('')}</div></details>`:'');
 }
 async function winView(body){
   body.innerHTML='<div class="hint" style="padding:1rem">Looking for trade windows…</div>';
   await ownLoad();
   const L2=winList(), f1=v=>v!=null?v.toFixed(1):'—';
-  body.innerHTML=L2.length?`<div class="owList">${L2.map((w,k)=>`<article class="owCard wn"><div class="owHd"><span class="wnKind k-${w.kind.replace(' ','')}">${w.kind}</span><span class="owPost ${w.t?w.t.posture:''}">${w.t?esc(w.t.ab)+' · '+ownPostL(w.t.posture):''}</span></div>
+  const inj=injHtml(); body.innerHTML=inj+(L2.length?`${inj?'<h3 class="injH">Other windows</h3>':''}<div class="owList">${L2.map((w,k)=>`<article class="owCard wn"><div class="owHd"><span class="wnKind k-${w.kind.replace(' ','')}">${w.kind}</span><span class="owPost ${w.t?w.t.posture:''}">${w.t?esc(w.t.ab)+' · '+ownPostL(w.t.posture):''}</span></div>
       <div class="wnHead">${esc(w.head)}</div><div class="wnBody">${esc(w.body)}</div>
       ${w.fits&&w.fits.length?`<div class="owHab" style="margin-top:.35rem"><span class="hint">Your fits:</span> ${w.fits.slice(0,3).map(p=>`<span class="tcTag kp">${esc(p.n)} · ${f1(p.lvl)}</span>`).join(' ')}</div>`:''}
       <div class="tcBtns">${w.pid?`<button type="button" class="btn tonal" data-wnp="${w.pid}">Trade sheet</button>`:''}${w.t?`<button type="button" class="dbtn" data-wno="${w.t.tid}">${esc(w.t.ab)}'s needs</button>`:''}</div></article>`).join('')}</div>`
-    :'<div class="hint" style="padding:1rem;text-align:center">No trade windows open right now.</div>';
-  body.querySelectorAll('[data-wnp]').forEach(b=>b.addEventListener('click',()=>tcOpen(+b.dataset.wnp,false)));
+    :(inj?'':'<div class="hint" style="padding:1rem;text-align:center">No trade windows open right now.</div>'));
+  body.querySelectorAll('[data-wnp]').forEach(b=>b.addEventListener('click',()=>tcOpen(+b.dataset.wnp,!!b.dataset.sell)));
   body.querySelectorAll('[data-wno]').forEach(b=>b.addEventListener('click',()=>{ TCC.view='owners'; TCC.owFocus=+b.dataset.wno; TCC.sel=null; renderTrades(); }));
 }
 /* ONE TITLE ODDS (2026-12-18, design review F4): trade sims run at their own time, so their "before" odds drift from the

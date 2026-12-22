@@ -88,6 +88,25 @@ def phi_inv(p):
     return (lo + hi) / 2
 
 
+# CHANCE BACK BY THE PLAYOFFS from ESPN's return date (2026-12-22, long_injury_check.py: this season's daily dates against real returns, ~330 absences). It depends
+# on how far off the date is and how many days it leaves before the playoffs; the plan's flat 75% was too low for a player due back this week and too high for one due
+# back days before the playoffs. Shares back within X days after the date; the last point of each row is a cautious extension of the measured 6-week one.
+BACK_NEAR = [(0, .55), (7, .81), (14, .88), (28, .93), (70, .97)]       # date a week or less away
+BACK_FAR = [(0, .37), (14, .50), (28, .67), (56, .85), (70, .90)]       # further away
+
+
+def p_back_by(ret, today, target):
+    """chance a player with ESPN return date `ret` has played again by `target`"""
+    slack = (target - ret).days
+    pts = BACK_NEAR if (ret - today).days <= 7 else BACK_FAR
+    if slack < 0:
+        return max(0.03, pts[0][1] + 0.015 * slack)
+    for (a, x), (b, y) in zip(pts, pts[1:]):
+        if slack <= b:
+            return x + (y - x) * (slack - a) / (b - a)
+    return pts[-1][1]
+
+
 # =============================================================== world
 class World:
     def __init__(self):
@@ -180,6 +199,11 @@ class World:
     def roster(self, team_id):
         t = self.teams[team_id]
         adv = {a["id"]: a for a in (t.get("injury_advice") or [])}
+        now, po = date.fromisoformat(self.wp["generated"][:10]), date.fromisoformat(self.weeks[self.playoff_weeks[0]]["start"])
+        for i, a in adv.items():
+            ret = ((a.get("injury") or {}).get("espn_return") or "")[:10]
+            if ret and (a.get("plan_games") or 0) > 0 and date.fromisoformat(ret) > now:
+                adv[i] = dict(a, p_back_playoffs=round(p_back_by(date.fromisoformat(ret), now, po), 2))
         return [self.mk(p, adv.get(p["id"])) for p in t["roster"]]
 
     # ---- weekly points (the schedule plan's solver, with per-week availability)
