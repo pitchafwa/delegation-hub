@@ -14,7 +14,7 @@
    "alhorford": "Out",
    "calebmartin": "Available",
    "garypayton": "Questionable",
-   "jaylinwilliams": "Questionable",
+   "jaylinwilliams": "Out",
    "trejohnson": "Available",
    "willriley": "Available"
   }
@@ -141,11 +141,11 @@
   "4592691:2026-12-20::today": "2026-12-20"
  },
  "plan_rebuild": {
-  "at": "2026-12-22T23:01:49+00:00",
+  "at": "2026-12-22T23:20:39+00:00",
   "sig": "6430,3133626,3135045,3907497,4065648,4065733,4066328,4277905,4395724,4397040,4431680,4432194,4433083,4433134,4683678,4997536,5041939,5041955,5144091",
-  "why": "NBA injury report: Tre Johnson Questionable to Available"
+  "why": "NBA injury report: Jaylin Williams Questionable to Out"
  },
- "report_rebuild_sig": "2026-12-22:Tre Johnson Questionable to Available",
+ "report_rebuild_sig": "2026-12-22:Jaylin Williams Questionable to Out",
  "rosterfix_sent": {},
  "sent": {
   "daily": "2026-10-23",
