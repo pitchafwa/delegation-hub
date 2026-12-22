@@ -56,3 +56,4 @@
 {"kind":"alert","ts":"2026-12-21T13:20:35-05:00","title":"Swap out Day'Ron Sharpe by 7:30pm","body":"Day'Ron Sharpe (C) is doubtful (injury report).\nNo bench fit. Free agent: Nic Claxton (~31 pts), costs an add. Add him before 7pm, when roster moves lock.","priority":4,"ok":true}
 {"kind":"late_scratch","ts":"2026-12-21T13:20:35-05:00","player":"Day'Ron Sharpe","stage":1,"mins_to_tip":369,"swap":null}
 {"kind":"alert","ts":"2026-12-22T08:00:48-05:00","title":"Now: add Brandon Williams","body":"Drop Scoot Henderson before 7pm, when today's first game locks roster moves. Rental: drop him after his Sat game, +41 pts. If he's gone: Ronald Holland II.","priority":4,"ok":true}
+{"kind":"alert","ts":"2026-12-22T12:22:06-05:00","title":"Now: add Brandon Williams","body":"Drop Cameron Johnson before 7pm, when today's first game locks roster moves. Rental: drop him after tonight's game, +19 pts. If he's gone: Allen Graves.","priority":4,"ok":true}
