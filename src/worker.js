@@ -128,13 +128,13 @@ ${c.named.length ? `Names that appear in the note: ${c.named.join('; ')}.
 ` : ''}
 Record only what the OTHER OWNER said, asked or decided. What the user said, guessed or suggested is not the owner's view: never record the user's own reasoning, needs or suggestions.
 - owner_said: first, go through the note in order and list each thing the OTHER OWNER said, asked or decided, in a few words each, with the player it is about ("not trading Suggs while he is hot"). Skip everything the user said. Fill every other field only from this list.
-- their_players: the other owner's OWN players he took a position on. stance: no = will not trade him; not_now = not at the moment ("not while he's hot", "maybe later"); open = willing to trade him. why = his reason in under 8 words, or "". "I'd listen on X", "X is available" = open. "X is untouchable" = no. Include a player only when the owner spoke about that player himself, not when he only refused a package.
-- cannot_spare_positions: positions the owner said he can't give up. Forwards = SF, PF. Guards = PG, SG. Bigs = PF, C. Centers = C. cannot_spare_why = his reason in under 8 words, or "".
+- their_players: the other owner's OWN players he took a position on. stance: no = flatly will not trade him at any price ("untouchable", "never", "not trading him"); not_now = any refusal tied to timing, form or price ("not while he's hot", "not right now", "maybe later", "I'd need more"); when unsure between the two, not_now; open = willing to trade him. why = his reason in under 8 words, or "". "I'd listen on X", "X is available" = open. "X is untouchable" = no. Include a player only when the owner spoke about that player himself, never just because he turned down one offer.
+- cannot_spare_positions: only when the owner talks about a position itself ("can't lose any forwards", "I'm short on guards"), never because he protects one player or likes his depth. Forwards = SF, PF. Guards = PG, SG. Bigs = PF, C. Centers = C. cannot_spare_why = his reason in under 8 words, or "".
 - asked_about: the USER's players the owner asked for or showed interest in.
 - not_interested_in: the USER's players the owner said he does not want.
 - wants_positions: positions the owner said he wants to add. Leave empty when only the user suggested them.
 - goals: only when the owner said so. win_now ("going for it"), rebuild ("season's cooked", "playing for next year"), wants_picks ("more interested in picks"), wants_youth, consolidate (wants fewer, better players), needs_depth, injuries (needs healthy players).
-- offers: EVERY specific trade proposed, by either side, including ones the owner turned down (result passed). Whoever proposed it, i_give is always the USER's players and i_get is always the OTHER OWNER's players. proposed_by: user when the note says "I sent", "I offered", "I asked about swapping"; owner when the owner named the trade ("she'd do Randle for Fears") (full names; a draft pick as "1st round pick" etc.). result: passed = turned down, accepted, waiting = no answer yet. A question about availability, a joke ("probably Flagg lol") or an offer with one side missing is not an offer.
+- offers: EVERY specific trade proposed, by either side, including ones the owner turned down (result passed). A swap the user floated ("any interest in X for Y straight up?") counts, and "not now", "not while he's hot" or "I'd need more" is result passed: record it as an offer as well as the player's stance. Whoever proposed it, i_give is always the USER's players and i_get is always the OTHER OWNER's players. proposed_by: user when the note says "I sent", "I offered", "I asked about swapping"; owner when the owner named the trade ("she'd do Randle for Fears") (full names; a draft pick as "1st round pick" etc.). result: passed = turned down, accepted, waiting = no answer yet. A question about availability, a joke ("probably Flagg lol") or an offer with one side missing is not an offer.
 Use full player names from the lists above; expand nicknames and initials (CMB = Collin Murray-Boyles). When a last name fits players on both sides, pick by the sense: an owner lists, protects or "listens on" his OWN players and asks for the user's. Never invent anything the note does not say. Leave fields empty when the note is silent.`;
 }
 
@@ -163,9 +163,12 @@ async function talksRead(req, env) {
     return json({ error: 'Couldn’t read that just now. Try again, or add tags yourself.' }, 502);
   }
   const arr = x => (Array.isArray(x) ? x : []), str = (x, n) => (typeof x === 'string' ? x.trim().slice(0, n) : '');
+  // "won't move" blocks a player on the page, so it needs flat words in the note and a reason that isn't about timing (Tommy, 2026-12-22); anything softer is a price
+  const FLAT = /untouchable|\bnever\b|off[- ]?limits|no way|not (for sale|available|trading|moving|selling|giving up|going anywhere)|(won.?t|wouldn.?t|refuses to|never) (trade|move|sell|deal|give)|(can.?t|won.?t) do\b|my guy|keeping (him|her|them)/i;
+  const flat = x => FLAT.test(text) && !/\b(hot|heater|streak|moment|now|yet|currently|later|while)\b/i.test(str(x.why, 90));
   const pos = x => arr(x).filter(p => TALK_POS.includes(p)).slice(0, 5);
   return json({ read: {
-    their_players: arr(a.their_players).filter(x => x && str(x.player, 60) && ['no', 'not_now', 'open'].includes(x.stance)).slice(0, 12).map(x => ({ player: str(x.player, 60), stance: x.stance, why: str(x.why, 90) })),
+    their_players: arr(a.their_players).filter(x => x && str(x.player, 60) && ['no', 'not_now', 'open'].includes(x.stance)).slice(0, 12).map(x => ({ player: str(x.player, 60), stance: x.stance === 'no' && !flat(x) ? 'not_now' : x.stance, why: str(x.why, 90) })),
     cannot_spare_positions: pos(a.cannot_spare_positions), cannot_spare_why: str(a.cannot_spare_why, 90),
     asked_about: s(a.asked_about, 10), not_interested_in: s(a.not_interested_in, 10), wants_positions: pos(a.wants_positions),
     goals: arr(a.goals).filter(g => TALK_GOALS.includes(g)).slice(0, 7),

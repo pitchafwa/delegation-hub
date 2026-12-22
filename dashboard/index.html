@@ -4096,7 +4096,8 @@ function tcParts(give,get){
 const tcSide=vs=>{ const w=TB.params.lp.star_w; return vs.slice().sort((a,b)=>b-a).reduce((a,v,i)=>a+v*(i<w.length?w[i]:w[w.length-1]),0); };
 function tcAccept(give,get,skip){      // skip: players whose "won't move" tag is ignored (the target of an open trade sheet)
   const L=TB.params.lp, f=get.find(x=>!x.pick), tid=f?f.tid:(get[0]?get[0].owner:null), k=tid!=null?tkIx(tid):null, said=k&&k.any;
-  const recv=tcSide(give.map(x=>x.pv*(said?tkMult(k,x):1))), sent=tcSide(get.map(x=>x.pick?x.pv:x.pv*(x.t5&&!(said&&k.open.has(x.id))?1+L.keeper_endow:1)));
+  const recv=tcSide(give.map(x=>x.pv*(said?tkMult(k,x):1))), ask=said?get.map(tkKey):null,
+    sent=said?Math.max(tcSide(get.map(x=>tkPrice(k,x))),...k.refused.filter(o=>o.get.every(i=>ask.includes(i))).map(o=>TK_W.refused*tkWas(k,o))):tcSide(get.map(x=>x.pick?x.pv:x.pv*(x.t5?1+L.keeper_endow:1)));
   const r=sent>0?recv/sent:null;
   if(said){ const block=tkBlock(give,get,tid,recv,skip); if(block) return {band:'unlikely',ratio:r,recv,sent,block}; if(tkTheirOffer(give,get,tid)) return {band:'likely',ratio:r,recv,sent}; }
   return {band:r==null||r>=L.likely?'likely':(r>=L.possible?'possible':'unlikely'),ratio:r,recv,sent};
@@ -4235,10 +4236,10 @@ function tcBoard(body,mine){
 /* ===================== TALKS (2026-12-22, Tommy): what owners say in trade conversations =====================
    Private: stored by the hub's Worker (/api/talks, one R2 document), never in the repo. A pasted conversation goes to /api/talks/read, where a language model
    only sorts it into tags; Tommy confirms them before they save. Live tags change what the trade pages suggest (tcAccept, tcWhy, dlFind):
-   won't move / not now / can't spare a position block a deal, "asked about" and "wants" raise what a player is worth to that owner, a turned-down offer
+   won't move / can't spare a position block a deal, "not now" raises the player's price (and an offer they turned down is a floor under it), "asked about" and "wants" raise what a player is worth to that owner, a turned-down offer
    rules out the same or a lower one, their own offer counts as acceptable. Tags stop counting after TK_DAYS and turn into "ask again" windows. */
 const TK={doc:{v:1,facts:[],offers:[],notes:[]},rev:null,loaded:false,offline:false};
-const TK_DAYS={later:21,nopos:21,no:60,open:30,want:45,pass:45,wantpos:30,goal:120}, TK_OFFER_DAYS=30, TK_W={want:1.15,wantpos:1.05,pass:0.7};
+const TK_DAYS={later:21,nopos:21,no:60,open:30,want:45,pass:45,wantpos:30,goal:120}, TK_OFFER_DAYS=30, TK_W={want:1.15,wantpos:1.05,pass:0.7,later:1.5,refused:1.1};
 const TK_KIND={no:['Won’t move','warn'],later:['Not now:','caution'],open:['Open to moving','good'],want:['Asked about','good'],pass:['Not interested in','warn'],nopos:['Can’t spare','warn'],wantpos:['Wants','good'],goal:['','info']};
 const TK_GOAL={win_now:'Going for it this season',rebuild:'Playing for next year',wants_picks:'Wants picks',wants_youth:'Wants young players',consolidate:'Wants 2-for-1s',needs_depth:'Needs depth',injuries:'Hurting from injuries'};
 let TK_IX=new Map();
@@ -4280,14 +4281,18 @@ function tkIx(tid){
 const tkKey=x=>x.pick?x.k:x.id, tkSame=(a,b)=>a.length===b.length&&a.every(k=>b.includes(k));
 const tkMult=(k,x)=>{ const i=tkKey(x); if(k.pass.has(i)) return TK_W.pass; if(k.want.has(i)) return TK_W.want; return !x.pick&&(x.slots||[]).some(s=>k.wantpos.has(s))?TK_W.wantpos:1; };
 const tkPosTxt=p=>{ const s=p.join(); return {'SF,PF':'forwards','PG,SG':'guards','PF,C':'bigs','C':'centers'}[s]||p.join('/'); };
+/* what a player costs from this owner today: league price, up by half on a "not now", and always above anything already turned down for him alone */
+const tkWas=(k,o)=>tcSide(o.give.map(tkItem).filter(Boolean).map(x=>x.pv*tkMult(k,x)));
+function tkPrice(k,x){ if(x.pick) return x.pv; const i=tkKey(x); let v=x.pv*(x.t5&&!k.open.has(i)?1+TB.params.lp.keeper_endow:1)*(k.later.has(i)?TK_W.later:1);
+  for(const o of k.refused) if(o.get.length===1&&o.get[0]===i) v=Math.max(v,TK_W.refused*tkWas(k,o)); return v; }
 /* a reason this owner has already ruled the deal out, or null. skip = players Tommy is asking about on purpose (a trade sheet's own target) */
 function tkBlock(give,get,tid,recv,skip){
   const k=tkIx(tid); if(!k.any) return null;
-  for(const x of get){ const i=tkKey(x); if(skip&&skip.has(i)) continue; const f=k.no.get(i)||k.later.get(i); if(f) return `${tkAb(tid)} said ${f.kind==='no'?'no':'not now'} on ${tcLbl(x)} (${tkDay(f.at)}).`; }
+  for(const x of get){ const i=tkKey(x); if(skip&&skip.has(i)) continue; const f=k.no.get(i); if(f) return `${tkAb(tid)} won’t move ${tcLbl(x)} (${tkDay(f.at)}).`; }
   for(const f of k.nopos){ const inP=x=>!x.pick&&(x.slots||[]).some(s=>f.pos.includes(s)); const out=get.filter(x=>inP(x)&&!(skip&&skip.has(tkKey(x)))).length, back=give.filter(x=>inP(x)&&!x.out).length;
     if(out>back) return `${tkAb(tid)} can’t spare ${tkPosTxt(f.pos)} right now (${tkDay(f.at)}).`; }
   const gk=get.map(tkKey);
-  for(const o of k.refused) if(o.get.every(i=>gk.includes(i))){ const was=tcSide(o.give.map(tkItem).filter(Boolean).map(x=>x.pv*tkMult(k,x))); if(recv<=was*1.02) return `${tkAb(tid)} already passed on ${tkSame(o.give,give.map(tkKey))&&tkSame(o.get,gk)?'this':'an offer at least this good'} (${tkDay(o.at)}).`; }
+  for(const o of k.refused) if(o.get.every(i=>gk.includes(i))){ const was=tkWas(k,o); if(recv<=was*1.02) return `${tkAb(tid)} already passed on ${tkSame(o.give,give.map(tkKey))&&tkSame(o.get,gk)?'this':'an offer at least this good'} (${tkDay(o.at)}).`; }
   return null;
 }
 const tkTheirOffer=(give,get,tid)=>{ const g=give.map(tkKey), r=get.map(tkKey); return tkIx(tid).theirs.find(o=>o.give.every(i=>g.includes(i))&&r.every(i=>o.get.includes(i))); };
@@ -4304,6 +4309,7 @@ function tkWhy(give,get,tid){
   if(k.goals.has('consolidate')){ if(get.length>give.length) yes.push([6,'They want 2-for-1s, and this frees a spot.']); else if(give.length>get.length) no.push([6,'They want 2-for-1s, and this adds bodies.']); }
   if(k.goals.has('needs_depth')&&give.length>get.length) yes.push([6,'They need depth.']);
   if(k.goals.has('injuries')&&give.some(x=>x.out)) no.push([6,`They’re hurting from injuries, and ${nm(give.filter(x=>x.out))} is out.`]);
+  const lt=get.filter(x=>k.later.has(tkKey(x))); if(lt.length) no.push([8,`They said not now on ${nm(lt)}, so expect to pay more than league price.`]);
   const p=give.filter(x=>k.pass.has(tkKey(x))); if(p.length) no.push([8,`They weren’t interested in ${nm(p)}.`]);
   const b=tkBlock(give,get,tid,tcSide(give.map(x=>x.pv*tkMult(k,x)))); if(b) no.push([9,b]);
   return {yes,no};
@@ -4421,7 +4427,8 @@ function tcWhy(rec,snd,tid,them){
   const rp=pl(rec), sp=pl(snd), rk=pk(rec), sk=pk(snd);
   // 1. league prices (what the acceptance model reads)
   const pvR=sum(rec,'pv'), pvS=sum(snd,'pv');
-  if(pvS>0&&pvR>=pvS*1.05) yes.push([3,`More by league prices: ${pvR.toFixed(0)} coming back for ${pvS.toFixed(0)} going out.`]);
+  const pricey=tkIx(tid).any&&sp.some(x=>tkPrice(tkIx(tid),x)>x.pv*1.3);      // the owner wants more than league price for him today
+  if(pvS>0&&pvR>=pvS*1.05&&!pricey) yes.push([3,`More by league prices: ${pvR.toFixed(0)} coming back for ${pvS.toFixed(0)} going out.`]);
   else if(pvS>0&&pvR<pvS*0.95) no.push([3,`Less by league prices: ${pvR.toFixed(0)} for ${pvS.toFixed(0)}, so expect them to ask for more.`]);
   // 2. full check: their own odds
   if(them&&them.odds_before&&them.odds_after){
@@ -4596,7 +4603,7 @@ function winList(){
   out.sort((a,b)=>b.s-a.s); return out.slice(0,15);
 }
 /* INJURED STARS (2026-12-22): trade_board.json `injured`, built each morning; offers are the board's own checked best package */
-const injNo=(b,tid)=>{ const it=(n,t)=>/^PICK:/.test(n)?TB.picks.find(x=>x.k===n):TB.players.find(q=>q.n===n&&q.tid===t), g=b.give.map(n=>it(n,TB.me_id)), r=b.get.map(n=>it(n,tid)); return g.every(Boolean)&&r.every(Boolean)&&!!tcAccept(g,r).block; };
+const injNo=(b,tid)=>{ const it=(n,t)=>/^PICK:/.test(n)?TB.picks.find(x=>x.k===n):TB.players.find(q=>q.n===n&&q.tid===t), g=b.give.map(n=>it(n,TB.me_id)), r=b.get.map(n=>it(n,tid)); return g.every(Boolean)&&r.every(Boolean)&&tkIx(tid).any?tcAccept(g,r):null; };
 function injCard(x){
   const p=TB.players.find(q=>q.id===x.id); if(!p) return '';
   const mine=p.tid===TB.me_id, f1=v=>v!=null?v.toFixed(1):'—', b=p.best, t=mine?null:ownTeam(p.tid);
@@ -4608,7 +4615,7 @@ function injCard(x){
   return `<article class="owCard wn"><div class="owHd"><b class="injNm">${esc(p.n)}</b>${t?`<span class="owPost ${t.posture}">${esc(t.ab)} · ${ownPostL(t.posture)}</span>`:''}</div>
     <div class="owStats"><span>Healthy <b>${f1(p.lvl)}</b></span><span>${esc(x.type||'Injury')}${x.ret?` · back about <b>${new Date(x.ret+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:x.kind==='keeper'?'numeric':undefined})}</b>`:''}</span>${x.pb!=null&&x.kind!=='keeper'?`<span>Back by playoffs <b>${Math.round(100*x.pb)}%</b></span>`:''}${x.kind==='keeper'?'':`<span>Playoff games <b>${p.gpo??'—'}</b>, title week <b>${p.gch??'—'}</b></span>`}</div>
     ${b?`<div class="tcDeal"><span class="lbl">You give</span><span>${b.give.map(k=>esc(nm(k))).join(' + ')}</span><span class="lbl">You get</span><b>${b.get.map(k=>esc(nm(k))).join(' + ')}</b></div>
-      <div class="owStats"><span>Worth <b>${tcSg(b.v)}</b> to you</span>${od&&od.d_title_pp!=null?`<span>Title odds <b>${tcSg(od.d_title_pp)}</b></span>`:''}<span>Owner accepts: <b>${injNo(b,p.tid)?'ruled out for now':(b.band==='likely'?'likely':'possible')}</b></span>${b.drops&&b.drops.length?`<span>You drop <b>${b.drops.map(d=>esc(d.name||d)).join(', ')}</b></span>`:''}</div>`:''}
+      <div class="owStats"><span>Worth <b>${tcSg(b.v)}</b> to you</span>${od&&od.d_title_pp!=null?`<span>Title odds <b>${tcSg(od.d_title_pp)}</b></span>`:''}<span>Owner accepts: <b>${(a=>a?(a.block?'ruled out for now':a.band):(b.band==='likely'?'likely':'possible'))(injNo(b,p.tid))}</b></span>${b.drops&&b.drops.length?`<span>You drop <b>${b.drops.map(d=>esc(d.name||d)).join(', ')}</b></span>`:''}</div>`:''}
     ${why.length?`<div class="wnBody">${esc(why.join(' · '))}</div>`:''}
     ${fits.length?`<div class="owHab" style="margin-top:.35rem"><span class="hint">Fits their need:</span> ${fits.map(q=>`<span class="tcTag kp">${esc(q.n)} · ${f1(q.lvl)}</span>`).join(' ')}</div>`:''}
     <div class="tcBtns"><button type="button" class="btn tonal" data-wnp="${p.id}"${mine?' data-sell="1"':''}>Trade sheet</button>${t?`<button type="button" class="dbtn" data-wno="${t.tid}">${esc(t.ab)}'s needs</button>`:''}</div></article>`;
@@ -4660,7 +4667,7 @@ function tcIdeaCard(i,k){
 function tcSheet(body){
   const B=tcBase(), T=B.byId.get(TCC.sel); if(!T){ TCC.sel=null; renderTrades(); return; }
   const mine=T.tid===TB.me_id, S=TCC.second?B.byId.get(TCC.second):null;
-  const tiles=[['DELCO',T.delco!=null?T.delco.toFixed(1):'—'],['Season avg',T.avg!=null?T.avg.toFixed(1):'—'],['Preseason',T.espn?T.espn.toFixed(1):'—'],['PO games',T.gpo??'—'],['Title-week games',T.gch??'—'],['League price',T.pv.toFixed(0)],
+  const tiles=[['DELCO',T.delco!=null?T.delco.toFixed(1):'—'],['Season avg',T.avg!=null?T.avg.toFixed(1):'—'],['Preseason',T.espn?T.espn.toFixed(1):'—'],['PO games',T.gpo??'—'],['Title-week games',T.gch??'—'],['League price',T.pv.toFixed(0)],...(!mine&&tkIx(T.tid).any&&tkPrice(tkIx(T.tid),T)>T.pv*1.3?[['Their price now',tkPrice(tkIx(T.tid),T).toFixed(0)]]:[]),
     mine?['Worth to you',T.cost!=null?T.cost.toFixed(1):'—']:['Target',T.best?tcSg(T.best.v):'—']];
   const res=mine?tcSellIdeas(T):tcBuyIdeas(T);
   if(!mine&&!S&&T.best&&T.best.full){      // the morning's full checks of his best packages (each shown with its real number)
@@ -4670,7 +4677,7 @@ function tcSheet(body){
     for(const c of (T.best.checked||[{give:T.best.give,get:T.best.get,full:T.best.full}])){
       const want=sig(c.give,c.get); let hit=res.list.find(i=>sig(i.give.map(lab),i.get.map(lab))===want);
       if(!hit&&free&&c.full.me.value.total>0){ const g=c.give.map(n=>it(n,TB.me_id)), r=c.get.map(n=>it(n,T.tid));
-        if(g.every(Boolean)&&r.every(Boolean)){ const q=tcParts(g,r), acc=tcAccept(g,r,new Set([T.id])); if(acc.block) continue; hit={give:g,get:r,v:q.v,band:acc.band==='unlikely'?'possible':acc.band,shape:tcShape(g,r),note:q.drops.length?'Drop '+q.drops.map(p=>p.n).join(' and ')+' to make room.':'No drop needed.',key:g.map(x=>x.k||x.id).join(',')+'>'+r.map(x=>x.k||x.id).join(',')};
+        if(g.every(Boolean)&&r.every(Boolean)){ const q=tcParts(g,r), acc=tcAccept(g,r,new Set([T.id])); if(acc.block||(tkIx(T.tid).any&&acc.band==='unlikely')) continue; hit={give:g,get:r,v:q.v,band:acc.band==='unlikely'?'possible':acc.band,shape:tcShape(g,r),note:q.drops.length?'Drop '+q.drops.map(p=>p.n).join(' and ')+' to make room.':'No drop needed.',key:g.map(x=>x.k||x.id).join(',')+'>'+r.map(x=>x.k||x.id).join(',')};
           res.list.push(hit); } }
       if(hit&&!TCC.checks[hit.key]) TCC.checks[hit.key]={res:c.full};
     }
@@ -4726,9 +4733,9 @@ async function tcCheck(i,body){
 function tcIdeasView(body){
   const pct=x=>(100*x).toFixed(1)+'%', B=tcBase();
   const toItem=(name,tid)=>{ if(/^PICK:/.test(name)) return TB.picks.find(x=>x.k===name)||{pick:true,k:name,pv:0,eq:0}; return TB.players.find(p=>p.n===name&&p.tid===tid)||{n:name,id:-1}; };
-  const ruled=i=>{ const tid=(TB.players.find(p=>p.t===i.partner)||{}).tid, a=tcAccept(i.give.map(n=>toItem(n,TB.me_id)),i.get.map(n=>toItem(n,tid))); return a.block?1:0; };      // talks: ruled-out ideas go last
-  const cards=(TB.ideas||[]).map((i,k)=>[i,k,ruled(i)]).sort((a,b)=>a[2]-b[2]).map(([i,k,no])=>{ const tid=(TB.players.find(p=>p.t===i.partner)||{}).tid; rbOdds(i.me,ODDS&&ODDS.my_abbrev); rbOdds(i.them,i.partner);
-    return `<article class="tcIdea"><div class="tcIdeaHd"><span class="tcShape">${i.give.length}-for-${i.get.length} · ${esc(i.partner)}</span>${no?chip('Ruled out','warn'):chip(i.market.band==='likely'?'Likely':(i.market.band==='possible'?'Possible':'Unlikely'),i.market.band==='likely'?'good':(i.market.band==='possible'?'acc':'warn'))}<span class="tcGain">${tcSg(i.me.value.total)}</span></div>
+  const ruled=i=>{ const tid=(TB.players.find(p=>p.t===i.partner)||{}).tid, a=tcAccept(i.give.map(n=>toItem(n,TB.me_id)),i.get.map(n=>toItem(n,tid))); return a.block?'Ruled out':(tid!=null&&tkIx(tid).any?a.band:''); };      // talks: ruled-out ideas go last
+  const cards=(TB.ideas||[]).map((i,k)=>[i,k,ruled(i)]).sort((a,b)=>['Ruled out','unlikely'].includes(a[2])-['Ruled out','unlikely'].includes(b[2])).map(([i,k,no])=>{ const tid=(TB.players.find(p=>p.t===i.partner)||{}).tid; rbOdds(i.me,ODDS&&ODDS.my_abbrev); rbOdds(i.them,i.partner);
+    return `<article class="tcIdea"><div class="tcIdeaHd"><span class="tcShape">${i.give.length}-for-${i.get.length} · ${esc(i.partner)}</span>${no?chip({likely:'Likely',possible:'Possible',unlikely:'Unlikely'}[no]||no,{likely:'good',possible:'acc'}[no]||'warn'):chip(i.market.band==='likely'?'Likely':(i.market.band==='possible'?'Possible':'Unlikely'),i.market.band==='likely'?'good':(i.market.band==='possible'?'acc':'warn'))}<span class="tcGain">${tcSg(i.me.value.total)}</span></div>
       <div class="tcDeal"><span class="lbl">You give</span><span>${i.give.map(n=>esc(/^PICK:/.test(n)?tcPickName(n,false):n)).join(' + ')}</span><span class="lbl">You get</span><b>${i.get.map(n=>esc(/^PICK:/.test(n)?tcPickName(n,true):n)).join(' + ')}</b></div>
       <div class="tcFull"><div>Title <b>${pct(i.me.odds_before.title)}</b> to <b class="${i.me.d_title_pp>=0?'up':'down'}">${pct(i.me.odds_after.title)}</b> · Playoffs ${pct(i.me.odds_before.made)} to ${pct(i.me.odds_after.made)}</div>
         <div class="hint">Keeper strength ${i.me.keeper_strength.before} to ${i.me.keeper_strength.after}${i.me.drops.length?' · drops '+i.me.drops.map(esc).join(', '):''} · ${esc(i.partner)} title ${pct(i.them.odds_before.title)} to ${pct(i.them.odds_after.title)}</div></div>
@@ -4782,17 +4789,18 @@ async function dlFind(G,R,tid,alive){
   const open=fr.filter(c=>!c.full), spread=open.length<=6?open:Array.from({length:6},(_,i)=>open[Math.round(i*(open.length-1)/5)]);
   const est=works?floor:0.5, checked=out.filter(c=>c.full&&c.v>floor), askOk=ask.filter(c=>c.full&&c.v>floor), anyCheck=f0&&out.concat(ask).some(c=>c.full);
   return {show:anyCheck?pick(checked,3,6).concat(pick(askOk,2,2)):pick(out.filter(c=>c.v>est),2,5).concat(pick(ask.filter(c=>c.v>est),2,2)),
-    send:pick(out.filter(c=>!c.full),4,16-spread.length).concat(spread), v0,f0,a0,works,none:anyCheck&&!checked.length&&!askOk.length};
+    send:pick(out.filter(c=>!c.full),4,16-spread.length).concat(spread), v0,f0,a0,works,up:R.filter(x=>{ const k=tkIx(tid); return !x.pick&&k.any&&tkPrice(k,x)>x.pv*1.3; }),none:anyCheck&&!checked.length&&!askOk.length};
 }
 /* one line on where the deal stands */
 function dlGap(d,ab){
-  const a=d.a0, you=Math.abs(d.v0).toFixed(1), sh=a.sent!=null&&a.recv!=null?Math.max(0,TB.params.lp.possible*a.sent-a.recv):0, they=sh>=0.5?`about ${sh.toFixed(0)} short in league price`:'just short in league price';
+  const a=d.a0, you=Math.abs(d.v0).toFixed(1), sh=a.sent!=null&&a.recv!=null?Math.max(0,TB.params.lp.possible*a.sent-a.recv):0, they=sh>=0.5?`about ${sh.toFixed(0)} short`:'just short';
+  const up=d.up&&d.up.length?` ${d.up.map(tcLbl).join(' and ')} costs more than league price right now.`:'';
   if(a.block) return a.block+(d.v0<-0.15?` It also costs you ${you}.`:'');
   const good=d.v0>0.15, bad=d.v0<-0.15, ok=a.band!=='unlikely';
   if(good&&ok) return `Works for both sides. You gain ${you}.`;
-  if(good) return `Good for you, but ${ab} is ${they}.`;
+  if(good) return `Good for you, but ${ab} is ${they}.${up}`;
   if(ok) return bad?`${ab} could say yes, but you’re ${you} short.`:`${ab} could say yes. It’s about even for you.`;
-  return bad?`Short on both sides: you by ${you}, ${ab} ${they}.`:`About even for you, and ${ab} is ${they}.`;
+  return (bad?`Short on both sides: you by ${you}, ${ab} ${they}.`:`About even for you, and ${ab} is ${they}.`)+up;
 }
 function dlCard(c,i,G,R,ab,tid){
   const was=new Set(G.concat(R).map(tkKey)), now=new Set(c.g.concat(c.r).map(tkKey)), nm=(x,rng)=>{ const t=esc(x.pick?tcPickName(x.k,rng):x.n); return was.has(tkKey(x))?t:`<mark class="dlNew">${t}</mark>`; };
