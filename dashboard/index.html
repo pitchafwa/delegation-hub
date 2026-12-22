@@ -1213,6 +1213,34 @@ sup.ours{font-size:.7em;color:var(--accent);margin-left:1px;font-weight:600;curs
 
   /* Faint text that was also faded: keep it readable (empty matchup slot) */
   .muPl.empty{opacity:1}.muPl.empty .muWho{color:var(--ink-soft);font-style:italic}
+  /* Talks and deal tweaks (2026-12-22) */
+  .tkL{list-style:none !important;margin:0 0 var(--sp2) !important;padding:0 !important;display:flex;flex-direction:column;gap:var(--sp1)}
+  .tkF{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp1) var(--sp2);font-size:.875rem;margin:0 !important;min-height:36px}
+  .tkF.old .tag{opacity:.6}
+  .tkX{margin-left:auto;flex:none;width:44px;height:36px;display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;color:var(--ink-faint);cursor:pointer;border-radius:var(--radius)}
+  .tkX .ic{width:16px;height:16px} .tkX:hover{color:var(--ink);background:var(--surface-2)}
+  .tkAct{display:inline-flex;gap:var(--sp1)}
+  .tkBox{display:flex;flex-direction:column;gap:var(--sp2);background:var(--surface-2);border-radius:12px;padding:var(--sp3)}
+  .tkT{width:100%;box-sizing:border-box;min-height:104px;resize:vertical;padding:var(--sp3);border:1px solid var(--line-strong);border-radius:var(--radius);background:var(--surface);color:var(--ink);font:inherit;font-size:1rem;line-height:1.4}
+  .tkBox select{min-height:44px;min-width:0;flex:1 1 130px;border:1px solid var(--line-strong);border-radius:var(--radius);background:var(--surface);color:var(--ink);font:inherit;font-size:1rem;padding:0 var(--sp2)}
+  .tkBox>select{flex:none;width:100%}
+  .tkMan{display:flex;flex-wrap:wrap;gap:var(--sp2)}
+  .tkErr{color:var(--warn);font-size:.875rem}
+  .tkN summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--ink-soft);font-weight:600;font-size:.875rem}
+  .tkNote{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:var(--sp2);align-items:start;padding:var(--sp2) 0}
+  .tkNote p{margin:0;font-size:.875rem;white-space:pre-wrap;overflow-wrap:anywhere}
+  #tkAny{margin-bottom:var(--sp4)}
+  .dlGap{margin:var(--sp2) 0 0;font-size:1rem;font-weight:600;line-height:1.4}
+  .dlOff{display:flex;flex-wrap:wrap;gap:var(--sp2);margin-top:var(--sp2)}
+  .dlNew{background:var(--tonal);color:var(--tonal-ink);border-radius:4px;padding:0 .25em;font-weight:700}
+  .tcDeal s{color:var(--ink-faint);font-size:.875rem}
+  .dlEst{font-size:.75rem;color:var(--ink-faint);margin-left:2px}
+  .dlWhy{list-style:none;margin:0;padding:0;font-size:.875rem;line-height:1.4;color:var(--ink-soft)}
+  .dlWhy li{padding-left:1.1em;position:relative;margin:.15rem 0} .dlWhy li::before{position:absolute;left:0;font-weight:700}
+  .dlWhy .y::before{content:"+";color:var(--good)} .dlWhy .n::before{content:"\2212";color:var(--warn)}
+  .dlGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:var(--sp3)}
+  .dlGrid .tcIdea{margin:0;background:var(--surface-2)} .dlGrid .tcIdea .tcBtns{margin-top:auto} .dlGrid .btn.tonal{min-height:44px}
+  .dlNone{padding:var(--sp3) 0}
 </style>
 </head>
 <body>
@@ -3249,7 +3277,7 @@ function askName(n,list,key){
   const last=w[w.length-1]; c=list.filter(x=>{ const v=ws(key(x)); return v[v.length-1]===last; }); return c.length===1?c[0]:null;
 }
 const askWait=async(ok,ms=10000)=>{ for(let t=0;t<ms&&!ok();t+=100) await new Promise(r=>setTimeout(r,100)); return ok(); };
-async function askLoadTB(){ if(TB===null){ try{ TB=await (await fetch('trade_board.json',{cache:'no-cache'})).json(); }catch(e){ TB=false; } } return !!TB; }
+async function askLoadTB(){ if(TB===null){ try{ TB=await (await fetch('trade_board.json',{cache:'no-cache'})).json(); }catch(e){ TB=false; } } if(TB) await tkLoad(); return !!TB; }
 function askRecent(add){
   let r=[]; try{ r=JSON.parse(localStorage.getItem('hub-ask-recent')||'[]'); }catch(e){}
   if(add){ r=[add].concat(r.filter(x=>x!==add)).slice(0,6); try{ localStorage.setItem('hub-ask-recent',JSON.stringify(r)); }catch(e){} }
@@ -4065,17 +4093,18 @@ function tcParts(give,get){
   else { const dn=tcKsNext(neu)-B.ksn0; fv=P.c_next*(dn+sum(rp,'en')-sum(gp,'en'))+P.c_fut*(tcKs(neu)-B.ks0-dn+sum(rp,'el')-sum(gp,'el')); }
   return {reg,po,drops,fill:Math.max(0,Math.max(0,op)-Math.max(0,B.open0)),v:P.a*reg+P.b*po+fv};
 }
-function tcAccept(give,get){
-  const L=TB.params.lp, w=L.star_w;
-  const side=vs=>vs.slice().sort((a,b)=>b-a).reduce((a,v,i)=>a+v*(i<w.length?w[i]:w[w.length-1]),0);
-  const recv=side(give.map(x=>x.pv)), sent=side(get.map(x=>x.pick?x.pv:x.pv*(x.t5?1+L.keeper_endow:1)));
-  if(sent<=0) return {band:'likely',ratio:null};
-  const r=recv/sent; return {band:r>=L.likely?'likely':(r>=L.possible?'possible':'unlikely'),ratio:r};
+const tcSide=vs=>{ const w=TB.params.lp.star_w; return vs.slice().sort((a,b)=>b-a).reduce((a,v,i)=>a+v*(i<w.length?w[i]:w[w.length-1]),0); };
+function tcAccept(give,get,skip){      // skip: players whose "won't move" tag is ignored (the target of an open trade sheet)
+  const L=TB.params.lp, f=get.find(x=>!x.pick), tid=f?f.tid:(get[0]?get[0].owner:null), k=tid!=null?tkIx(tid):null, said=k&&k.any;
+  const recv=tcSide(give.map(x=>x.pv*(said?tkMult(k,x):1))), sent=tcSide(get.map(x=>x.pick?x.pv:x.pv*(x.t5&&!(said&&k.open.has(x.id))?1+L.keeper_endow:1)));
+  const r=sent>0?recv/sent:null;
+  if(said){ const block=tkBlock(give,get,tid,recv,skip); if(block) return {band:'unlikely',ratio:r,recv,sent,block}; if(tkTheirOffer(give,get,tid)) return {band:'likely',ratio:r,recv,sent}; }
+  return {band:r==null||r>=L.likely?'likely':(r>=L.possible?'possible':'unlikely'),ratio:r,recv,sent};
 }
 const tcLbl=x=>x.pick?tcPickName(x.k,false):x.n;
 const tcShape=(g,r)=>`${g.length}-for-${r.length}`;
-function tcIdea(give,get){
-  const acc=tcAccept(give,get); if(acc.band==='unlikely') return null;
+function tcIdea(give,get,skip){
+  const acc=tcAccept(give,get,skip); if(acc.band==='unlikely') return null;
   const q=tcParts(give,get); if(q.v<=0) return null;
   const notes=[]; if(q.drops.length) notes.push('Drop '+q.drops.map(p=>p.n).join(' and ')+' to make room.');
   if(q.fill) notes.push(q.fill===1?'Opens a spot: add the best free agent.':`Opens ${q.fill} spots: add the best free agents.`);
@@ -4101,11 +4130,11 @@ function tcBuyIdeas(T){
   const others=TB.players.filter(p=>p.tid===T.tid&&p.id!==T.id&&!p.ir).sort((a,b)=>b.pv-a.pv).slice(0,TB.params.other_pool).concat(TB.picks.filter(x=>x.owner===T.tid));
   const S=TCC.second?B.byId.get(TCC.second):null;
   const gets=S?[[T,S]]:[[T]].concat(others.filter(o=>o.pv<=T.pv).map(o=>[T,o]));
-  const ideas=[];
+  const ideas=[], skip=new Set([T.id].concat(S?[S.id]:[]));
   for(let n=1;n<=3;n++) for(const G of tcCombos(pool,n)){
     if(G.filter(x=>x.pick).length>1) continue;
     if(must.length&&!must.every(k=>G.some(x=>String(x.k||x.id)===k))) continue;
-    for(const R of gets){ const i=tcIdea(G,R); if(i) ideas.push(i); } }
+    for(const R of gets){ const i=tcIdea(G,R,skip); if(i) ideas.push(i); } }
   return tcPick(ideas,TCC.shape);
 }
 function tcSellIdeas(M){
@@ -4127,6 +4156,7 @@ async function renderTrades(){
   if(TB===null){ pane.innerHTML='<div class="hint" style="padding:1rem">Loading trades...</div>';
     try{ TB=await (await fetch('trade_board.json',{cache:'no-cache'})).json(); }catch(e){ TB=false; } }
   if(!TB){ pane.innerHTML='<div class="hint" style="padding:1rem">Trade data is not built yet.</div>'; return; }
+  await tkLoad();
   const tabs=[['targets','Targets'],['windows','Windows'],['owners','Owners'],['ideas','Ideas'],['mine','My roster'],['analyzer','Analyzer']];
   if(activeView()==='trades') setHash('trades',TCC.view,location.hash==='#trades'||!location.hash.startsWith('#trades'));
   pane.innerHTML=`<div class="tcTabs" role="tablist">${tabs.map(([k,l])=>`<button type="button" role="tab" data-tcv="${k}" aria-selected="${TCC.view===k&&!TCC.sel?'true':'false'}">${l}</button>`).join('')}</div><div id="tcBody"></div><div id="taBox" ${TCC.view==='analyzer'&&!TCC.sel?'':'hidden'}></div>`;
@@ -4155,7 +4185,7 @@ function tcRow(p,mine){
     <span class="tcRowTop"><span class="tcNm"><b>${esc(p.n)}</b><small>${esc(meta)}</small></span>
       <span class="tcSc ${sc==null?'':(mine?'':(sc>=1.5?'hi':(sc>=0.8?'mid':'lo')))}">${sc==null?'—':(mine?sc.toFixed(1):tcSg(sc))}<small>${mine?'Worth to you':'Target'}</small></span></span>
     <span class="tcStats">${stats.map(([l,v])=>`<span>${l} <b>${v}</b></span>`).join('')}</span>
-    ${p.tags.length?`<span class="tcTags">${p.tags.map(t=>tcTag(t[0])).join('')}</span>`:''}</button>`;
+    ${p.tags.length||(!mine&&tkTagFor(p))?`<span class="tcTags">${mine?'':tkTagFor(p)}${p.tags.map(t=>tcTag(t[0])).join('')}</span>`:''}</button>`;
 }
 function tcBoard(body,mine){
   const all=TB.players.filter(p=>mine?p.tid===TB.me_id:p.tid!==TB.me_id);
@@ -4202,6 +4232,181 @@ function tcBoard(body,mine){
   on('#tcMore','click',()=>{ TCC.limit+=50; tcBoard(body,mine); });
   on('[data-tcp]','click',e=>tcOpen(+e.currentTarget.dataset.tcp,mine));
 }
+/* ===================== TALKS (2026-12-22, Tommy): what owners say in trade conversations =====================
+   Private: stored by the hub's Worker (/api/talks, one R2 document), never in the repo. A pasted conversation goes to /api/talks/read, where a language model
+   only sorts it into tags; Tommy confirms them before they save. Live tags change what the trade pages suggest (tcAccept, tcWhy, dlFind):
+   won't move / not now / can't spare a position block a deal, "asked about" and "wants" raise what a player is worth to that owner, a turned-down offer
+   rules out the same or a lower one, their own offer counts as acceptable. Tags stop counting after TK_DAYS and turn into "ask again" windows. */
+const TK={doc:{v:1,facts:[],offers:[],notes:[]},rev:null,loaded:false,offline:false};
+const TK_DAYS={later:21,nopos:21,no:60,open:30,want:45,pass:45,wantpos:30,goal:120}, TK_OFFER_DAYS=30, TK_W={want:1.15,wantpos:1.05,pass:0.7};
+const TK_KIND={no:['Won’t move','warn'],later:['Not now:','caution'],open:['Open to moving','good'],want:['Asked about','good'],pass:['Not interested in','warn'],nopos:['Can’t spare','warn'],wantpos:['Wants','good'],goal:['','info']};
+const TK_GOAL={win_now:'Going for it this season',rebuild:'Playing for next year',wants_picks:'Wants picks',wants_youth:'Wants young players',consolidate:'Wants 2-for-1s',needs_depth:'Needs depth',injuries:'Hurting from injuries'};
+let TK_IX=new Map();
+const tkUid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const tkAge=at=>Math.max(0,Math.round((Date.parse(etISO(0))-Date.parse(at))/864e5));
+const tkLive=f=>tkAge(f.at)<=TK_DAYS[f.kind];
+const tkDay=at=>new Date(at+'T12:00:00').toLocaleDateString([], {month:'short',day:'numeric'});
+const tkAb=tid=>(TB.players.find(p=>p.tid===tid)||{}).t||'They';
+const tkItem=k=>typeof k==='string'?TB.picks.find(x=>x.k===k):tcBase().byId.get(k);
+const tkNm=k=>{ const x=tkItem(k); return x?tcLbl(x):(TK.doc.names||{})[k]||'a player no longer listed'; };
+async function tkLoad(){
+  if(TK.loaded) return; TK.loaded=true;
+  try{ const c=JSON.parse(localStorage.getItem('hub-talks')||'null'); if(c&&c.facts) TK.doc=c; }catch(e){}
+  try{ const r=await fetch('/api/talks',{cache:'no-store'}); if(!r.ok) throw 0; const j=await r.json(); if(j.doc) TK.doc=j.doc; TK.rev=j.rev; TK.offline=false; tkCache(); }catch(e){ TK.offline=true; }
+  TK_IX.clear();
+}
+function tkCache(){ TK_IX.clear(); try{ localStorage.setItem('hub-talks',JSON.stringify(TK.doc)); }catch(e){} }
+/* apply a change to the newest copy: if another device saved first, redo the same change on top of its version */
+async function tkSave(change){
+  if(TK.offline) throw new Error('Notes can’t be saved here right now. Reload the hub and try again.');
+  for(let n=0;n<3;n++){
+    const d=JSON.parse(JSON.stringify(TK.doc)); change(d);
+    let r,j; try{ r=await fetch('/api/talks',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({doc:d,rev:TK.rev})}); j=await r.json(); }catch(e){ throw new Error('Couldn’t save. Check the connection and try again.'); }
+    if(r.ok){ TK.doc=d; TK.rev=j.rev; tkCache(); return; }
+    if(r.status!==409) throw new Error(j.error||'Couldn’t save.');
+    TK.doc=j.doc||{v:1,facts:[],offers:[],notes:[]}; TK.rev=j.rev; tkCache();
+  }
+  throw new Error('Couldn’t save. Try again.');
+}
+function tkIx(tid){
+  let x=TK_IX.get(tid); if(x) return x;
+  const f=TK.doc.facts.filter(f=>f.tid===tid&&tkLive(f)), set=k=>new Map(f.filter(x=>x.kind===k&&x.p!=null).map(x=>[x.p,x]));
+  const of=TK.doc.offers.filter(o=>o.tid===tid&&tkAge(o.at)<=TK_OFFER_DAYS);
+  x={any:f.length+of.length>0,facts:f,no:set('no'),later:set('later'),open:set('open'),want:set('want'),pass:set('pass'),nopos:f.filter(x=>x.kind==='nopos'),
+    wantpos:new Set(f.filter(x=>x.kind==='wantpos').flatMap(x=>x.pos)),goals:new Set(f.filter(x=>x.kind==='goal').map(x=>x.goal)),
+    refused:of.filter(o=>o.by==='me'&&o.res==='passed'),theirs:of.filter(o=>o.by==='them'&&o.res!=='passed')};
+  TK_IX.set(tid,x); return x;
+}
+const tkKey=x=>x.pick?x.k:x.id, tkSame=(a,b)=>a.length===b.length&&a.every(k=>b.includes(k));
+const tkMult=(k,x)=>{ const i=tkKey(x); if(k.pass.has(i)) return TK_W.pass; if(k.want.has(i)) return TK_W.want; return !x.pick&&(x.slots||[]).some(s=>k.wantpos.has(s))?TK_W.wantpos:1; };
+const tkPosTxt=p=>{ const s=p.join(); return {'SF,PF':'forwards','PG,SG':'guards','PF,C':'bigs','C':'centers'}[s]||p.join('/'); };
+/* a reason this owner has already ruled the deal out, or null. skip = players Tommy is asking about on purpose (a trade sheet's own target) */
+function tkBlock(give,get,tid,recv,skip){
+  const k=tkIx(tid); if(!k.any) return null;
+  for(const x of get){ const i=tkKey(x); if(skip&&skip.has(i)) continue; const f=k.no.get(i)||k.later.get(i); if(f) return `${tkAb(tid)} said ${f.kind==='no'?'no':'not now'} on ${tcLbl(x)} (${tkDay(f.at)}).`; }
+  for(const f of k.nopos){ const inP=x=>!x.pick&&(x.slots||[]).some(s=>f.pos.includes(s)); const out=get.filter(x=>inP(x)&&!(skip&&skip.has(tkKey(x)))).length, back=give.filter(x=>inP(x)&&!x.out).length;
+    if(out>back) return `${tkAb(tid)} can’t spare ${tkPosTxt(f.pos)} right now (${tkDay(f.at)}).`; }
+  const gk=get.map(tkKey);
+  for(const o of k.refused) if(o.get.every(i=>gk.includes(i))){ const was=tcSide(o.give.map(tkItem).filter(Boolean).map(x=>x.pv*tkMult(k,x))); if(recv<=was*1.02) return `${tkAb(tid)} already passed on ${tkSame(o.give,give.map(tkKey))&&tkSame(o.get,gk)?'this':'an offer at least this good'} (${tkDay(o.at)}).`; }
+  return null;
+}
+const tkTheirOffer=(give,get,tid)=>{ const g=give.map(tkKey), r=get.map(tkKey); return tkIx(tid).theirs.find(o=>o.give.every(i=>g.includes(i))&&r.every(i=>o.get.includes(i))); };
+/* what they told you, as reasons for (yes) and against (no) this deal */
+function tkWhy(give,get,tid){
+  const k=tkIx(tid), yes=[], no=[]; if(!k.any) return {yes,no};
+  const nm=a=>a.map(tcLbl).join(' and '), w=give.filter(x=>k.want.has(tkKey(x))), wp=give.filter(x=>!x.pick&&!k.want.has(x.id)&&(x.slots||[]).some(s=>k.wantpos.has(s)));
+  if(tkTheirOffer(give,get,tid)) yes.push([9,'At least as good for them as their own offer.']);
+  if(w.length) yes.push([8,`They asked about ${nm(w)}.`]);
+  if(wp.length) yes.push([7,`They want ${[...k.wantpos].join('/')}: ${nm(wp)}.`]);
+  const op=get.filter(x=>k.open.has(tkKey(x))); if(op.length) yes.push([7,`They’re open to moving ${nm(op)}.`]);
+  if(k.goals.has('wants_picks')&&give.some(x=>x.pick)) yes.push([7,'They want picks.']);
+  if(k.goals.has('wants_youth')&&give.some(x=>!x.pick&&x.age&&x.age<25)) yes.push([6,`They want young players: ${nm(give.filter(x=>!x.pick&&x.age&&x.age<25))}.`]);
+  if(k.goals.has('consolidate')){ if(get.length>give.length) yes.push([6,'They want 2-for-1s, and this frees a spot.']); else if(give.length>get.length) no.push([6,'They want 2-for-1s, and this adds bodies.']); }
+  if(k.goals.has('needs_depth')&&give.length>get.length) yes.push([6,'They need depth.']);
+  if(k.goals.has('injuries')&&give.some(x=>x.out)) no.push([6,`They’re hurting from injuries, and ${nm(give.filter(x=>x.out))} is out.`]);
+  const p=give.filter(x=>k.pass.has(tkKey(x))); if(p.length) no.push([8,`They weren’t interested in ${nm(p)}.`]);
+  const b=tkBlock(give,get,tid,tcSide(give.map(x=>x.pv*tkMult(k,x)))); if(b) no.push([9,b]);
+  return {yes,no};
+}
+const tkPosture=tid=>{ const g=tkIx(tid).goals; return g.has('win_now')?'contend':(g.has('rebuild')?'rebuild':null); };
+const tkFactTxt=f=>f.kind==='goal'?TK_GOAL[f.goal]:`${TK_KIND[f.kind][0]} ${f.pos?tkPosTxt(f.pos):tkNm(f.p)}`;
+const tkTagFor=p=>{ const k=tkIx(p.tid), f=k.no.get(p.id)||k.later.get(p.id)||k.open.get(p.id); return f?`<span class="tag t-${TK_KIND[f.kind][1]}">${{no:'Owner won’t move',later:'Owner: not now',open:'Owner open to moving'}[f.kind]}</span>`:''; };
+/* ---- which players a note names, whose they are, and so which owner it is about */
+function tkScan(text){
+  const nz=s=>String(s||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’']/g,'');
+  let w=' '+nz(text).replace(/[^a-z]+/g,' ')+' '; const hits=new Map(), has=x=>w.includes(' '+x+' ')||w.includes(' '+x+'s ');
+  const P=TB.players.map(p=>({p,a:nz(p.n).replace(/\b(jr|sr|ii|iii|iv)\b\.?/g,'').split(/[^a-z]+/).filter(Boolean)})), add=(as,p)=>{ if(!hits.has(as)) hits.set(as,[]); hits.get(as).push(p); };
+  const first=new Map(); for(const {a} of P) first.set(a[0],(first.get(a[0])||0)+1);
+  const seen=new Set(), cut=x=>{ w=w.replaceAll(' '+x+' ',' | ').replaceAll(' '+x+'s ',' | '); };
+  for(const {p,a} of P){ const f=a.join(' '); if(a.length>1&&has(f)){ add(f,p); seen.add(p); } }                  // full names first, so "Jarrett Allen" doesn't also read as Grayson Allen
+  for(const f of [...hits.keys()]) cut(f);
+  for(const {p,a} of P){ if(seen.has(p)||a.length<3) continue; const f=a.slice(1).join(' '); if(has(f)){ add(f,p); seen.add(p); cut(f); } }
+  const said=new Set(P.filter(x=>seen.has(x.p)).map(x=>x.a[x.a.length-1]));                                       // "Miles Bridges ... Bridges" is one player, not Mikal too
+  for(const {p,a} of P){ if(seen.has(p)) continue; const l=a[a.length-1], i=a.map(x=>x[0]).join('');
+    if(l.length>=3&&has(l)&&!said.has(l)) add(l,p); else if(a[0].length>=4&&first.get(a[0])===1&&has(a[0])) add(a[0],p); else if(i.length>=3&&has(i)) add(i,p); }
+  const c=new Map(); for(const l of hits.values()) if(l.length===1&&l[0].tid!==TB.me_id) c.set(l[0].tid,(c.get(l[0].tid)||0)+1);
+  const top=[...c].sort((a,b)=>b[1]-a[1]);
+  return {hits,tid:top.length&&(top.length===1||top[0][1]>top[1][1])?top[0][0]:null};
+}
+function tkPick(txt,owner){ const m=/\b([1-5])(?:st|nd|rd|th)?\b/.exec(txt)||(/first/i.test(txt)?[0,1]:(/second/i.test(txt)?[0,2]:null)); if(!m||!/pick|round|1st|2nd|3rd|4th|5th|first|second/i.test(txt)) return null;
+  const x=TB.picks.find(p=>p.owner===owner&&p.round===+m[1]&&p.orig===(TB.players.find(q=>q.tid===owner)||{}).t)||TB.picks.find(p=>p.owner===owner&&p.round===+m[1]); return x?x.k:null; }
+async function tkRead(text,tid){
+  const {hits}=tkScan(text), mine=TB.players.filter(p=>p.tid===TB.me_id), th=TB.players.filter(p=>p.tid===tid);
+  const named=[...hits].map(([as,l])=>{ const m=l.filter(p=>p.tid===TB.me_id||p.tid===tid); return m.length?`"${as}" = ${m.map(p=>`${p.n} (${p.tid===TB.me_id?"the USER's":"the OTHER OWNER's"})`).join(' or ')}`:null; }).filter(Boolean);
+  let r,j; try{ r=await fetch('/api/talks/read',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text,ctx:{me:TB.me,team:tkAb(tid),mine:mine.map(p=>p.n),theirs:th.map(p=>p.n),named}})}); j=await r.json(); }
+  catch(e){ throw new Error('Couldn’t reach the note reader. Add tags yourself below, or try again.'); }
+  if(!r.ok||j.error) throw new Error(j.error||'Couldn’t read that just now. Add tags yourself below, or try again.');
+  const a=j.read, F=[], who=(n,l)=>{ const p=askName(n,l,x=>x.n); return p?p.id:null; }, add=(kind,p,why)=>{ if(p!=null&&!F.some(f=>f.p===p&&f.kind===kind)) F.push({kind,p,why:why||''}); };
+  for(const x of a.their_players) add({no:'no',not_now:'later',open:'open'}[x.stance],who(x.player,th),x.why);
+  const pos=l=>OWN_POS.filter(s=>l.includes(s));
+  if(a.cannot_spare_positions.length&&a.cannot_spare_positions.length<4) F.push({kind:'nopos',pos:pos(a.cannot_spare_positions),why:a.cannot_spare_why});
+  a.asked_about.forEach(n=>add('want',who(n,mine)??tkPick(n,TB.me_id))); a.not_interested_in.forEach(n=>add('pass',who(n,mine)));
+  if(a.wants_positions.length&&a.wants_positions.length<4) F.push({kind:'wantpos',pos:pos(a.wants_positions),why:''});
+  a.goals.forEach(g=>F.push({kind:'goal',goal:g,why:''}));
+  const O=[]; for(const o of a.offers){ let g=o.i_give, t=o.i_get; if(g.some(n=>who(n,th)!=null)&&!g.some(n=>who(n,mine)!=null)) [g,t]=[t,g];      // sides written backwards
+    const G=g.map(n=>who(n,mine)??tkPick(n,TB.me_id)), R=t.map(n=>who(n,th)??tkPick(n,tid)); if(G.every(x=>x!=null)&&R.every(x=>x!=null)) O.push({give:G,get:R,by:o.made_by,res:o.result==='waiting'?'sent':o.result}); }
+  return {facts:F,offers:O};
+}
+/* save confirmed tags: a newer word on the same player or subject replaces the older one */
+function tkApply(d,tid,facts,offers,text){
+  const at=etISO(0), G1=['no','later','open'], G2=['want','pass'];
+  for(const f of facts){ d.facts=d.facts.filter(x=>!(x.tid===tid&&((f.p!=null&&x.p===f.p&&((G1.includes(f.kind)&&G1.includes(x.kind))||(G2.includes(f.kind)&&G2.includes(x.kind))))||(f.pos&&x.kind===f.kind)||(f.kind==='goal'&&x.kind==='goal'&&(x.goal===f.goal||(['win_now','rebuild'].includes(f.goal)&&['win_now','rebuild'].includes(x.goal)))))));
+    const p=typeof f.p==='number'?tcBase().byId.get(f.p):null; d.facts.push(Object.assign({id:tkUid(),tid,at},f,p&&p.avg!=null?{avg:p.avg}:{})); if(p) (d.names=d.names||{})[p.id]=p.n; }
+  for(const o of offers){ d.offers=d.offers.filter(x=>!(x.tid===tid&&tkSame(x.give,o.give)&&tkSame(x.get,o.get))); d.offers.push(Object.assign({id:tkUid(),tid,at},o));
+    for(const i of o.give.concat(o.get)) if(typeof i==='number'){ const p=tcBase().byId.get(i); if(p) (d.names=d.names||{})[i]=p.n; } }
+  if(text) d.notes.push({id:tkUid(),tid,at,text:text.slice(0,4000)});
+  if(d.notes.length>300) d.notes=d.notes.slice(-300);
+}
+/* ---- the panel: tags, offers and the "add what they said" box. tid null = any owner (worked out from the names) */
+const TKP=new Map();
+const tkSt=k=>{ if(!TKP.has(k)) TKP.set(k,{open:false,text:'',tid:null,busy:false,err:'',draft:null,man:false,mk:'later'}); return TKP.get(k); };
+const tkOfferTxt=o=>`${o.by==='them'?'They offered':'You offered'} ${o.by==='them'?`${o.get.map(tkNm).join(' + ')} for ${o.give.map(tkNm).join(' + ')}`:`${o.give.map(tkNm).join(' + ')} for ${o.get.map(tkNm).join(' + ')}`}`;
+const TK_RES={sent:['Waiting','info'],passed:['Passed','warn'],accepted:['Accepted','good']};
+function tkPanel(el,tid,onChange){
+  const S=tkSt(tid??'any'), D=TK.doc, paint=()=>tkPanel(el,tid,onChange), T=S.draft?S.draft.tid:tid;
+  const facts=tid==null?[]:D.facts.filter(f=>f.tid===tid).sort((a,b)=>b.at.localeCompare(a.at)), offers=tid==null?[]:D.offers.filter(o=>o.tid===tid&&tkAge(o.at)<=60).sort((a,b)=>b.at.localeCompare(a.at)), notes=tid==null?[]:D.notes.filter(n=>n.tid===tid).slice(-10).reverse();
+  const tag=(f,x)=>`<li class="tkF${f.at&&!tkLive(f)?' old':''}"><span class="tag t-${TK_KIND[f.kind][1]}">${esc(tkFactTxt(f))}</span>${f.why?`<span class="hint">${esc(f.why)}</span>`:''}${f.at?`<span class="hint">${tkDay(f.at)}${tkLive(f)?'':' · old, ask again'}</span>`:''}<button type="button" class="tkX" ${x} aria-label="Remove: ${esc(tkFactTxt(f))}">${ic('x')}</button></li>`;
+  const off=(o,x,saved)=>`<li class="tkF"><span>${esc(tkOfferTxt(o))}</span><span class="tag t-${TK_RES[o.res][1]}">${TK_RES[o.res][0]}</span>${o.at?`<span class="hint">${tkDay(o.at)}</span>`:''}${saved&&o.res==='sent'?`<span class="tkAct"><button type="button" class="btn ghost" data-tkr="passed" data-id="${o.id}">${o.by==='them'?'I passed':'They passed'}</button><button type="button" class="btn ghost" data-tkr="accepted" data-id="${o.id}">Accepted</button></span>`:''}<button type="button" class="tkX" ${x} aria-label="Remove this offer">${ic('x')}</button></li>`;
+  const teams=[...new Map(TB.players.filter(p=>p.tid!==TB.me_id).map(p=>[p.tid,p.t]))].sort((a,b)=>a[1].localeCompare(b[1]));
+  const own=(id,cur)=>`<select id="${id}" aria-label="Which owner"><option value="">Which owner?</option>${teams.map(([i,t])=>`<option value="${i}" ${i===cur?'selected':''}>${esc(t)}</option>`).join('')}</select>`;
+  const subj=()=>{ const k=S.mk; if(k==='goal') return Object.entries(TK_GOAL); if(k==='nopos'||k==='wantpos') return [['SF,PF','forwards'],['PG,SG','guards'],['PF,C','bigs'],...OWN_POS.map(s=>[s,s])];
+    const side=['want','pass'].includes(k)?TB.me_id:T; return TB.players.filter(p=>p.tid===side).sort((a,b)=>b.lvl-a.lvl).map(p=>[p.id,p.n]).concat(k==='want'?TB.picks.filter(x=>x.owner===TB.me_id).map(x=>[x.k,tcPickName(x.k,false)]):[]); };
+  let box='';
+  if(S.open){
+    const dr=S.draft;
+    box=`<div class="tkBox"><textarea class="tkT" rows="4" aria-label="What they said" placeholder="Paste the messages, or write what they said" ${S.busy?'disabled':''}>${esc(S.text)}</textarea>
+      ${tid==null&&(dr||S.ask)?own('tkOwn',dr?dr.tid:S.tid):''}
+      ${S.err?`<div class="tkErr" role="alert">${esc(S.err)}</div>`:''}
+      ${dr?`<div class="tcFH">${dr.facts.length+dr.offers.length?'Save these?':'No tags found. Save it as a note, or add a tag.'}</div>${dr.facts.length+dr.offers.length?`<ul class="tkL">${dr.facts.map((f,i)=>tag(f,`data-tkdf="${i}"`)).join('')}${dr.offers.map((o,i)=>off(o,`data-tkdo="${i}"`)).join('')}</ul>`:''}
+        ${T?`<div class="tkMan"><select class="tkMk" aria-label="Kind of tag">${[['later','Not now'],['no','Won’t move'],['open','Open to moving'],['nopos','Can’t spare'],['want','Asked about my'],['pass','Not interested in my'],['wantpos','Wants'],['goal','Goal']].map(([v,l])=>`<option value="${v}" ${S.mk===v?'selected':''}>${l}</option>`).join('')}</select>
+          <select class="tkMs" aria-label="Who or what">${subj().map(([v,l])=>`<option value="${esc(String(v))}">${esc(l)}</option>`).join('')}</select><button type="button" class="btn" data-tka="tag">Add tag</button></div>`:''}`:''}
+      <div class="tcBtns">${dr?`<button type="button" class="btn primary" data-tka="save" ${S.busy||!T?'disabled':''}>${S.busy?'Saving…':'Save'}</button>`:`<button type="button" class="btn primary" data-tka="read" ${S.busy?'disabled':''}>${S.busy?'<span class="chSpin" aria-hidden="true"></span> Reading, up to 30 seconds':'Read it'}</button>`}<button type="button" class="btn ghost" data-tka="cancel">Cancel</button></div></div>`;
+  }
+  el.innerHTML=`${facts.length?`<ul class="tkL">${facts.map(f=>tag(f,`data-tkf="${f.id}"`)).join('')}</ul>`:''}${offers.length?`<ul class="tkL">${offers.map(o=>off(o,`data-tko="${o.id}"`,true)).join('')}</ul>`:''}
+    ${S.err&&!S.open?`<div class="tkErr" role="alert">${esc(S.err)}</div>`:''}
+    ${box||`<button type="button" class="btn tonal tkAdd" data-tka="open">${tid==null?'Add what an owner said':'Add what they said'}</button>`}
+    ${notes.length&&!S.open?`<details class="tkN"><summary>Notes · ${notes.length}</summary>${notes.map(n=>`<div class="tkNote"><span class="hint">${tkDay(n.at)}</span><p>${esc(n.text)}</p><button type="button" class="tkX" data-tkn="${n.id}" aria-label="Remove this note">${ic('x')}</button></div>`).join('')}</details>`:''}`;
+  const on=(s,e,f)=>el.querySelectorAll(s).forEach(x=>x.addEventListener(e,f));
+  const save=async ch=>{ S.err=''; try{ await tkSave(ch); }catch(e){ S.err=e.message; paint(); return false; } return true; };
+  on('.tkT','input',e=>{ S.text=e.target.value; });
+  on('#tkOwn','change',e=>{ const v=e.target.value?+e.target.value:null; if(S.draft&&v!==S.draft.tid){ S.draft=null; } S.tid=v; paint(); });
+  on('.tkMk','change',e=>{ S.mk=e.target.value; paint(); });
+  on('[data-tkdf]','click',e=>{ S.draft.facts.splice(+e.currentTarget.dataset.tkdf,1); paint(); });
+  on('[data-tkdo]','click',e=>{ S.draft.offers.splice(+e.currentTarget.dataset.tkdo,1); paint(); });
+  on('[data-tkf]','click',async e=>{ const id=e.currentTarget.dataset.tkf; if(await save(d=>{ d.facts=d.facts.filter(x=>x.id!==id); })){ paint(); onChange&&onChange(tid); } });
+  on('[data-tko]','click',async e=>{ const id=e.currentTarget.dataset.tko; if(await save(d=>{ d.offers=d.offers.filter(x=>x.id!==id); })){ paint(); onChange&&onChange(tid); } });
+  on('[data-tkn]','click',async e=>{ const id=e.currentTarget.dataset.tkn; if(!await hubConfirm('Delete this note?','The tags from it stay.','Delete',true)) return; if(await save(d=>{ d.notes=d.notes.filter(x=>x.id!==id); })) paint(); });
+  on('[data-tkr]','click',async e=>{ const {id,tkr}=e.currentTarget.dataset; if(await save(d=>{ const o=d.offers.find(x=>x.id===id); if(o){ o.res=tkr; o.at=etISO(0); } })){ paint(); onChange&&onChange(tid); } });
+  on('[data-tka]','click',async e=>{ const a=e.currentTarget.dataset.tka;
+    if(a==='open'){ S.open=true; paint(); const t=el.querySelector('.tkT'); if(t) t.focus(); }
+    else if(a==='cancel'){ TKP.delete(tid??'any'); paint(); }
+    else if(a==='tag'){ const v=el.querySelector('.tkMs').value, k=S.mk, f=k==='goal'?{kind:k,goal:v}:(k==='nopos'||k==='wantpos'?{kind:k,pos:v.split(',')}:{kind:k,p:/^PICK:/.test(v)?v:+v}); f.why=''; S.draft.facts=S.draft.facts.filter(x=>!(f.p!=null&&x.p===f.p)); S.draft.facts.push(f); paint(); }
+    else if(a==='read'){ if(S.text.trim().length<8){ S.err='Write what they said first.'; paint(); return; }
+      const t=tid??S.tid??tkScan(S.text).tid; if(t==null){ S.ask=true; S.err='Pick which owner this is.'; paint(); return; }
+      S.busy=true; S.err=''; paint(); let d={facts:[],offers:[]}; try{ d=await tkRead(S.text.trim(),t); }catch(x){ S.err=x.message; } S.busy=false; S.draft=Object.assign({tid:t},d); if(TKP.get(tid??'any')===S&&el.isConnected) paint(); }
+    else if(a==='save'){ const d=S.draft, text=S.text.trim(); S.busy=true; paint(); const ok=await save(doc=>tkApply(doc,d.tid,d.facts,d.offers,text)); S.busy=false; if(!ok){ paint(); return; } TKP.delete(tid??'any'); paint(); onChange&&onChange(d.tid); }
+  });
+}
 /* ---- Why they'd say yes (2026-11-19, Tommy): the other owner's side of a trade idea, in short bullets, so Tommy can make the pitch in his own words.
    Built only from trade-board data (levels, league prices, keeper values, ages, playoff and title-week games, injuries, positions, picks) plus the
    partner's playoff odds (contending 60%+, out of the race under 35%) and, when a full check has run, the partner's own title / playoff odds change.
@@ -4211,7 +4416,7 @@ function tcWhy(rec,snd,tid,them){
   const pl=a=>a.filter(x=>!x.pick), pk=a=>a.filter(x=>x.pick), sum=(a,k)=>a.reduce((s,x)=>s+(x[k]||0),0);
   const nm=x=>x.pick?tcPickName(x.k,false):x.n, last=x=>x.pick?tcPickName(x.k,false):x.n.split(' ').slice(-1)[0], list=a=>a.map(last).join(' + ');
   const o=ODDS&&ODDS.teams?ODDS.teams.find(t=>t.id===tid):null, made=o?o.made:null;
-  const mode=them&&them.posture?{contend:'now',rebuild:'future',balanced:'mid'}[them.posture]||'mid':(made==null?'mid':(made>=0.6?'now':(made<0.35?'future':'mid')));
+  const said=tkPosture(tid), mode=said?{contend:'now',rebuild:'future'}[said]:them&&them.posture?{contend:'now',rebuild:'future',balanced:'mid'}[them.posture]||'mid':(made==null?'mid':(made>=0.6?'now':(made<0.35?'future':'mid')));
   const pct=x=>Math.round(100*x)+'%';
   const rp=pl(rec), sp=pl(snd), rk=pk(rec), sk=pk(snd);
   // 1. league prices (what the acceptance model reads)
@@ -4221,8 +4426,9 @@ function tcWhy(rec,snd,tid,them){
   // 2. full check: their own odds
   if(them&&them.odds_before&&them.odds_after){
     const dt=them.odds_after.title-them.odds_before.title, dm=them.odds_after.made-them.odds_before.made;
-    if(dt>=0.005) yes.push([5,`Their title odds go up: ${pct(them.odds_before.title)} to ${pct(them.odds_after.title)}.`]);
-    else if(dt<=-0.005&&mode!=='future') no.push([4,`Their title odds drop: ${pct(them.odds_before.title)} to ${pct(them.odds_after.title)}.`]);
+    const p1=x=>(100*x).toFixed(1)+'%';
+    if(dt>=0.005) yes.push([5,`Their title odds go up: ${p1(them.odds_before.title)} to ${p1(them.odds_after.title)}.`]);
+    else if(dt<=-0.005&&mode!=='future') no.push([4,`Their title odds drop: ${p1(them.odds_before.title)} to ${p1(them.odds_after.title)}.`]);
     if(dm>=0.03&&mode!=='future') yes.push([4,`Their playoff odds go up: ${pct(them.odds_before.made)} to ${pct(them.odds_after.made)}.`]);
   }
   // 3. production now vs future, weighted by where they are in the race
@@ -4270,6 +4476,7 @@ function tcWhy(rec,snd,tid,them){
   if(net>0){ const weak=P.filter(p=>!p.ir&&!sp.includes(p)).sort((a,b)=>a.lvl-b.lvl).slice(0,net);
     no.push([2,`They need to drop ${weak.length?weak.map(p=>`${p.n} (${p.lvl.toFixed(0)} a game)`).join(' and '):'someone'} to make room.`]); }
   if(sk.length) no.push([1,`They give up ${sk.map(nm).join(' + ')}.`]);
+  const tk=tkWhy(rec,snd,tid); yes.push(...tk.yes); no.push(...tk.no);
   const top=(a,n)=>a.sort((x,y)=>y[0]-x[0]).slice(0,n).map(x=>x[1]);
   return {ab,yes:top(yes,3),no:top(no,2)};
 }
@@ -4295,7 +4502,7 @@ function ownTeam(tid){
   const wt=W&&W.teams?W.teams.find(t=>t.id===tid||t.abbrev===ab):null, name=wt?wt.name:'';
   const o=ODDS&&ODDS.teams?ODDS.teams.find(t=>t.id===tid):null;
   const ctx=X.tc&&X.tc.teams?X.tc.teams[String(tid)]:null;
-  const posture=o?((o.made>=0.6&&o.title>=0.1)?'contend':((o.made<=0.25&&o.title<=0.04)?'rebuild':'balanced')):(ctx&&ctx.posture||'balanced');
+  const posture=tkPosture(tid)||(o?((o.made>=0.6&&o.title>=0.1)?'contend':((o.made<=0.25&&o.title<=0.04)?'rebuild':'balanced')):(ctx&&ctx.posture||'balanced'));
   // 7-day change in playoff odds
   let d7=null; if(X.oh&&X.oh.days){ const ds=Object.keys(X.oh.days).sort(), now=ds[ds.length-1], ago=new Date(Date.parse(now)-7*864e5).toISOString().slice(0,10), past=ds.filter(d=>d<=ago).pop();
     if(past&&X.oh.days[past][ab]&&X.oh.days[now][ab]) d7=X.oh.days[now][ab][0]-X.oh.days[past][ab][0]; }
@@ -4345,6 +4552,7 @@ function ownCard(t,poLg,chLg){
     ${spare.length?`<div class="owH">Has to offer</div><ul>${spare.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}
     ${t.habits.length?`<div class="owH">How they build</div><div class="owHab">${t.habits.map(h=>`<span class="tcTag">${esc(h)}</span>`).join(' ')}</div>`:''}
     ${t.fits.length?`<div class="owH">Your players that fit</div><div class="owHab">${t.fits.map(p=>`<span class="tcTag kp">${esc(p.n)} · ${esc((p.slots||[]).filter(s=>s!=='UT').slice(0,2).join('/'))} · ${f1(p.lvl)}</span>`).join(' ')}</div>`:''}
+    <div class="owH">Talks</div><div data-tkp="${t.tid}"></div>
     <div class="tcBtns"><button type="button" class="dbtn" data-owt="${esc(t.ab)}">See their players</button></div></article>`;
 }
 async function ownView(body){
@@ -4354,7 +4562,10 @@ async function ownView(body){
   const all=T.flatMap(t=>[t.poAvg]).filter(x=>x!=null), poLg=all.length?all.reduce((a,b)=>a+b,0)/all.length:null;
   const ch=T.map(t=>t.chAvg).filter(x=>x!=null), chLg=ch.length?ch.reduce((a,b)=>a+b,0)/ch.length:null;
   const ord={contend:0,balanced:1,rebuild:2}; T.sort((a,b)=>(ord[a.posture]-ord[b.posture])||(((b.o||{}).made||0)-((a.o||{}).made||0)));
-  body.innerHTML=`<div class="owList">${T.map(t=>ownCard(t,poLg,chLg)).join('')}</div>`;
+  body.innerHTML=`<div id="tkAny"></div><div class="owList">${T.map(t=>ownCard(t,poLg,chLg)).join('')}</div>`;
+  const pnl=tid=>{ const el=body.querySelector(`[data-tkp="${tid}"]`); if(el) tkPanel(el,tid,null); return el; };
+  T.forEach(t=>pnl(t.tid));
+  tkPanel(body.querySelector('#tkAny'),null,tid=>{ const el=pnl(tid); if(el) el.closest('.owCard').scrollIntoView({block:'start',behavior:'smooth'}); });
   body.querySelectorAll('[data-owt]').forEach(b=>b.addEventListener('click',()=>{ TCC.view='targets'; TCC.team=b.dataset.owt; TCC.tags=new Set(); TCC.gettable=false; TCC.sel=null; renderTrades(); }));
   if(TCC.owFocus){ const id=TCC.owFocus; TCC.owFocus=null; setTimeout(()=>{ const el=document.getElementById('ow-'+id); if(el) el.scrollIntoView({block:'start'}); },150); }
 }
@@ -4371,6 +4582,10 @@ function winList(){
     // roster crunch
     if(t.crunch.length) out.push({s:10+3*t.crunch.length,kind:'Crunch',t,head:`${t.ab} has a roster crunch`,body:`Full active roster with ${t.crunch.map(r=>r.name).join(', ')} due off IR. A 2-for-1 that hands them one better player solves it.`});
   }
+  // talks (2026-12-22): a "not now" that is two weeks old, or whose player has cooled off since
+  for(const f of TK.doc.facts){ if(!['later','nopos'].includes(f.kind)||tkAge(f.at)>60) continue; const t=T.get(f.tid), p=f.p!=null?TB.players.find(q=>q.id===f.p):null; if(!t||(f.p!=null&&(!p||p.tid!==f.tid))) continue;
+    const cool=p&&f.avg!=null&&p.avg!=null&&p.avg<=f.avg-1.5; if(!cool&&tkAge(f.at)<14) continue;
+    out.push({s:cool?18:12,kind:'Ask again',t,head:p?`${t.ab} said not now on ${p.n} on ${tkDay(f.at)}`:`${t.ab} couldn’t spare ${tkPosTxt(f.pos)} on ${tkDay(f.at)}`,body:cool?`His average has dropped from ${f1(f.avg)} to ${f1(p.avg)} since.`:(f.why?`Their reason: ${f.why}.`:'Worth checking whether that has changed.'),pid:p?p.id:null}); }
   // falling keeper prices on other teams (same horizon, last ~7 days)
   if(X.kh&&X.kh.v&&X.kh.dates&&D&&D.players){ const ds=X.kh.dates, n=ds.length-1, ago=new Date(Date.parse(ds[n])-7*864e5).toISOString().slice(0,10);
     let i0=-1; for(let i=0;i<n;i++) if(ds[i]<=ago&&(X.kh.hz||[])[i]===(X.kh.hz||[])[n]) i0=i;
@@ -4381,6 +4596,7 @@ function winList(){
   out.sort((a,b)=>b.s-a.s); return out.slice(0,15);
 }
 /* INJURED STARS (2026-12-22): trade_board.json `injured`, built each morning; offers are the board's own checked best package */
+const injNo=(b,tid)=>{ const it=(n,t)=>/^PICK:/.test(n)?TB.picks.find(x=>x.k===n):TB.players.find(q=>q.n===n&&q.tid===t), g=b.give.map(n=>it(n,TB.me_id)), r=b.get.map(n=>it(n,tid)); return g.every(Boolean)&&r.every(Boolean)&&!!tcAccept(g,r).block; };
 function injCard(x){
   const p=TB.players.find(q=>q.id===x.id); if(!p) return '';
   const mine=p.tid===TB.me_id, f1=v=>v!=null?v.toFixed(1):'—', b=p.best, t=mine?null:ownTeam(p.tid);
@@ -4392,7 +4608,7 @@ function injCard(x){
   return `<article class="owCard wn"><div class="owHd"><b class="injNm">${esc(p.n)}</b>${t?`<span class="owPost ${t.posture}">${esc(t.ab)} · ${ownPostL(t.posture)}</span>`:''}</div>
     <div class="owStats"><span>Healthy <b>${f1(p.lvl)}</b></span><span>${esc(x.type||'Injury')}${x.ret?` · back about <b>${new Date(x.ret+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:x.kind==='keeper'?'numeric':undefined})}</b>`:''}</span>${x.pb!=null&&x.kind!=='keeper'?`<span>Back by playoffs <b>${Math.round(100*x.pb)}%</b></span>`:''}${x.kind==='keeper'?'':`<span>Playoff games <b>${p.gpo??'—'}</b>, title week <b>${p.gch??'—'}</b></span>`}</div>
     ${b?`<div class="tcDeal"><span class="lbl">You give</span><span>${b.give.map(k=>esc(nm(k))).join(' + ')}</span><span class="lbl">You get</span><b>${b.get.map(k=>esc(nm(k))).join(' + ')}</b></div>
-      <div class="owStats"><span>Worth <b>${tcSg(b.v)}</b> to you</span>${od&&od.d_title_pp!=null?`<span>Title odds <b>${tcSg(od.d_title_pp)}</b></span>`:''}<span>Owner accepts: <b>${b.band==='likely'?'likely':'possible'}</b></span>${b.drops&&b.drops.length?`<span>You drop <b>${b.drops.map(d=>esc(d.name||d)).join(', ')}</b></span>`:''}</div>`:''}
+      <div class="owStats"><span>Worth <b>${tcSg(b.v)}</b> to you</span>${od&&od.d_title_pp!=null?`<span>Title odds <b>${tcSg(od.d_title_pp)}</b></span>`:''}<span>Owner accepts: <b>${injNo(b,p.tid)?'ruled out for now':(b.band==='likely'?'likely':'possible')}</b></span>${b.drops&&b.drops.length?`<span>You drop <b>${b.drops.map(d=>esc(d.name||d)).join(', ')}</b></span>`:''}</div>`:''}
     ${why.length?`<div class="wnBody">${esc(why.join(' · '))}</div>`:''}
     ${fits.length?`<div class="owHab" style="margin-top:.35rem"><span class="hint">Fits their need:</span> ${fits.map(q=>`<span class="tcTag kp">${esc(q.n)} · ${f1(q.lvl)}</span>`).join(' ')}</div>`:''}
     <div class="tcBtns"><button type="button" class="btn tonal" data-wnp="${p.id}"${mine?' data-sell="1"':''}>Trade sheet</button>${t?`<button type="button" class="dbtn" data-wno="${t.tid}">${esc(t.ab)}'s needs</button>`:''}</div></article>`;
@@ -4454,7 +4670,7 @@ function tcSheet(body){
     for(const c of (T.best.checked||[{give:T.best.give,get:T.best.get,full:T.best.full}])){
       const want=sig(c.give,c.get); let hit=res.list.find(i=>sig(i.give.map(lab),i.get.map(lab))===want);
       if(!hit&&free&&c.full.me.value.total>0){ const g=c.give.map(n=>it(n,TB.me_id)), r=c.get.map(n=>it(n,T.tid));
-        if(g.every(Boolean)&&r.every(Boolean)){ const q=tcParts(g,r), acc=tcAccept(g,r); hit={give:g,get:r,v:q.v,band:acc.band==='unlikely'?'possible':acc.band,shape:tcShape(g,r),note:q.drops.length?'Drop '+q.drops.map(p=>p.n).join(' and ')+' to make room.':'No drop needed.',key:g.map(x=>x.k||x.id).join(',')+'>'+r.map(x=>x.k||x.id).join(',')};
+        if(g.every(Boolean)&&r.every(Boolean)){ const q=tcParts(g,r), acc=tcAccept(g,r,new Set([T.id])); if(acc.block) continue; hit={give:g,get:r,v:q.v,band:acc.band==='unlikely'?'possible':acc.band,shape:tcShape(g,r),note:q.drops.length?'Drop '+q.drops.map(p=>p.n).join(' and ')+' to make room.':'No drop needed.',key:g.map(x=>x.k||x.id).join(',')+'>'+r.map(x=>x.k||x.id).join(',')};
           res.list.push(hit); } }
       if(hit&&!TCC.checks[hit.key]) TCC.checks[hit.key]={res:c.full};
     }
@@ -4468,10 +4684,11 @@ function tcSheet(body){
   body.innerHTML=`<button type="button" class="tcBack" id="tcBack"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>${mine?'My roster':'Targets'}</button>
     <h2 class="tcH">${esc(T.n)}${S?' + '+esc(S.n):''}</h2>
     <div class="hint" style="font-size:.875rem">${esc([T.pos,T.nba,mine?'your team':'on '+T.t].filter(Boolean).join(' · '))}${T.out?' · out':''}</div>
-    ${T.tags.length?`<div class="tcTags" style="margin:.4rem 0">${T.tags.map(t=>tcTag(t[0])).join('')}</div>`:''}
+    ${T.tags.length||(!mine&&tkTagFor(T))?`<div class="tcTags" style="margin:.4rem 0">${mine?'':tkTagFor(T)}${T.tags.map(t=>tcTag(t[0])).join('')}</div>`:''}
     <div class="tcTiles">${tiles.map(([l,v])=>`<div><span>${l}</span><b>${v}</b></div>`).join('')}</div>
     ${T.tags.length?`<ul class="tcWhy">${T.tags.map(t=>`<li><b>${esc(t[0])}:</b> ${esc(t[1])}</li>`).join('')}</ul>`:''}
     <div style="margin:.3rem 0"><span class="pName" data-pc="${esc(T.n)}" tabindex="0" role="button" style="color:var(--accent);font-weight:600">Open player card</span></div>
+    ${mine?'':`<h3 class="tcH3">Talks with ${esc(T.t)}</h3><div id="tkSheet"></div>`}
     ${seconds.length?`<h3 class="tcH3">Add a second ${esc(T.t)} player</h3><div class="tcChips">${seconds.map(p=>`<button type="button" class="tcF" data-tc2="${p.id}" aria-pressed="${TCC.second===p.id}">${esc(p.n)}</button>`).join('')}</div>`:''}
     <h3 class="tcH3">Your side <span class="hint">tap: open · must include · never</span></h3>
     <div class="tcChips">${myItems.map(x=>`<button type="button" class="tcM ${md(x)}" data-tcm="${esc(String(x.k||x.id))}" aria-label="${esc(tcLbl(x))}: ${md(x)==='must'?'must include':md(x)}">${esc(x.pick?tcPickName(x.k,false):x.n)}</button>`).join('')}</div>
@@ -4479,6 +4696,7 @@ function tcSheet(body){
     ${res.shapes.length>1?`<div class="tcSort">${['All'].concat(res.shapes).map(s=>`<button type="button" data-tcsh="${s}" aria-pressed="${TCC.shape===s}">${s}</button>`).join('')}</div>`:''}
     <div>${res.list.map((i,k)=>tcIdeaCard(i,k)).join('')||'<div class="hint" style="padding:1rem;text-align:center">No acceptable trade that helps you fits these choices.</div>'}</div>`;
   const on=(s,e,f)=>body.querySelectorAll(s).forEach(x=>x.addEventListener(e,f));
+  if(!mine) tkPanel(body.querySelector('#tkSheet'),T.tid,()=>tcSheet(body));
   on('#tcBack','click',()=>{ TCC.sel=null; renderTrades(); });
   on('[data-tc2]','click',e=>{ const id=+e.currentTarget.dataset.tc2; TCC.second=TCC.second===id?null:id; TCC.shape='All'; tcSheet(body); });
   on('[data-tcm]','click',e=>{ const k=e.currentTarget.dataset.tcm, m=TCC.mode[k]||'open'; const nx={open:'must',must:'never',never:'open'}[m]; if(nx==='open') delete TCC.mode[k]; else TCC.mode[k]=nx; tcSheet(body); });
@@ -4508,8 +4726,9 @@ async function tcCheck(i,body){
 function tcIdeasView(body){
   const pct=x=>(100*x).toFixed(1)+'%', B=tcBase();
   const toItem=(name,tid)=>{ if(/^PICK:/.test(name)) return TB.picks.find(x=>x.k===name)||{pick:true,k:name,pv:0,eq:0}; return TB.players.find(p=>p.n===name&&p.tid===tid)||{n:name,id:-1}; };
-  const cards=(TB.ideas||[]).map((i,k)=>{ const tid=(TB.players.find(p=>p.t===i.partner)||{}).tid; rbOdds(i.me,ODDS&&ODDS.my_abbrev); rbOdds(i.them,i.partner);
-    return `<article class="tcIdea"><div class="tcIdeaHd"><span class="tcShape">${i.give.length}-for-${i.get.length} · ${esc(i.partner)}</span>${chip(i.market.band==='likely'?'Likely':(i.market.band==='possible'?'Possible':'Unlikely'),i.market.band==='likely'?'good':(i.market.band==='possible'?'acc':'warn'))}<span class="tcGain">${tcSg(i.me.value.total)}</span></div>
+  const ruled=i=>{ const tid=(TB.players.find(p=>p.t===i.partner)||{}).tid, a=tcAccept(i.give.map(n=>toItem(n,TB.me_id)),i.get.map(n=>toItem(n,tid))); return a.block?1:0; };      // talks: ruled-out ideas go last
+  const cards=(TB.ideas||[]).map((i,k)=>[i,k,ruled(i)]).sort((a,b)=>a[2]-b[2]).map(([i,k,no])=>{ const tid=(TB.players.find(p=>p.t===i.partner)||{}).tid; rbOdds(i.me,ODDS&&ODDS.my_abbrev); rbOdds(i.them,i.partner);
+    return `<article class="tcIdea"><div class="tcIdeaHd"><span class="tcShape">${i.give.length}-for-${i.get.length} · ${esc(i.partner)}</span>${no?chip('Ruled out','warn'):chip(i.market.band==='likely'?'Likely':(i.market.band==='possible'?'Possible':'Unlikely'),i.market.band==='likely'?'good':(i.market.band==='possible'?'acc':'warn'))}<span class="tcGain">${tcSg(i.me.value.total)}</span></div>
       <div class="tcDeal"><span class="lbl">You give</span><span>${i.give.map(n=>esc(/^PICK:/.test(n)?tcPickName(n,false):n)).join(' + ')}</span><span class="lbl">You get</span><b>${i.get.map(n=>esc(/^PICK:/.test(n)?tcPickName(n,true):n)).join(' + ')}</b></div>
       <div class="tcFull"><div>Title <b>${pct(i.me.odds_before.title)}</b> to <b class="${i.me.d_title_pp>=0?'up':'down'}">${pct(i.me.odds_after.title)}</b> · Playoffs ${pct(i.me.odds_before.made)} to ${pct(i.me.odds_after.made)}</div>
         <div class="hint">Keeper strength ${i.me.keeper_strength.before} to ${i.me.keeper_strength.after}${i.me.drops.length?' · drops '+i.me.drops.map(esc).join(', '):''} · ${esc(i.partner)} title ${pct(i.them.odds_before.title)} to ${pct(i.them.odds_after.title)}</div></div>
@@ -4519,6 +4738,85 @@ function tcIdeasView(body){
   body.querySelectorAll('[data-tco]').forEach(b=>b.addEventListener('click',()=>tcOpen(+b.dataset.tco,false)));
   body.querySelectorAll('[data-tci]').forEach(b=>b.addEventListener('click',()=>{ const i=TB.ideas[+b.dataset.tci], tid=+b.dataset.tid;
     tcToAnalyzer({partner:tid,give:i.give.map(n=>toItem(n,TB.me_id)),get:i.get.map(n=>toItem(n,tid))}); }));
+}
+/* ===================== DEAL TWEAKS (2026-12-22, Tommy) =====================
+   Under the analyzer: how far apart the two sides are, and changes to THIS deal that help Tommy and the other owner could accept. Found instantly with the quick
+   estimate and the acceptance model (talks included), one or two pieces away from the deal on screen. "Run full analysis" sends the best ones along, so each comes
+   back with its real number (trade_value.py --alts); from then on only the checked ones that still help are shown. DL.full: deal key -> full result. */
+const DL={full:new Map(),hist:[],memo:new Map(),run:0};
+const DL_LBL={more:'Ask for more',other:'Offer someone else',less:'Offer less',sweeten:'Sweeten it',trim:'Ask for less',bigger:'Make it bigger',mix:'Rework it',target:'Different target',open:'Could work'};
+const dlKey=(g,r)=>g.map(tkKey).map(String).sort().join(',')+'>'+r.map(tkKey).map(String).sort().join(',');
+const dlP=r=>r==null?1:Math.min(1,Math.max(0.05,(r-0.85)/0.45));      // ranking only: a deal further above their asking price is likelier to land
+function dlSides(){ const f=s=>[...s].map(tkItem); const g=f(TA.give), r=f(TA.get); return g.every(Boolean)&&r.every(Boolean)?{g,r}:null; }
+function dlVal(g,r){ const k=dlKey(g,r), f=DL.full.get(k); if(f) return {v:f.me.value.total,full:f}; let v=DL.memo.get(k); if(v==null){ v=tcParts(g,r).v; DL.memo.set(k,v); } return {v}; }
+async function dlFind(G,R,tid,alive){
+  const T=taTeams(), P=T.others.find(t=>t.id===tid), onMe=new Set(T.me.roster.map(p=>p.id)), onTh=new Set(P.roster.map(p=>p.id)), inn=new Set(G.concat(R).map(tkKey));
+  const pl=(on,id,n)=>TB.players.filter(p=>p.tid===id&&on.has(p.id)&&!p.ir&&!inn.has(p.id)).sort((a,b)=>b.pv-a.pv).slice(0,n).concat(TB.picks.filter(x=>x.owner===id&&!inn.has(x.k)));
+  const mine=pl(onMe,TB.me_id,17).filter(x=>TCC.mode[tkKey(x)]!=='never'), th=pl(onTh,tid,19).filter(x=>x.pick||x.lvl>=TB.params.fa_level+2||x.af>=8).slice(0,17), C=[], add=(kind,g,r,n)=>C.push({kind,g,r,n});
+  const no=(a,x)=>a.filter(y=>y!==x);
+  if(!G.length||!R.length){ const src=G.length?th:mine, mk=l=>G.length?[G,l]:[l,R]; for(let n=1;n<=2;n++) for(const l of tcCombos(src,n)) add('open',...mk(l),n); }
+  else{
+    for(const x of th) add('more',G,R.concat([x]),1);
+    for(const l of tcCombos(th.filter(x=>!x.pick&&x.pv<Math.max(...R.map(y=>y.pv))),2)) add('more',G,R.concat(l),2);
+    for(const x of mine) add('sweeten',G.concat([x]),R,1);
+    for(const a of G){ if(G.length>1) add('less',no(G,a),R,1); for(const x of mine) add('other',no(G,a).concat([x]),R,1); }
+    for(const b of R){ if(R.length>1) add('trim',G,no(R,b),1); for(const x of th) if(!x.pick) add('target',G,no(R,b).concat([x]),1.5); }
+    if(tcAccept(G,R).block) for(let n=1;n<=2;n++) for(const l of tcCombos(th,n)) add('target',G,l,n+0.5);      // they've ruled this one out: what else of theirs is worth these players
+    for(const x of mine) for(const y of th) add('bigger',G.concat([x]),R.concat([y]),2);
+    for(const a of G) for(const x of mine) for(const y of th) add('mix',no(G,a).concat([x]),R.concat([y]),2.5);
+  }
+  const q0=G.length&&R.length?tcParts(G,R).v:0, f0=G.length&&R.length?DL.full.get(dlKey(G,R)):null, v0=f0?f0.me.value.total:q0, shift=f0?v0-q0:0;
+  const a0=tcAccept(G,R), works=G.length&&R.length&&v0>0.15&&a0.band!=='unlikely', floor=works?v0+0.5:0.15, out=[], ask=[]; let t=performance.now();
+  for(const c of C){
+    if(c.g.length>3||c.r.length>3||c.g.filter(x=>x.pick).length>1||c.r.filter(x=>x.pick).length>1) continue;
+    if(performance.now()-t>30){ await new Promise(r=>setTimeout(r,0)); if(!alive()) return null; t=performance.now(); }
+    const acc=tcAccept(c.g,c.r), far=acc.band==='unlikely'; if(far&&!(c.kind==='more'&&c.n===1&&!works&&!acc.block&&acc.ratio>=0.55)) continue;      // "ask for more" may be a long shot: it shows what it would take
+    if((works&&a0.band==='likely'&&acc.band!=='likely')) continue;
+    const x=dlVal(c.g,c.r); c.v=x.full?x.v:x.v+shift; c.full=x.full||null; c.acc=acc; if(c.v<=floor-(x.full?0:1.5)) continue;      // near misses go to the full check too
+    c.s=c.v*dlP(acc.ratio)-0.4*(c.n-1)+(tkWhy(c.g,c.r,tid).yes.length?0.5:0); c.key=dlKey(c.g,c.r); (far?ask:out).push(c);
+  }
+  out.sort((a,b)=>b.s-a.s); ask.sort((a,b)=>b.acc.ratio-a.acc.ratio);      // long shots: the smallest ask first
+  const pick=(l,per,max)=>{ const n={}, seen=new Set(), use=new Map(), res=[]; for(const c of l){ const fresh=c.g.concat(c.r).filter(x=>!inn.has(tkKey(x))).map(tkKey); if(max<9&&fresh.some(k=>(use.get(k)||0)>=2)) continue; const core=c.kind+c.g.filter(x=>!x.pick).map(x=>x.id).sort()+'>'+c.r.filter(x=>!x.pick).map(x=>x.id).sort(); if((n[c.kind]||0)>=per||seen.has(core)) continue; seen.add(core); n[c.kind]=(n[c.kind]||0)+1; res.push(c); fresh.forEach(k=>use.set(k,(use.get(k)||0)+1)); if(res.length>=max) break; } return res; };
+  // asks worth checking: each step down in what they'd accept must buy more for Tommy; an even spread from the smallest ask to the biggest
+  const fr=[]; let top=-99; for(const c of ask) if(c.v>top+0.2){ fr.push(c); top=c.v; }
+  const open=fr.filter(c=>!c.full), spread=open.length<=6?open:Array.from({length:6},(_,i)=>open[Math.round(i*(open.length-1)/5)]);
+  const est=works?floor:0.5, checked=out.filter(c=>c.full&&c.v>floor), askOk=ask.filter(c=>c.full&&c.v>floor), anyCheck=f0&&out.concat(ask).some(c=>c.full);
+  return {show:anyCheck?pick(checked,3,6).concat(pick(askOk,2,2)):pick(out.filter(c=>c.v>est),2,5).concat(pick(ask.filter(c=>c.v>est),2,2)),
+    send:pick(out.filter(c=>!c.full),4,16-spread.length).concat(spread), v0,f0,a0,works,none:anyCheck&&!checked.length&&!askOk.length};
+}
+/* one line on where the deal stands */
+function dlGap(d,ab){
+  const a=d.a0, you=Math.abs(d.v0).toFixed(1), sh=a.sent!=null&&a.recv!=null?Math.max(0,TB.params.lp.possible*a.sent-a.recv):0, they=sh>=0.5?`about ${sh.toFixed(0)} short in league price`:'just short in league price';
+  if(a.block) return a.block+(d.v0<-0.15?` It also costs you ${you}.`:'');
+  const good=d.v0>0.15, bad=d.v0<-0.15, ok=a.band!=='unlikely';
+  if(good&&ok) return `Works for both sides. You gain ${you}.`;
+  if(good) return `Good for you, but ${ab} is ${they}.`;
+  if(ok) return bad?`${ab} could say yes, but you’re ${you} short.`:`${ab} could say yes. It’s about even for you.`;
+  return bad?`Short on both sides: you by ${you}, ${ab} ${they}.`:`About even for you, and ${ab} is ${they}.`;
+}
+function dlCard(c,i,G,R,ab,tid){
+  const was=new Set(G.concat(R).map(tkKey)), now=new Set(c.g.concat(c.r).map(tkKey)), nm=(x,rng)=>{ const t=esc(x.pick?tcPickName(x.k,rng):x.n); return was.has(tkKey(x))?t:`<mark class="dlNew">${t}</mark>`; };
+  const gone=(a)=>a.filter(x=>!now.has(tkKey(x))).map(x=>` <s>${esc(tcLbl(x))}</s>`).join('');
+  const w=tcWhy(c.g,c.r,tid,c.full?c.full.them:null), f=c.full, dt=f?f.me.d_title_pp:null, drops=f?f.me.drops:tcParts(c.g,c.r).drops.map(p=>p.n);
+  return `<article class="tcIdea"><div class="tcIdeaHd"><span class="tcShape">${DL_LBL[c.kind]}</span>${chip({likely:'Likely',possible:'Possible',unlikely:'Long shot'}[c.acc.band],{likely:'good',possible:'acc',unlikely:'warn'}[c.acc.band])}<span class="tcGain">${tcSg(c.v)}${f?'':'<small class="dlEst">est.</small>'}</span></div>
+    <div class="tcDeal"><span class="lbl">You give</span><span>${c.g.map(x=>nm(x,false)).join(' + ')}${gone(G)}</span><span class="lbl">You get</span><span>${c.r.map(x=>nm(x,true)).join(' + ')}${gone(R)}</span></div>
+    ${f?`<div class="tcNote">Your title odds ${tcSg(dt)} · ${esc(ab)}’s ${tcSg(f.them.d_title_pp)}</div>`:''}${drops.length?`<div class="tcNote">You drop ${esc(drops.join(' and '))}.</div>`:''}
+    ${w.yes.length||w.no.length?`<ul class="dlWhy">${w.yes.slice(0,2).map(t=>`<li class="y">${esc(t)}</li>`).join('')}${w.no.slice(0,1).map(t=>`<li class="n">${esc(t)}</li>`).join('')}</ul>`:''}
+    <div class="tcBtns"><button type="button" class="btn tonal" data-dlu="${i}">Use this deal</button></div></article>`;
+}
+async function dlRender(box){
+  const el=box.querySelector('#taTweaks'), gap=box.querySelector('#taGap'); if(!el) return;
+  const s=dlSides(), tid=TA.partner, run=++DL.run, ab=tkAb(tid); DL.cur=null;
+  if(!s||!TB||(!s.g.length&&!s.r.length)){ el.innerHTML=''; if(gap) gap.innerHTML=''; return; }
+  el.innerHTML='<div class="hint"><span class="chSpin" aria-hidden="true"></span> Looking for changes that work…</div>';
+  await new Promise(r=>setTimeout(r,30)); if(run!==DL.run) return;
+  const d=await dlFind(s.g,s.r,tid,()=>run===DL.run&&el.isConnected); if(!d||run!==DL.run) return;
+  DL.cur=d; const both=s.g.length&&s.r.length;
+  if(gap) gap.innerHTML=both?`<p class="dlGap">${esc(dlGap(d,ab))}${d.f0||(d.a0.block&&d.v0>=-0.15)?'':' <span class="hint">est.</span>'}</p>`:'';
+  el.innerHTML=`<h3 class="tcH3">${!both?(s.g.length?`What ${esc(ab)} could send back`:'What could get it done'):(d.works?'Room to ask for more':'Ways to make it work')}</h3>
+    ${d.show.length?`<div class="dlGrid">${d.show.map((c,i)=>dlCard(c,i,s.g,s.r,ab,tid)).join('')}</div>`:`<div class="hint dlNone">${d.works?'Nothing better that they would still take.':(d.none?'None of the changes held up in the full analysis.':'No small change works for both sides.')} Try another ${esc(ab)} player.</div>`}`;
+  el.querySelectorAll('[data-dlu]').forEach(b=>b.addEventListener('click',()=>{ const c=d.show[+b.dataset.dlu]; DL.hist.push({partner:TA.partner,give:[...TA.give],get:[...TA.get],res:TA.res});
+    TA.give=new Set(c.g.map(tkKey)); TA.get=new Set(c.r.map(tkKey)); TA.res=c.full; TA.status=''; TA.rid=null; taRenderInputs(box); box.scrollIntoView({block:'start'}); }));
 }
 /* ===================== TRADE ANALYZER =====================
    Pick a partner and the players on each side. INSTANT check in the browser (data from trade_market.json): how the other owner sees the trade and how it changes each team's
@@ -4549,14 +4847,15 @@ function taInstant(box){
   const val=(id,endow)=>{ if(typeof id==="string"){ const x=TA.ctx&&TA.ctx.picks&&TA.ctx.picks[id.slice(5)]; return x?(x.pv!=null?x.pv:0):0; } const m=TA.mk[String(id)]||{}; return (m.pv||0)*(endow&&m.t5?1.25:1); };
   const side=vs=>vs.sort((a,b)=>b-a).reduce((a,v,i)=>a+v*([1,0.5,0.3,0.2][Math.min(i,3)]),0);   // star premium: this league does not trade stars for quantity
   const recv=side([...TA.give].map(id=>val(id,false))), sent=side([...TA.get].map(id=>val(id,true)));   // their likely keepers count 25% more when they give them up
-  const ratio=sent>0?recv/sent:null, band=ratio==null?"likely":(ratio>=1.15?"likely":(ratio>=0.95?"possible":"unlikely"));
+  const ds=dlSides(), acc=ds&&TB?tcAccept(ds.g,ds.r):null;                              // the same acceptance as the trade sheets, talks included
+  const ratio=sent>0?recv/sent:null, band=acc?acc.band:(ratio==null?"likely":(ratio>=1.15?"likely":(ratio>=1?"possible":"unlikely")));
   const meIds=T.me.roster.map(p=>p.id), thIds=P.roster.map(p=>p.id);
   const m0=taTop5(meIds,new Set(),new Set()), m1=taTop5(meIds,TA.get,TA.give), t0=taTop5(thIds,new Set(),new Set()), t1=taTop5(thIds,TA.give,TA.get);
   const d=(a,b)=>{ const x=b-a; return `${a.toFixed(0)} → <b>${b.toFixed(0)}</b> <em class="${x>0.5?'up':(x<-0.5?'down':'')}">${x>=0?'+':''}${x.toFixed(0)}</em>`; };
   el.innerHTML=`<div class="taInst"><div class="taInstHd">Quick check ${chip(band==='likely'?'Likely accepted':(band==='possible'?'Possible':'Unlikely'),band==='likely'?'good':(band==='possible'?'acc':'warn'))}</div>
     <div class="taCmp"><span></span><span class="h">You</span><span class="h">${esc(P.abbrev)}</span>
       <span class="l">Keeper strength ${ib('Keeper value')}</span><span>${d(m0,m1)}</span><span>${d(t0,t1)}</span>
-</div><div class="hint" style="margin-top:.35rem;font-size:.75rem">${esc(P.abbrev)} gets ${recv.toFixed(0)}, gives ${sent.toFixed(0)} ${ib('Acceptance')}</div></div>`;
+</div><div class="hint" style="margin-top:.35rem;font-size:.75rem">${esc(P.abbrev)} gets ${(acc?acc.recv:recv).toFixed(0)}, gives ${(acc?acc.sent:sent).toFixed(0)} ${ib('Acceptance')}</div><div id="taGap"></div>${ds&&ds.g.length&&ds.r.length?dlOffer(ds):''}</div>`;
 }
 function taItems(team){
   const pl=team.roster.slice().sort((a,b)=>b.level-a.level).map(p=>({id:p.id,name:p.name,sub:`${p.level.toFixed?p.level.toFixed(0):p.level} ppg${p.asset_rank?' · keeper #'+p.asset_rank:''}${p.ir||p.status==="OUT"?' · out':''}`}));
@@ -4577,6 +4876,7 @@ function taRenderInputs(box){
   const pSel=(id,cur,autoTxt)=>`<select id="${id}">${["auto","rebuild","balanced","contend"].map(k=>`<option value="${k}" ${cur===k?"selected":""}>${k==="auto"?"Auto"+(autoTxt?" ("+autoTxt+")":""):TA_POST[k]}</option>`).join("")}</select>`;
   const tok=slTok(), ready=tok&&(TA.give.size||TA.get.size);
   box.innerHTML=`<details class="sec" open><summary><span class="secT">Trade analyzer</span></summary><div class="secB">
+    ${DL.hist.length?`<button type="button" class="tcBack" id="dlBack"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Previous deal</button>`:''}
     <div class="taTop"><label class="taF taPartnerF"><span>Trade with</span><select id="taPartner">${T.others.map(t=>`<option value="${t.id}" ${t.id===TA.partner?"selected":""}>${esc(t.abbrev)} · ${esc(t.name)}</option>`).join("")}</select></label>
       <label class="taF"><span>You are</span>${pSel("taPm",TA.pm,posture(T.me.id))}</label><label class="taF"><span>${esc(P.abbrev)} is</span>${pSel("taPt",TA.pt,posture(P.id))}</label></div>
     <div class="taCols">${picker("give","You give")}${picker("get","You get from "+esc(P.abbrev))}</div>
@@ -4584,12 +4884,16 @@ function taRenderInputs(box){
     <div class="taRun"><label class="taF taLamF"><span>Future weight <b id="taLamV">${TA.lam.toFixed(2)}</b></span><input type="range" id="taLam" min="0" max="0.4" step="0.01" value="${TA.lam}"></label>
       <button type="button" id="taGo" class="taGo" ${ready?"":"disabled"}>Run full analysis</button></div>
     <div id="taStatus" class="note" style="margin-top:.3rem">${TA.status||(tok?"":"<span class=hint>Needs the GitHub token from Set lineup in ESPN.</span>")}</div>
-    <div id="taResult">${TA.res?taResultHtml(TA.res):""}</div></div></details>`;
+    <div id="taResult">${TA.res?taResultHtml(TA.res):""}</div>
+    <div id="taTweaks"></div>
+    <h3 class="tcH3">Talks with ${esc(P.abbrev)}</h3><div id="taTalks"></div></div></details>`;
   const on=(sel,ev,fn)=>box.querySelectorAll(sel).forEach(e=>e.addEventListener(ev,fn));
   const changed=()=>{ TA.res=null; taRenderInputs(box); };
-  on("#taPartner","change",e=>{ TA.partner=+e.target.value; TA.get=new Set(); TA.res=null; TA.status=""; taRenderInputs(box); });
-  on("#taPm","change",e=>{ TA.pm=e.target.value; });
-  on("#taPt","change",e=>{ TA.pt=e.target.value; });
+  on("#dlBack","click",()=>{ const h=DL.hist.pop(); TA.partner=h.partner; TA.give=new Set(h.give); TA.get=new Set(h.get); TA.res=h.res; TA.status=""; TA.rid=null; taRenderInputs(box); });
+  on("#taPartner","change",e=>{ TA.partner=+e.target.value; TA.get=new Set(); TA.res=null; DL.hist=[]; TA.status=""; taRenderInputs(box); });
+  on("#taPm","change",e=>{ TA.pm=e.target.value; DL.full.clear(); });
+  on("#taPt","change",e=>{ TA.pt=e.target.value; DL.full.clear(); });
+  on("#taLam","change",()=>DL.full.clear());
   const showRes=inp=>{ const kind=inp.dataset.k, set=kind==="give"?TA.give:TA.get, q=nname(inp.value), res=box.querySelector(`.taRes[data-k="${kind}"]`);
     const hits=ITEMS[kind].filter(x=>!set.has(x.id)&&(!q||nname(x.name).includes(q))).slice(0,q?8:6);
     res.innerHTML=hits.length?hits.map(x=>`<button type="button" class="taOpt" data-id="${esc(String(x.id))}"><b>${esc(x.name)}</b><span>${esc(x.sub)}</span></button>`).join(''):'<div class="hint" style="padding:.5rem .6rem">No match</div>';
@@ -4603,6 +4907,16 @@ function taRenderInputs(box){
   on("#taLam","input",e=>{ TA.lam=+e.target.value; box.querySelector("#taLamV").textContent=TA.lam.toFixed(2); });
   on("#taGo","click",()=>taRun(box));
   taInstant(box);
+  tkPanel(box.querySelector("#taTalks"),TA.partner,()=>taRenderInputs(box));
+  on("[data-dlo]","click",async e=>{ const d=dlSides(), by=e.currentTarget.dataset.dlo, tid=TA.partner; e.currentTarget.disabled=true;
+    try{ await tkSave(doc=>tkApply(doc,tid,[],[{give:d.g.map(tkKey),get:d.r.map(tkKey),by,res:"sent"}],"")); taRenderInputs(box); }catch(x){ TA.status=`<span style="color:var(--warn)">${esc(x.message)}</span>`; taRenderInputs(box); } });
+  dlRender(box);
+}
+/* has this exact deal been offered? if not, one tap logs it */
+function dlOffer(d){
+  const g=d.g.map(tkKey), r=d.r.map(tkKey), o=TK.doc.offers.find(o=>o.tid===TA.partner&&tkSame(o.give,g)&&tkSame(o.get,r));
+  return o?`<div class="dlOff"><span class="tag t-${TK_RES[o.res][1]}">${o.by==='them'?'They offered this':'You offered this'} ${tkDay(o.at)}${o.res==='sent'?'':' · '+(o.res==='passed'?(o.by==='them'?'you passed':'they passed'):'accepted')}</span></div>`
+    :`<div class="dlOff"><button type="button" class="btn ghost" data-dlo="me">I offered this</button><button type="button" class="btn ghost" data-dlo="them">They offered this</button></div>`;
 }
 function taResultHtml(r){
   if(r.error) return `<div class="note" style="color:var(--warn)">${esc(r.error)}</div>`;
@@ -4611,7 +4925,7 @@ function taResultHtml(r){
   const good=r.verdict.indexOf("good for you")===0, bad=r.verdict.indexOf("bad for you")===0;
   const ba=(a,b,dd,th)=>`${a} → <b>${b}</b>${dd!=null?` <em class="${cl(dd,th)}">${sg(dd,1)}</em>`:''}`;
   const row=(l,a,b)=>`<span class="l">${l}</span><span>${a}</span><span>${b}</span>`;
-  const band=r.market.band;
+  const ds=TB?dlSides():null, band=ds&&ds.g.length&&ds.r.length?tcAccept(ds.g,ds.r).band:r.market.band;
   return `<div class="tradeCard taOut">
     <div class="taVerdict ${good?'good':(bad?'bad':'')}">${esc(r.verdict.charAt(0).toUpperCase()+r.verdict.slice(1))}</div>
     <div class="taDeal"><span>Give <b>${r.give.map(esc).join(" + ")}</b></span><span>Get <b>${r.get.map(esc).join(" + ")}</b></span></div>
@@ -4631,11 +4945,13 @@ function taResultHtml(r){
 async function taRun(box){
   const T=taTeams(); const P=T.others.find(t=>t.id===TA.partner); const st=box.querySelector("#taStatus"), say=m=>{ TA.status=m; if(st) st.innerHTML=m; };
   const names=(team,set)=>team.roster.filter(p=>set.has(p.id)).map(p=>p.name).concat([...set].filter(k=>typeof k==="string")).join(";");
-  const rid=Date.now().toString(36); TA.rid=rid; TA.res=null; const out=box.querySelector("#taResult"); if(out) out.innerHTML="";
+  const rid=Date.now().toString(36); TA.rid=rid; TA.res=null;
+  const ds=dlSides(), nm=x=>x.pick?x.k:x.n, send=ds&&DL.cur?DL.cur.send:[], alts=send.map(c=>({give:c.g.map(nm),get:c.r.map(nm)}));       // the suggested changes ride along
+  const out=box.querySelector("#taResult"); if(out) out.innerHTML="";
   try{
     say("Sending to GitHub...");
     const r=await fetch(`https://api.github.com/repos/${SL_REPO}/actions/workflows/trade-analyze.yml/dispatches`,{method:"POST",headers:{Authorization:"Bearer "+slTok(),Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json"},
-      body:JSON.stringify({ref:"main",inputs:{partner:P.abbrev,give:names(T.me,TA.give),get:names(P,TA.get),posture_me:TA.pm,posture_them:TA.pt,future_lambda:String(TA.lam),rid}})});
+      body:JSON.stringify({ref:"main",inputs:{partner:P.abbrev,give:names(T.me,TA.give),get:names(P,TA.get),posture_me:TA.pm,posture_them:TA.pt==="auto"?(tkPosture(P.id)||"auto"):TA.pt,future_lambda:String(TA.lam),alts:JSON.stringify(alts),rid}})});
     if(r.status!==204) throw new Error(r.status===401||r.status===403?"GitHub rejected the token. Check that it has Actions read and write access on this repository, and has not expired.":"GitHub returned status "+r.status);
   }catch(e){ say(`<span style="color:var(--warn)">${esc(e.message)}</span>`); return; }
   say("Running. This takes about a minute...");
@@ -4644,7 +4960,9 @@ async function taRun(box){
     if(TA.rid!==rid) return;
     try{
       const j=await ghFile('trade-data','trade_result.json');
-      if(j&&j.rid===rid){ TA.res=j; say(""); const o2=box.querySelector("#taResult"); if(o2) o2.innerHTML=taResultHtml(j); return; }
+      if(j&&j.rid===rid){ TA.res=j; say(""); if(ds&&!j.error){ DL.full.set(dlKey(ds.g,ds.r),j);
+          const sig=(g,r)=>JSON.stringify([g,r]); for(const x of j.alts||[]){ const c=send.find(c=>sig(c.g.map(nm),c.r.map(nm))===sig(x.ask.give,x.ask.get)); if(c) DL.full.set(c.key,x); } }
+        const b2=document.getElementById("taBox"); if(b2&&b2.querySelector("#taResult")) taRenderInputs(b2); return; }
     }catch(e){}
   }
   say("Still running after several minutes. Open GitHub Actions and check the Trade analyzer workflow.");

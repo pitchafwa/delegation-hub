@@ -98,10 +98,103 @@ async function ask(req, env) {
   return json({ ask: out });
 }
 
+// ---- Talks (2026-12-22, Tommy): what other owners say in trade conversations. One private JSON document in R2, read and written by the Trades page.
+// GET /api/talks -> {doc, rev}; PUT /api/talks {doc, rev} -> {rev} (409 + the current copy when another device saved first).
+// POST /api/talks/read {text, ctx} -> {read}: a language model (Workers AI) sorts a pasted conversation into tags. Tommy confirms them before
+// anything is saved; the model gives no numbers and no advice.
+const TALKS_KEY = 'private/talks.json';
+const TALK_LLM = '@cf/openai/gpt-oss-120b';      // compared on 8 sample conversations 2026-12-22: Ask's llama-3.3-70b mixed up who said what
+const TALK_POS = ['PG', 'SG', 'SF', 'PF', 'C'];
+const TALK_GOALS = ['win_now', 'rebuild', 'wants_picks', 'wants_youth', 'consolidate', 'needs_depth', 'injuries'];
+const posArr = { type: 'array', items: { type: 'string', enum: TALK_POS } };
+const TALK_SCHEMA = {
+  type: 'object',
+  properties: {
+    owner_said: strArr,
+    their_players: { type: 'array', items: { type: 'object', properties: { player: { type: 'string' }, stance: { type: 'string', enum: ['no', 'not_now', 'open'] }, why: { type: 'string' } }, required: ['player', 'stance', 'why'] } },
+    cannot_spare_positions: posArr, cannot_spare_why: { type: 'string' },
+    asked_about: strArr, not_interested_in: strArr, wants_positions: posArr,
+    goals: { type: 'array', items: { type: 'string', enum: TALK_GOALS } },
+    offers: { type: 'array', items: { type: 'object', properties: { i_give: strArr, i_get: strArr, proposed_by: { type: 'string', enum: ['user', 'owner'] }, result: { type: 'string', enum: ['passed', 'waiting', 'accepted'] } }, required: ['i_give', 'i_get', 'proposed_by', 'result'] } },
+  },
+  required: ['owner_said', 'their_players', 'cannot_spare_positions', 'cannot_spare_why', 'asked_about', 'not_interested_in', 'wants_positions', 'goals', 'offers'],
+};
+
+function talkPrompt(c) {
+  return `You sort notes from fantasy basketball trade conversations into fixed fields. The note is written by the user, whose team is ${c.me}. "I" and "me" are the user. "He", "she", "they", "Them:" or "the owner" is the other team's owner. In a pasted chat with no names, work out who is who from the players each side owns.
+The USER's players: ${c.mine.join(', ')}.
+The OTHER OWNER's players (team ${c.team}): ${c.theirs.join(', ')}.
+${c.named.length ? `Names that appear in the note: ${c.named.join('; ')}.
+` : ''}
+Record only what the OTHER OWNER said, asked or decided. What the user said, guessed or suggested is not the owner's view: never record the user's own reasoning, needs or suggestions.
+- owner_said: first, go through the note in order and list each thing the OTHER OWNER said, asked or decided, in a few words each, with the player it is about ("not trading Suggs while he is hot"). Skip everything the user said. Fill every other field only from this list.
+- their_players: the other owner's OWN players he took a position on. stance: no = will not trade him; not_now = not at the moment ("not while he's hot", "maybe later"); open = willing to trade him. why = his reason in under 8 words, or "". "I'd listen on X", "X is available" = open. "X is untouchable" = no. Include a player only when the owner spoke about that player himself, not when he only refused a package.
+- cannot_spare_positions: positions the owner said he can't give up. Forwards = SF, PF. Guards = PG, SG. Bigs = PF, C. Centers = C. cannot_spare_why = his reason in under 8 words, or "".
+- asked_about: the USER's players the owner asked for or showed interest in.
+- not_interested_in: the USER's players the owner said he does not want.
+- wants_positions: positions the owner said he wants to add. Leave empty when only the user suggested them.
+- goals: only when the owner said so. win_now ("going for it"), rebuild ("season's cooked", "playing for next year"), wants_picks ("more interested in picks"), wants_youth, consolidate (wants fewer, better players), needs_depth, injuries (needs healthy players).
+- offers: EVERY specific trade proposed, by either side, including ones the owner turned down (result passed). Whoever proposed it, i_give is always the USER's players and i_get is always the OTHER OWNER's players. proposed_by: user when the note says "I sent", "I offered", "I asked about swapping"; owner when the owner named the trade ("she'd do Randle for Fears") (full names; a draft pick as "1st round pick" etc.). result: passed = turned down, accepted, waiting = no answer yet. A question about availability, a joke ("probably Flagg lol") or an offer with one side missing is not an offer.
+Use full player names from the lists above; expand nicknames and initials (CMB = Collin Murray-Boyles). When a last name fits players on both sides, pick by the sense: an owner lists, protects or "listens on" his OWN players and asks for the user's. Never invent anything the note does not say. Leave fields empty when the note is silent.`;
+}
+
+async function talksRead(req, env) {
+  if (req.method !== 'POST') return json({ error: 'Use POST' }, 405);
+  if (!env.AI) return json({ error: 'Reading notes isn’t available right now' }, 503);
+  let body; const raw = await req.text();
+  if (raw.length > 40000) return json({ error: 'Too much data' }, 413);
+  try { body = JSON.parse(raw); } catch { return json({ error: 'Bad data' }, 400); }
+  const text = typeof body.text === 'string' ? body.text.trim().slice(0, 4000) : '';
+  if (text.length < 8) return json({ error: 'Write what they said first' }, 400);
+  const s = (x, n, len = 60) => (Array.isArray(x) ? x : []).filter(v => typeof v === 'string' && v.trim()).map(v => v.trim().slice(0, len)).slice(0, n);
+  const c = body.ctx || {};
+  const ctx = { me: String(c.me || '').slice(0, 8), team: String(c.team || '').slice(0, 8), mine: s(c.mine, 30), theirs: s(c.theirs, 30), named: s(c.named, 30, 160) };
+  if (!ctx.team || !ctx.theirs.length) return json({ error: 'Pick the owner first' }, 400);
+  let a;
+  try {
+    const r = await env.AI.run(TALK_LLM, {
+      messages: [{ role: 'system', content: talkPrompt(ctx) }, { role: 'user', content: text }],
+      response_format: { type: 'json_schema', json_schema: { name: 'talk', schema: TALK_SCHEMA } }, max_tokens: 3000, temperature: 0,
+    });
+    const t = r.response ?? r.choices?.[0]?.message?.content;
+    a = typeof t === 'string' ? JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)) : t;
+  } catch (e) {
+    console.error('talks read failed', e && e.message);
+    return json({ error: 'Couldn’t read that just now. Try again, or add tags yourself.' }, 502);
+  }
+  const arr = x => (Array.isArray(x) ? x : []), str = (x, n) => (typeof x === 'string' ? x.trim().slice(0, n) : '');
+  const pos = x => arr(x).filter(p => TALK_POS.includes(p)).slice(0, 5);
+  return json({ read: {
+    their_players: arr(a.their_players).filter(x => x && str(x.player, 60) && ['no', 'not_now', 'open'].includes(x.stance)).slice(0, 12).map(x => ({ player: str(x.player, 60), stance: x.stance, why: str(x.why, 90) })),
+    cannot_spare_positions: pos(a.cannot_spare_positions), cannot_spare_why: str(a.cannot_spare_why, 90),
+    asked_about: s(a.asked_about, 10), not_interested_in: s(a.not_interested_in, 10), wants_positions: pos(a.wants_positions),
+    goals: arr(a.goals).filter(g => TALK_GOALS.includes(g)).slice(0, 7),
+    offers: arr(a.offers).filter(o => o && arr(o.i_give).length && arr(o.i_get).length).slice(0, 6).map(o => ({ i_give: s(o.i_give, 5), i_get: s(o.i_get, 5), made_by: o.proposed_by === 'owner' ? 'them' : 'me', result: ['passed', 'waiting', 'accepted'].includes(o.result) ? o.result : 'waiting' })),
+  } });
+}
+
+async function talks(req, env) {
+  if (!env.DATA) return json({ error: 'Notes storage isn’t set up' }, 503);
+  const load = async () => { const o = await env.DATA.get(TALKS_KEY); return o ? { doc: await o.json(), rev: o.etag } : { doc: null, rev: null }; };
+  if (req.method === 'GET') return json(await load());
+  if (req.method !== 'PUT') return json({ error: 'Use GET or PUT' }, 405);
+  const raw = await req.text();
+  if (raw.length > 500000) return json({ error: 'Too many notes to save' }, 413);
+  let b; try { b = JSON.parse(raw); } catch { return json({ error: 'Bad data' }, 400); }
+  const d = b.doc;
+  if (!d || !Array.isArray(d.facts) || !Array.isArray(d.offers) || !Array.isArray(d.notes)) return json({ error: 'Bad data' }, 400);
+  const cond = b.rev ? { etagMatches: String(b.rev) } : { etagDoesNotMatch: '*' };       // first save: only if nothing is there yet
+  const put = await env.DATA.put(TALKS_KEY, JSON.stringify(d), { onlyIf: cond, httpMetadata: { contentType: 'application/json' } });
+  if (!put) return json({ error: 'conflict', ...(await load()) }, 409);
+  return json({ rev: put.etag });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === '/api/ask') return ask(request, env);
+    if (url.pathname === '/api/talks') return talks(request, env);
+    if (url.pathname === '/api/talks/read') return talksRead(request, env);
     if (url.pathname.startsWith('/api/')) return json({ error: 'not found' }, 404);
     return env.ASSETS.fetch(request);
   },

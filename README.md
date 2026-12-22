@@ -9,7 +9,8 @@ preseason prediction ledger.
 
 ## Layout
 - `dashboard/` - the static site (`index.html` plus the JSON it reads).
-- `src/worker.js` + `wrangler.jsonc` - the Cloudflare Worker (static files, `/api/ask`).
+- `src/worker.js` + `wrangler.jsonc` - the Cloudflare Worker (static files, `/api/ask`, `/api/talks`). `wrangler.dev.jsonc` runs it locally (launch.json `hub-worker`, port 8791) with a local copy of the notes storage.
+- Trade talks (what owners told Tommy) live only in R2 `private/talks.json`, behind the site login: never copy them into the repo, logs or a public page.
 - `cloudflare/timer/` - the timer Worker that starts the GitHub workflows (schedule in `index.js`).
 - `ingest/research/` - all model and pipeline code. `ledger/` - what the plan projected and suggested.
 - `.github/workflows/` - refreshes, alerts, site buttons, deploy.

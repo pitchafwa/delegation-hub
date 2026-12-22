@@ -665,6 +665,9 @@ def find(roster, names):
     return out
 
 
+MAX_ALTS = 16           # suggested changes checked alongside one deal (about a second each)
+
+
 def evaluate(me_abbrev, partner_abbrev, give_names, get_names, posture_me="auto", posture_them="auto", n=20000, world=None, inp=None, future_lambda=None, rid=None):
     global FUTURE_LAMBDA, KEEP_PTS
     if future_lambda is not None:
@@ -790,10 +793,22 @@ if __name__ == "__main__":
     ap.add_argument("--out", default=None)
     ap.add_argument("--lambda", dest="lam", type=float, default=None)
     ap.add_argument("--rid", default=None)
+    ap.add_argument("--alts", default="", help='other deals with the same partner to check in the same run: JSON [{"give": [names], "get": [names]}, ...]')
     a = ap.parse_args()
     W = World()
+    inp = sim_inputs(W)
     me = a.me or W.wp["my_abbrev"]
-    r = evaluate(me, a.partner, [x.strip() for x in a.give.split(";") if x.strip()], [x.strip() for x in a.get.split(";") if x.strip()], a.posture_me, a.posture_them, a.n, world=W, future_lambda=a.lam, rid=a.rid)
+    r = evaluate(me, a.partner, [x.strip() for x in a.give.split(";") if x.strip()], [x.strip() for x in a.get.split(";") if x.strip()], a.posture_me, a.posture_them, a.n, world=W, inp=inp, future_lambda=a.lam, rid=a.rid)
     report(r)
+    # 2026-12-22 (Tommy): the page's suggested changes to this deal, each with its real numbers. One that fails is left out, never the whole run.
+    r["alts"] = []
+    for d in (json.loads(a.alts) if a.alts.strip() else [])[:MAX_ALTS]:
+        try:
+            x = evaluate(me, a.partner, list(d["give"]), list(d["get"]), a.posture_me, a.posture_them, a.n, world=W, inp=inp, future_lambda=a.lam)
+        except (Exception, SystemExit) as e:
+            print("alt skipped:", d, e)
+            continue
+        r["alts"].append({"ask": {"give": d["give"], "get": d["get"]}, **x})
+        print(f"ALT give {', '.join(x['give'])} get {', '.join(x['get'])}: {x['me']['value']['total']:+.2f}, {x['market']['band']}")
     if a.out:
         Path(a.out).write_text(json.dumps(r, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

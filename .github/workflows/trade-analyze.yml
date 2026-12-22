@@ -24,6 +24,9 @@ on:
       future_lambda:
         description: "weight on next years' keeper value (default 0.15)"
         default: "0.15"
+      alts:
+        description: "other deals to check in the same run, JSON [{give:[],get:[]}]"
+        default: ""
       rid:
         description: "request id from the page"
         default: ""
@@ -65,9 +68,10 @@ jobs:
           IN_PTH: ${{ inputs.posture_them }}
           IN_LAM: ${{ inputs.future_lambda }}
           IN_RID: ${{ inputs.rid }}
+          IN_ALTS: ${{ inputs.alts }}
         run: |
           mkdir -p "$GITHUB_WORKSPACE/trade_out"
-          python research/trade_value.py --partner "$IN_PARTNER" --give "$IN_GIVE" --get "$IN_GET" --posture-me "$IN_PME" --posture-them "$IN_PTH" --lambda "$IN_LAM" --rid "$IN_RID" --out "$GITHUB_WORKSPACE/trade_out/trade_result.json" \
+          python research/trade_value.py --partner "$IN_PARTNER" --give "$IN_GIVE" --get "$IN_GET" --posture-me "$IN_PME" --posture-them "$IN_PTH" --lambda "$IN_LAM" --rid "$IN_RID" --alts "$IN_ALTS" --out "$GITHUB_WORKSPACE/trade_out/trade_result.json" \
             || echo "{\"rid\":\"$IN_RID\",\"error\":\"The analysis failed. Check the player names and open the workflow run for details.\"}" > "$GITHUB_WORKSPACE/trade_out/trade_result.json"
 
       - name: Publish result

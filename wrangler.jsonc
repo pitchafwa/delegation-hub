@@ -11,5 +11,7 @@
     "run_worker_first": ["/api/*"]
   },
   // Workers AI: the language model behind Ask (src/worker.js /api/ask)
-  "ai": { "binding": "AI", "remote": true }
+  "ai": { "binding": "AI", "remote": true },
+  // Talks: what owners told Tommy (private/talks.json, never in the repo; src/worker.js /api/talks). Local dev uses a local copy, not the live file.
+  "r2_buckets": [{ "binding": "DATA", "bucket_name": "delegation-hub-data" }]
 }

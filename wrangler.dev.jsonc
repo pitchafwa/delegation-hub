@@ -1,0 +1,10 @@
+{
+  // Local preview of the whole site with /api/* (launch.json entry "hub-worker", port 8791). Never deployed: its own name keeps it off the live,
+  // login-protected address, and the notes storage (DATA) is a local copy, so testing never touches Tommy's real notes.
+  "name": "delegation-hub-dev",
+  "compatibility_date": "2026-11-13",
+  "main": "src/worker.js",
+  "assets": { "directory": "dashboard", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "ai": { "binding": "AI", "remote": true },
+  "r2_buckets": [{ "binding": "DATA", "bucket_name": "delegation-hub-data" }]
+}
