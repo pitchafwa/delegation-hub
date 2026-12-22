@@ -279,12 +279,16 @@ FA_ANCHOR, FA_SHRINK = 22.0, 0.6      # free agents are picked because they look
 # 2026-10-27 (Tommy approved): at least a flat markdown too. fa_gap_by_week.py (2024-25 and 2025-26 real rosters, DELCO pregame numbers): free agents at the
 # same DELCO level as rostered players were overrated ~5 pts more in matchup weeks 1-2 and ~2.5 more for the rest of the season, about the same from 20 to 28
 # (the proportional shrink alone took almost nothing off a 22-24 streamer); above ~28 the proportional shrink is the larger one and is kept.
-FA_FLAT = 5.0 if mp_id <= 2 else 2.5
+# 2026-12-22 (darko_mix_study.py, Tommy approved): 2.5 -> 3 on DELCO alone. With DARKO mixed in (DARKO_MIX below) most of the overrating is already gone, so the
+# flat part is 1 there: 3 on top of the mix would underrate them (best 10 free agents a day, next 3 games: miss 5.50 at 3, 5.15 at 1; 5.54 before both changes).
+FA_FLAT = 5.0 if mp_id <= 2 else 3.0
+FA_FLAT_MIX = 1.0
 
 
-def fa_mark(v):
+def fa_mark(v, pl=None):
     """a free agent's number for THIS WEEK's add decisions (see FA_SHRINK / FA_FLAT)"""
-    return min(v - FA_FLAT, FA_ANCHOR + FA_SHRINK * (v - FA_ANCHOR))
+    flat = FA_FLAT_MIX if pl is not None and mixed(pl) else FA_FLAT
+    return min(v - flat, FA_ANCHOR + FA_SHRINK * (v - FA_ANCHOR))
 try:
     import nba_injury_reports as NIR
     OFFICIAL, OFFICIAL_AT = NIR.latest_statuses()
@@ -326,10 +330,19 @@ print("form split loaded for", len(FORM), "players")
 # minutes, scoring and situation, with a measured weight for each distance after his last game (model A, RESEARCH_short_term_projection_plan.md;
 # redraft_data.json st_dl / st_d0, built daily on the PC; buckets in st_model.json). Replaced v1 (st_delta, which faded 100/60/30%) and, before that,
 # ESPN's season projection + last-15 average. v1 is still logged ("st_v1") for the Dec 14 blend study.
+# DARKO_MIX (2026-12-22, Tommy approved; darko_mix_study.py): wherever this number is used (no DailyFantasyFuel or Vegas number for the day) it is half DARKO.
+# Later dates, never fitted: tonight without DFF 9.17 -> 8.81, next 3 games 6.37 -> 5.97, games 4-6 6.38 -> 6.25. Rest-of-season numbers stay DELCO alone
+# (long_level). Skipped when DARKO's own date is more than 5 days old. DARKO_MIX=0 restores DELCO alone.
+DARKO_MIX = float(os.environ.get("DARKO_MIX", "0.5"))
 try:
-    ST = {int(r["id"]): r for r in json.load(open(HUB / "redraft_data.json", encoding="utf-8"))["players"] if r.get("st_dl")}
+    _rdj = json.load(open(HUB / "redraft_data.json", encoding="utf-8"))
+    ST = {int(r["id"]): r for r in _rdj["players"] if r.get("st_dl")}
+    if not _rdj.get("darko_asof") or (today - date.fromisoformat(_rdj["darko_asof"][:10])).days > 5:
+        DARKO_MIX = 0.0
+        print("DARKO missing or more than 5 days old: next-few-days numbers are DELCO alone")
 except Exception:
     ST = {}
+    DARKO_MIX = 0.0
 ST_BUCKETS = json.load(open(Path(__file__).resolve().parent / "st_model.json", encoding="utf-8"))["buckets"]
 
 
@@ -337,6 +350,16 @@ def st_delta_on(pl, d):
     """next-few-days DELCO change vs season DELCO for a game on date d (bucket = days after his last game)"""
     days = min(max((d - date.fromisoformat(pl["st_d0"])).days, 1), 14)
     return pl["st_dl"][next(i for i, (lo, hi) in enumerate(ST_BUCKETS) if lo <= days <= hi)]
+
+
+def mixed(pl):
+    return DARKO_MIX > 0 and pl.get("darko") is not None and "st_base" in pl
+
+
+def st_level(pl, delta):
+    """next-few-days number: season DELCO + its short-term change, mixed with DARKO (see DARKO_MIX)"""
+    v = max(0.0, pl["st_base"] + delta)
+    return (1 - DARKO_MIX) * v + DARKO_MIX * pl["darko"] if mixed(pl) else v
 
 
 def make_player(p, on_roster_slot=None):
@@ -368,9 +391,9 @@ def make_player(p, on_roster_slot=None):
     st_fields = {}
     # not for a player who is out now: the study only covers players in a playing stretch, and a player back from a long absence gets the post-return ramp instead
     if st and st_base and (p.injuryStatus or "ACTIVE") not in ("OUT", "INJURY_RESERVE", "SUSPENSION"):
-        st_fields = {"st_base": round(st_base, 1), "st_dl": st["st_dl"], "st_d0": st["st_d0"], "st_delta": st.get("st_delta")}
-        base = max(0.0, st_base + st_delta_on(st_fields, today))
-        src = "DELCO next days"
+        st_fields = {"st_base": round(st_base, 1), "st_dl": st["st_dl"], "st_d0": st["st_d0"], "st_delta": st.get("st_delta"), "darko": st.get("darko")}
+        base = st_level(st_fields, st_delta_on(st_fields, today))
+        src = "DELCO + DARKO next days" if mixed(st_fields) else "DELCO next days"
     return {**st_fields, "level_espn": level_espn, "espn_id": p.playerId, "name": p.name, "team": canon(p.proTeam or ""), "slots": [s for s in p.eligibleSlots if s in set(SLOTS)], "form": form, "level_pre": round(level_pre, 1),
             "status": p.injuryStatus or "ACTIVE", "level": round(base, 1), "src": src, "official": {},  "espn_level": espn_proj, "model_level": ours, "espn_avg": (p.stats.get(f"{SEASON_ID}_projected") or {}).get("avg"), "hub_id": hp["id"] if hp else None, "hist_n": len((hp or {}).get("history_years") or []),
             "ir": on_roster_slot == "IR", "asset_rank": ASSET_RANK.get(hp["id"]) if hp else None, "kind": hp.get("kind") if hp else None,
@@ -386,9 +409,9 @@ def level_on(pl, d):
     elif pl.get("dfs_carry"):                       # a free agent the daily table has priced for a day already posted: his current role is the better guide for the days not posted yet
         base = DFSP.FA_CARRY * pl["dfs_carry"] + (1 - DFSP.FA_CARRY) * pl["level"] + pl.get("boost", {}).get(iso, 0.0)
     elif "st_base" in pl and not pl.get("ramp_by_date"):     # next-few-days DELCO, fading back to the season number for games further out (not on top of a post-return ramp)
-        base = max(0.0, pl["st_base"] + st_delta_on(pl, d))
+        base = st_level(pl, st_delta_on(pl, d))
         if pl.get("is_fa"):                          # the same free-agent shrink as pl["level"] (2026-10-27: this path skipped it from 10-26, so FA adds looked ~6 pts too good)
-            base = fa_mark(base)
+            base = fa_mark(base, pl)
         base += pl.get("boost", {}).get(iso, 0.0)
     else:
         base = pl["level"] + pl.get("boost", {}).get(iso, 0.0)
@@ -783,7 +806,7 @@ fa_players = _tag_waivers([make_player(p) for p in lg.free_agents(size=400)])   
 for _p in fa_players:
     _p["is_fa"] = True
     _p["level_raw"] = _p["level"]                                             # true level, before the weekly-decision shrink below
-    _p["level"] = round(fa_mark(_p["level"]), 1)  # shrink toward replacement for THIS WEEK's add decision only (see FA_SHRINK's comment) -- a
+    _p["level"] = round(fa_mark(_p["level"], _p), 1)  # shrink toward replacement for THIS WEEK's add decision only (see FA_SHRINK's comment) -- a
                                                                                 # long-horizon evaluation (Long-term adds) should use level_raw instead; see build_schedule_plan.py
 fa_players = [p for p in fa_players if p["level"] > 0 and p["team"] and on_nba_roster(p["name"]) and any(plays(p["team"], d) for d in plan_days + LOOK_DAYS)]
 # an add cannot use tonight's game once it has started or is about to (10 minutes to make the move): he joins from tomorrow (2026-10-26: a 7:12pm plan's add for an
@@ -1349,7 +1372,9 @@ for pl in [x for rr in rosters.values() for x in rr] + fa_players:
                          # added 2026-10-26: the next-few-days DELCO number and the ESPN-based number it replaced (for the Dec 14 blend study)
                          "st": round(pl["st_base"] + st_delta_on(pl, today), 1) if "st_base" in pl else "", "level_espn": pl.get("level_espn") or "",
                          # added 2026-10-26 with model A: the v1 number it replaced
-                         "st_v1": round(pl["st_base"] + pl["st_delta"], 1) if pl.get("st_delta") is not None else ""})
+                         "st_v1": round(pl["st_base"] + pl["st_delta"], 1) if pl.get("st_delta") is not None else "",
+                         # added 2026-12-22: DARKO as mixed into the level ("st" stays DELCO alone)
+                         "darko": pl["darko"] if mixed(pl) else ""})
     seen_log.add(key)
 if new_rows and not os.environ.get("WP_OUT") and not os.environ.get("PLAN_TODAY") and not _c0 and not UNLOCK_HOLD_COST and not os.environ.get("UNLOCK_DEBUG"):          # a simulated day must never write the projection log the blend study grades
     fields = list(new_rows[0].keys())
@@ -1470,8 +1495,8 @@ def short_level(p):
     if not PICKUP_HORIZON:
         return long_level(p)
     if p.get("st_base") is not None and p.get("st_dl") and not p.get("ramp_by_date"):
-        v = max(0.0, p["st_base"] + p["st_dl"][-1])
-        return fa_mark(v) if p.get("is_fa") else v
+        v = st_level(p, p["st_dl"][-1])
+        return fa_mark(v, p) if p.get("is_fa") else v
     return long_level(p)
 
 
@@ -2394,7 +2419,7 @@ def build_stash():
         f = make_player(_p)
         f["is_fa"] = True
         f["level_raw"] = f["level"]                                            # true level, before the weekly-decision shrink -- see build_week_plan.py's fa_players comment
-        f["level"] = round(fa_mark(f["level"]), 1)
+        f["level"] = round(fa_mark(f["level"], f), 1)
         if FA_ANCHOR + FA_SHRINK * (f["level_raw"] - FA_ANCHOR) < 18 or not f["team"]:      # the stash cut-off as it was before FA_FLAT (a stash is a long-run call)
             continue
         hp = hub_player(_p.playerId, _p.name)
