@@ -72,3 +72,4 @@ Standing rules. BACKLOG.md has the build history and study results; add to this 
 
 - **How sure is a move (2026-12-23, Tommy).** Words, never a percentage: Clear win, Likely win, Coin flip. Measured as points this week minus the later cost, against leaving the roster alone, with every start counted on the day the cap is crossed. The label does not change which moves are suggested or their order. Moves made mostly for later weeks carry no label.
 - **Games missed (2026-12-23, Tommy).** One count everywhere: team games since he last played, from ESPN's game logs and the schedule. An IR spot says nothing about how long he has been out.
+- **Starts near the cap (2026-12-23, Tommy).** Expected starts are never rounded and treated as certain: gains, start/sit and the week's total all use the spread of how many will play, with bench players covering absences.

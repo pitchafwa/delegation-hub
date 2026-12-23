@@ -49,6 +49,8 @@ ADDS_PER_DAY = 8 / 7
 WEEK_SD = 253.0                             # measured week-to-week SD of a team's weekly points (2025-26)
 from team_abbr import canon, is_cup_final
 import late_swap as LS
+import numpy as np
+import start_count as SC
 ET = ZoneInfo("America/New_York")
 
 
@@ -534,6 +536,11 @@ def slot_matcher(cands):
     return accepted
 
 
+# STARTS NEAR THE CAP (2026-12-23, Tommy; start_count.py, start_count_study.py): starts are a spread of outcomes with the bench covering absences, not a rounded, certain count.
+# On moves near the cap since 11-20 the promised gain was 8.8 too high under the old rule, 1.8 now, and its start/sit choices scored 18 more a rest of week. START_COUNT=old = old rule.
+START_COUNT = os.environ.get("START_COUNT", "cover")
+
+
 def day_options(roster, d):
     """best achievable expected points when starting exactly m players (m=0..M), the players used, and expected starts."""
     cands = []
@@ -556,7 +563,12 @@ def day_options(roster, d):
         vals.append(vals[-1] + ef)
         cnt.append(cnt[-1] + p)
         order.append(ci)
-    return cands, order, vals, cnt
+    if START_COUNT == "old":
+        return cands, order, vals, cnt, None
+    used = set(order)
+    lv = lambda c: (c[0] / c[2], c[2])                                       # (points if he plays, chance)
+    arr = SC.cover(tuple(sorted((lv(cands[i]) for i in order), reverse=True)), tuple(lv(c) for i, c in enumerate(cands) if i not in used))
+    return cands, order, arr[0].tolist(), (arr[1] @ np.arange(arr[1].shape[1])).tolist(), arr
 
 
 def starts_with_cover(cands, n_draw=300):
@@ -650,7 +662,7 @@ def plan_team(roster, c0=0.0, detail=False, days_=None, cap_=None, lateswap=Fals
         key = (di, c)
         if key in memo:
             return memo[key]
-        cands, order, vals, cnt = opts[di]
+        cands, order, vals, cnt, _ = opts[di]
         if c >= capv:                       # locked: nothing counts for the rest of the matchup
             memo[key] = (0.0, None)
             return memo[key]
@@ -663,13 +675,18 @@ def plan_team(roster, c0=0.0, detail=False, days_=None, cap_=None, lateswap=Fals
         memo[key] = top
         return top
 
-    total = best(0, int(round(c0)))[0]
+    if START_COUNT != "old":
+        room0 = int(round(c0))
+        total, picks = SC.solve([o[4] for o in opts], int(capv) - room0)
+        best = lambda di, c: (None, int(picks[di][min(max(c - room0, 0), len(picks[di]) - 1)]))
+    else:
+        total = best(0, int(round(c0)))[0]
     if not detail:
         return total
     rows, c = [], int(round(c0))
     naive_c, naive_total = c, 0.0
     for di, d in enumerate(pdays):
-        cands, order, vals, cnt = opts[di]
+        cands, order, vals, cnt, _ = opts[di]
         locked = c >= capv
         m = 0 if locked else best(di, c)[1]
         chosen = [cands[order[k]][1] for k in range(m)]
@@ -707,6 +724,8 @@ def plan_team(roster, c0=0.0, detail=False, days_=None, cap_=None, lateswap=Fals
             naive_total += vals[-1]
             naive_c += cnt[-1]
         c = int(round(c_after))
+    if START_COUNT != "old":                                        # starting everyone every day, counted the same way
+        naive_total = SC.solve([(o[4][0][-1:], o[4][1][-1:]) for o in opts], int(capv) - int(round(c0)))[0]
     return total, rows, naive_total
 
 
