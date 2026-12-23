@@ -48,6 +48,14 @@ jobs:
         working-directory: ingest
         run: python research/dfs_monitor.py
 
+      - name: Kalshi player props (private)
+        # 2026-12-23: hourly, and every 10 minutes before a tip (pull_kalshi_props.py decides). Only counts are printed: the repo and its logs are public.
+        continue-on-error: true
+        timeout-minutes: 4
+        run: |
+          (cd ingest && python research/pull_kalshi_props.py "$RUNNER_TEMP/kalshi")
+          if [ -d "$RUNNER_TEMP/kalshi" ]; then aws s3 cp "$RUNNER_TEMP/kalshi" "s3://$BUCKET/private/kalshi_props/" --recursive --endpoint-url "$R2" --only-show-errors; fi
+
       - name: Save
         run: |
           tar -czf dfs.tar.gz -C ingest/research/data dfs

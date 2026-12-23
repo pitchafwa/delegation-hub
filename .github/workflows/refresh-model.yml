@@ -57,6 +57,20 @@ jobs:
           git checkout -- ingest/research/data
           du -sh ingest/research/data
 
+      - name: Yesterday's Kalshi closing prices (private)
+        # 2026-12-23: before the refresh, so the DELCO rates do not include the games being priced. data/kalshi_props/ is git-ignored and travels with the model data.
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          mkdir -p ingest/research/data/kalshi_props
+          [ -f ingest/research/data/kalshi_props/closing.csv ] || aws s3 cp "s3://$BUCKET/private/kalshi_seed/" ingest/research/data/kalshi_props/ --recursive --endpoint-url "$R2" --only-show-errors || true
+          for i in 1 2 3 4 5; do
+            d=$(TZ=America/New_York date -d "$i days ago" +%F)
+            aws s3 cp "s3://$BUCKET/private/kalshi_props/$d/" "$RUNNER_TEMP/kalshi/$d/" --recursive --endpoint-url "$R2" --only-show-errors || true
+          done
+          mkdir -p "$RUNNER_TEMP/kalshi"
+          cd ingest && python research/kalshi_closing.py "$RUNNER_TEMP/kalshi"
+
       - name: Daily model refresh
         id: refresh
         working-directory: ingest
