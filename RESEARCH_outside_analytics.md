@@ -7,13 +7,17 @@ Limits: many sources were only seen as search summaries. Dunks & Threes (EPM), T
 ## Ideas, in recommended order (each needs Tommy's go-ahead)
 | # | Idea | Evidence | Catch |
 |---|---|---|---|
-| 1 | NBA trade odds on player cards, trade sheets and keepers | Kalshi's public feed has 45 players priced (series KXNBATRADE, "before Feb 12, 2027") plus next-team markets. Our own study: team-changers' next-season rate is ~27% less predictable | Thin markets, median bid-ask gap 8 points: show a range. Check Kalshi's data terms first |
-| 2 | Log prediction-market props as another tonight number | 12-23: 153 players had points, rebounds and assists all priced, median gap 1-2 points; full ladders also give a range | Accuracy unknown: log and grade against DFF and Vegas before use. Same terms check |
+| 1 | Trade-talk tag from reporters, on player cards and trade sheets | NOT Kalshi odds (terms, see below). Bluesky, already used for player news: Michael Scotto and RealGM post trade news. Our own study: team-changers' next-season rate is ~27% less predictable | Says who is being talked about, not how likely. Rough keyword match so far; needs a filter for finished trades |
+| 2 | DROPPED: prediction-market props | Same Kalshi terms | - |
 | 3 | Fix the blank starter field, then add the starter signal to next-few-days DELCO | October test 2: a new starting job = +2.0 pts next game, +1.4 games 2-3, +1.1 games 4-9; overall miss only -0.013. It was shelved because no live starter feed existed; there is one now | Small on average; helps players whose role just changed |
-| 4 | Late-season shutdown risk by who gains from losing | New 3-2-1 lottery penalises the bottom three. Market win totals + who owns each 2027 first. Fills the pick-ownership gap in RESEARCH_tanking.md | Fold into the Feb 15 tanking review. Pick file has no license: private use only |
+| 4 | Late-season shutdown risk by who gains from losing | New 3-2-1 lottery penalises the bottom three. Standings and our own forecasts + who owns each 2027 first. Fills the pick-ownership gap in RESEARCH_tanking.md | Fold into the Feb 15 tanking review. Pick file has no license: private use only |
 | 5 | Price next year's league picks for a weak class | ESPN (12-10): executives liken 2027 to 2013 and 2024, and expect it to be thinned by college money | Class averages are noisy, and class strength did not help our rookie model |
 | 6 | "How sure is this move": rerun the plan with projections nudged | Optimizer's curse (Smith and Winkler 2006): the best-looking of many estimates is overstated on average. Our 6-12 point moves have no verdict yet | More compute; try on saved plans first |
 | 7 | Offer sets: 2-3 deals about equal to us, sent together | Leonardelli et al. 2019, six experiments: better outcomes and a more cooperative tone than one offer | General negotiation research, not fantasy trades |
+
+## Prediction markets: not allowed (checked 2026-12-23)
+- Kalshi's developer agreement (v1.1, 2023 PDF; the live page blocked automated reading, and the current docs still bind API users to the agreement) limits the API to a member's own trading, and bans collecting or storing its data for anything else, or sharing it. The survey itself read the feed a few times before this was checked; no prices were saved.
+- Polymarket's terms ban robots and data-gathering tools, and the US is a restricted jurisdiction.
 
 ## Bug found (not fixed)
 `pull_espn_box.py` line 176 reads `a.get("position")`; ESPN keeps the position under the athlete (`ath`). So `position` (the starter flag) is blank in box_v3_2026-27.csv for all 435 games. The raw cache is fine: 5 starters in 870 of 870 team-games, so the season can be refilled.
@@ -36,4 +40,4 @@ Limits: many sources were only seen as search summaries. Dunks & Threes (EPM), T
 - OpenFPL: https://arxiv.org/html/2508.09992v1 ; fantasy basketball: https://arxiv.org/abs/2307.02188
 - Optimizer's curse: https://scholars.duke.edu/publication/798952 ; offer sets: https://econpapers.repec.org/RePEc:eee:jobhdp:v:152:y:2019:i:c:p:64-83
 - Lottery: https://www.espn.com/nba/story/_/id/48903380/sources-nba-bog-votes-expand-lottery-disincentivizes-tanking ; 2027 class: https://abc11.com/post/2027-nba-draft-answering-big-questions-month-college-basketball-season/20141382/
-- Market feed: https://api.elections.kalshi.com/trade-api/v2/markets ; picks and tracking: https://github.com/gabriel1200/site_Data
+- Kalshi agreement: https://kalshi-public-docs.s3.amazonaws.com/Kalshi-Developer-Agreement.pdf ; Polymarket terms: https://polymarket.com/tos ; picks and tracking: https://github.com/gabriel1200/site_Data
