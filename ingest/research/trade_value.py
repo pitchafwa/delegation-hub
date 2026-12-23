@@ -563,8 +563,28 @@ KEEPERS_NEXT = 5                 # keepers per team next year (build_week_plan.K
 PICK_KEPT = KEEPERS_NEXT * 12    # players taken before next year's real round 1 (prices a pick like a player taken at that overall pick)
 
 
+# How strong the NBA draft class behind the next league draft is expected to be: -1 weak, 0 ordinary (or not listed). 2026-12-23 (Tommy: judge a class by its top PICKS, not by who turned
+# out best). Classes called weak beforehand: top-5 picks 8.1 points a game worse over three seasons. In a replay of this league's draft for 14 classes using draft-day knowledge only, league
+# picks 1-12 gave 4.4 less in weak classes, and allowing for it predicted the left-out class better (miss 2.86 -> 2.14 at the size used here: about half, because the labels were
+# collected afterwards and this league's own five drafts show no gain either way, 7.65 -> 7.70). Hyped classes were no better than ordinary ones, so there is no entry for "strong".
+# pick_class_study.py. Full through pick 6, fading to nothing by pick 24.
+CLASS_RATING = {2027: -1}
+CLASS_PTS = 2.0
+
+
+def class_year(today=None):
+    """the June NBA draft whose rookies are new in this league's next draft (held in October, just before the season opens)"""
+    d = today or date.today()
+    return d.year + (d >= date(d.year, 10, 20))
+
+
+def class_shift(slot, year=None):
+    """points a game added to what a next-draft pick brings, for the expected strength of that year's NBA class"""
+    return CLASS_RATING.get(year or class_year(), 0) * CLASS_PTS * min(1.0, max(0.0, (24 - slot) / 18.0))
+
+
 def pick_mu(slot):
-    return max(22.0, PICK_A + PICK_KR * KEEPERS_NEXT + PICK_TOP * math.exp(-(slot - 1) / PICK_TAU) - PICK_SLIDE * (slot - 1))
+    return max(22.0, PICK_A + PICK_KR * KEEPERS_NEXT + PICK_TOP * math.exp(-(slot - 1) / PICK_TAU) - PICK_SLIDE * (slot - 1) + class_shift(slot))
 
 
 def pick_sd(slot):

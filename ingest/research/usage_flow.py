@@ -25,6 +25,7 @@ _CLASSES = _M["pos_classes"]
 _COEF = np.array(_M["pos_coef"])
 _INT = np.array(_M["pos_intercept"])
 CAL_BINS, CAL = _M["cal_bins"], _M["cal"]
+SIZE_HI, SIZE = _M["size_games"], _M["size"]
 HAZ = {k: v for k, v in _M["hazard"].items()}
 _BINS, _LABELS = _M["hazard_bins"], _M["hazard_labels"]
 
@@ -85,12 +86,18 @@ def absence_survival(streak, k):
     return p
 
 
-def plan_boosts(days, team_players, absent, plays, team_game_no, w_recent=0.45, will_start=None):
+def size_of(games_missed):
+    """share of the boost still worth adding when an absent player has missed `games_missed` team games in a row (that day's game included). His teammates' next-few-days
+    numbers already hold most of it, and after about 8 games all of it (boost_size_study.py, 2026-12-23; before that: full size, 55% after 15 games)"""
+    return next((s for hi, s in zip(SIZE_HI, SIZE) if games_missed <= hi), 0.0)
+
+
+def plan_boosts(days, team_players, absent, plays, team_game_no, will_start=None):
     """Expected extra fantasy points per game for every teammate on each day.
        days            list of dates (objects with .isoformat())
        team_players    {team: [dict(id, fp, mpg, pos, name)]} for each NBA team (players who might play)
        absent          list of dict(id, team, status0 'Out'|'Doubtful'|'Questionable', streak int, listed {date_iso: status}, p_today for Q/D,
-                        back = ESPN's return date (iso) or None)
+                        back = ESPN's return date (iso) or None, missed = team games already missed in a row before today)
        plays(team, d)  whether the team plays that day;  team_game_no(team, d) = games the team plays between today and d (0 = today)
        will_start      optional {id: True/False}, confirmed tonight's starting lineup (see pull_lineups.py) -- only ever known for TODAY
                         (k==0; that source has no visibility into future days), so it's only consulted there.
@@ -127,21 +134,21 @@ def plan_boosts(days, team_players, absent, plays, team_game_no, w_recent=0.45, 
                 else:
                     p = 0.0
                 if p > 0.02:
-                    pmap[a["id"]] = (p, min(1.0, a["streak"] / 15.0) if a["status0"] == "Out" else 0.0)
+                    pmap[a["id"]] = (p, size_of(a["missed"] + k + 1))
             if not pmap:
                 continue
             pl = []
             for r in roster:
                 q = dict(r)
-                p, sk = pmap.get(r["id"], (0.0, 0.0))
-                q["p_out"], q["w"] = p, 1.0 - w_recent * sk
+                p, sz = pmap.get(r["id"], (0.0, 1.0))
+                q["p_out"], q["w"] = p, sz
                 if k == 0 and r["id"] in will_start:
                     q["will_start"] = will_start[r["id"]]
                 pl.append(q)
             up = uplifts(pl)
-            names = [r["name"] for r in roster if r["id"] in pmap and r["mpg"] >= 12]
+            names = [r["name"] for r in roster if r["id"] in pmap and r["mpg"] >= 12 and pmap[r["id"]][1] > 0.1]
             for r in roster:
                 v = up.get(r["id"], 0.0)
-                if v >= 0.3:
+                if v >= 0.1:
                     out[(r["id"], ds)] = {"delta": float(v), "because": names}
     return out

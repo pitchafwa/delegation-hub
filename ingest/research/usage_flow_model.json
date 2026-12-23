@@ -107,5 +107,4 @@
  ],
  "cal_note": "slope of actual gain on model uplift, out-of-time 2024-25/2025-26 (stable across both seasons), by the teammate's baseline fantasy points per game",
  "start_bonus": 7.57,
- "start_bonus_cap": 12.0
-}
+ "start_bonus_cap": 12.0, "size_games": [1, 3, 7, 14], "size": [0.52, 0.42, 0.27, 0.04]}

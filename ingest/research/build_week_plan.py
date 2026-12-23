@@ -778,13 +778,14 @@ def _tag_waivers(players):
 # a free agent must be on a real NBA roster (ESPN's team rosters, two-way players included) or have played this season (rotation_status.json). When the
 # roster pull fails or looks short, nobody is removed.
 _rk = lambda n: norm(n).replace(" ", "")
-NBA_ROSTER = {}
+NBA_ROSTER, NBA_ID = {}, {}          # name key -> team, name key -> ESPN id
 try:
     _tj = requests.get("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams", timeout=30).json()
     for _t in [x["team"] for x in _tj["sports"][0]["leagues"][0]["teams"]]:
         _rj = requests.get(f"https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/{_t['id']}/roster", timeout=30).json()
         for _a in _rj.get("athletes", []):
             NBA_ROSTER[_rk(_a["fullName"])] = canon(_t["abbreviation"])
+            NBA_ID[_rk(_a["fullName"])] = _a.get("id")
 except Exception as _ex:
     print("ESPN NBA rosters unavailable:", _ex)
 NBA_ROSTER_OK = len(NBA_ROSTER) >= 350
@@ -1127,9 +1128,28 @@ try:
     listed_by_key = {}
     for (gd_, k_), st_ in OFFICIAL.items():
         listed_by_key.setdefault(k_, {})[gd_] = st_
+    def games_missed(key, team):
+        """team games in a row this player has missed before today (his game log against the season schedule); None if unknown. The injury reports cannot say:
+        availability_state.out_streak stops at the first day his team is off (2026-12-23: too short for 36 of 41 players then listed out)."""
+        if today < SEASON_START:
+            return 0
+        eid = (espn_by_key.get(key) or {}).get("espn_id") or NBA_ID.get(key)
+        dates = AV.game_dates(int(eid)) if AV and eid else None
+        tds = [d_ for d_ in _ramp_team_dates.get(team, []) if d_ < today.isoformat()]
+        if dates is None or not tds:
+            return None
+        last = max((d_ for d_, v in dates.items() if v > 0), default="")
+        return sum(1 for d_ in tds if d_ > last)
+
     forced = {kof(n.strip()) for n in os.environ.get("USAGE_TEST_OUT", "").split(",") if n.strip()}       # testing only: pretend these players are OUT
-    absent = []
-    for k_ in set(listed_by_key) | {k for k, pl in espn_by_key.items() if pl["status"] in ("OUT", "INJURY_RESERVE") or pl["ir"]} | forced:
+    absent, n_unknown = [], 0
+    maybe_out = set(listed_by_key) | {k for k, pl in espn_by_key.items() if pl["status"] in ("OUT", "INJURY_RESERVE") or pl["ir"]} | forced
+    if AV:                                           # their game logs, eight at a time (cached for the loop below)
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(8) as _tx:
+            list(_tx.map(AV.game_dates, {int(e_) for k_ in maybe_out if k_ in tp_by_key and tp_by_key[k_][1]["mpg"] >= 12
+                                         for e_ in [(espn_by_key.get(k_) or {}).get("espn_id") or NBA_ID.get(k_)] if e_}))
+    for k_ in maybe_out:
         if k_ not in tp_by_key:
             continue
         tm_, pp_ = tp_by_key[k_]
@@ -1155,7 +1175,12 @@ try:
                 streak = max(streak, 8)   # ESPN says out and the report does not list him: a long-term absence -- unless he played in the last 3 days
                                           # (ESPN kept Curry's one-night rest flagged OUT the next morning: a full week's boost for his teammates, 2026-11-02)
         _bk = espn_back(pl_["espn_id"]) if (pl_ and status0 == "Out") else None
-        absent.append({"id": k_, "team": tm_, "status0": status0, "streak": streak, "listed": lst, "p_today": 0.5 if today_st == "Questionable" else 0.0,
+        missed = 0 if k_ in forced else games_missed(k_, tm_)
+        if missed is None:
+            missed, n_unknown = streak - 1, n_unknown + 1
+        else:
+            streak = missed + 1                      # the chance he is still out later follows the real count too
+        absent.append({"id": k_, "team": tm_, "status0": status0, "streak": streak, "missed": missed, "listed": lst, "p_today": 0.5 if today_st == "Questionable" else 0.0,
                        "back": _bk.isoformat() if _bk else None})
     tgn = lambda team, d: sum(1 for dd in plan_days if dd < d and plays(team, dd))
     # confirmed tonight's starting lineups (pull_lineups.py -- RotoWire, local daily refresh only, same-day only, UNVALIDATED against a real
@@ -1186,7 +1211,9 @@ try:
                 pl_.setdefault("boost_why", set()).update(b_["because"])
                 nb += 1
     owner_of = {kof(pp_["name"]): tm_ab for tm_ab, rr in [(t.team_abbrev, rosters[t.team_id]) for t in lg.teams] for pp_ in rr}
-    for a_ in sorted(absent, key=lambda a: -tp_by_key[a["id"]][1]["fp"])[:8]:
+    for a_ in sorted(absent, key=lambda a: -tp_by_key[a["id"]][1]["fp"]):
+        if len(OPPORTUNITIES) >= 8:
+            break
         tm_, pp_ = tp_by_key[a_["id"]]
         if pp_["mpg"] < 22 or a_["status0"] == "none":
             continue
@@ -1197,8 +1224,10 @@ try:
                 if mx_ >= 2.0 and pp_["name"] in pl_.get("boost_why", set()):
                     ben.append({"name": pl_["name"], "owner": owner_of.get(kof(pl_["name"])) or "FA", "delta": mx_, "level": pl_["level"], "espn_id": pl_["espn_id"]})
         ben.sort(key=lambda b: -b["delta"])
+        if not ben:
+            continue
         OPPORTUNITIES.append({"absent": {"name": pp_["name"], "team": tm_, "status": a_["status0"], "streak": a_["streak"], "fp": round(pp_["fp"], 1)}, "beneficiaries": ben[:6]})
-    USAGE = {"enabled": True, "absent": len(absent), "boosted": nb}
+    USAGE = {"enabled": True, "absent": len(absent), "boosted": nb, "missed_unknown": n_unknown}
     print("usage flow:", USAGE)
 except Exception as ex:                        # never let this break the plan
     print("usage flow unavailable:", repr(ex))
