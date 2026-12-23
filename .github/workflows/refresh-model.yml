@@ -75,6 +75,14 @@ jobs:
           set -o pipefail
           tar -C ingest/research -cf - data | zstd -T0 -3 -q | aws s3 cp - "s3://$BUCKET/cloud/data.tar.zst" --endpoint-url "$R2" --expected-size 3000000000
 
+      - name: Trade odds for the site (private)
+        # NBA trade odds (2026-12-23): only the hub's Worker reads this, behind the login (/api/trade-odds). Never committed or printed: the repo is public.
+        if: steps.refresh.outcome == 'success'
+        continue-on-error: true
+        run: |
+          f=ingest/research/data/trade_odds/latest.json
+          if [ -f "$f" ]; then aws s3 cp "$f" "s3://$BUCKET/private/trade_odds.json" --content-type application/json --endpoint-url "$R2"; fi
+
       - name: Run log
         if: always()
         uses: actions/upload-artifact@v4

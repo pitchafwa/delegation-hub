@@ -152,6 +152,7 @@ try:
         run("darko_log", "pull_darko.py")                 # DARKO projections (2026-11-09): logged privately for the Dec 14 blend study, and shown as "DARKO" on the player card / Redraft board; non-critical
         run("build_redraft", "build_redraft.py")          # rest-of-season board (ESPN projections, expected games, last-10 logs); non-critical
         run("pull_player_news", "pull_player_news.py")    # news blurbs for the player card (also runs in the game-day workflow); non-critical
+        run("trade_odds", "pull_trade_odds.py")           # Kalshi's NBA trade markets (2026-12-23): private, data/trade_odds/ only; refresh-model.yml copies it to R2; non-critical
     else:
         finish(False, "model chain failed; nothing published")
         sys.exit(1)

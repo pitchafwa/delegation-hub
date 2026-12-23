@@ -192,11 +192,19 @@ async function talks(req, env) {
   return json({ rev: put.etag });
 }
 
+// GET /api/trade-odds (2026-12-23): Kalshi's NBA trade odds, written daily by refresh-model.yml. Private like the talks: only through this login-protected site.
+async function tradeOdds(req, env) {
+  if (req.method !== 'GET') return json({ error: 'Use GET' }, 405);
+  const o = env.DATA && await env.DATA.get('private/trade_odds.json');
+  return o ? json(await o.json()) : json({ error: 'not found' }, 404);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === '/api/ask') return ask(request, env);
     if (url.pathname === '/api/talks') return talks(request, env);
+    if (url.pathname === '/api/trade-odds') return tradeOdds(request, env);
     if (url.pathname === '/api/talks/read') return talksRead(request, env);
     if (url.pathname.startsWith('/api/')) return json({ error: 'not found' }, 404);
     return env.ASSETS.fetch(request);

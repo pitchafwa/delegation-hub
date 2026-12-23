@@ -2645,6 +2645,7 @@ const GLOSS=[
   ['Season value','How much he would add to YOUR title odds over the rest of the season: his points above a replacement-level player each week, with fantasy-playoff weeks weighted by how much a point there decides the title (from the season simulation; a semifinal or final point is worth about 20x a regular-season point).'],
   ['Keeper value','What he is worth as a keeper: projected value above the keeper cutoff over the coming seasons, with later years discounted.'],
   ['Keeper rank','Where his keeper value ranks across the league (1 is the most valuable).'],
+  ['NBA trade odds','The chance his NBA team trades him by the date shown, from the prices people are trading at on Kalshi. The two numbers are the best offers to buy and to sell; the true market view sits between them. Updated each morning. Players without an active market show nothing.'],
   ['Keeper value, best case','Keeper value if his development lands near the top of the likely range (90th percentile).'],
   ['Waivers','A player another team just dropped. Claims run at about 3am ET, at least 24 hours after the drop, in waiver order; anyone unclaimed becomes a free agent you can add instantly.'],
   ['Pts/wk','Average points per completed matchup. Matchups differ in length (the opener is 6 days, holiday weeks run longer), so compare within the same season.'],
@@ -3147,6 +3148,7 @@ function openPlayerCard(name,pushHistory=true){
   panel.querySelector('.pcX').addEventListener('click',pcClose);
   panel.querySelectorAll('[data-pcv]').forEach(b=>b.addEventListener('click',()=>{ panel.querySelectorAll('[data-pcv]').forEach(x=>x.classList.toggle('on',x===b)); panel.querySelectorAll('[data-pcc]').forEach(c=>c.hidden=c.dataset.pcc!==b.dataset.pcv); }));
   if(NSCH===undefined){ NSCH=null; fetch('nba_schedule.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(x=>{ NSCH=x||{}; if(PC_OPEN===name) openPlayerCard(name,false); }).catch(()=>{ NSCH={}; }); }
+  if(!NTO) ntoLoad().then(()=>{ if(PC_OPEN===name&&ntoFor(P?P.name:name)) openPlayerCard(name,false); });
   fillNews(panel);
   const ta=panel.querySelector('.tgNoteIn'); if(ta) ta.addEventListener('change',tgChange);
   panel.querySelectorAll('.tgcb').forEach(cb=>cb.addEventListener('change',tgChange));
@@ -3559,6 +3561,17 @@ document.addEventListener('click',e=>{ const c=e.target.closest('.psCmp,.pcCmp')
 document.addEventListener('keydown',e=>{ if(e.key!=='/'||e.ctrlKey||e.metaKey||e.altKey) return; const t=e.target; if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return; e.preventDefault(); psOpen(); });
 
 let NSCH;   // nba_schedule.json, loaded the first time a player card opens (the 7-day strip)
+/* NBA trade odds (2026-12-23, Tommy): Kalshi's "traded before the deadline" prices. Private, from the hub's Worker (/api/trade-odds); a copy of the site without it shows nothing. */
+let NTO=null, NTO_P=null;
+function ntoLoad(){
+  return NTO_P||(NTO_P=fetch('/api/trade-odds',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{
+    NTO=new Map(); if(j&&Array.isArray(j.players)&&Date.now()-Date.parse(j.generated)<3*864e5) for(const p of j.players) if(p.by>=etISO(0)) NTO.set(nname(p.n),p); }));
+}
+function ntoFor(name){
+  const o=NTO&&NTO.get(nname(name)); if(!o) return null;
+  const c=x=>Math.round(x*100), r=(a,b)=>`${c(a)}–${c(b)}%`, d=o.wk?(o.lo+o.hi-o.wk[0]-o.wk[1])/2:0;
+  return {range:r(o.lo,o.hi),by:tkDay(o.by),was:Math.abs(d)>=0.05?`${d>0?'up':'down'} from ${r(o.wk[0],o.wk[1])} a week ago`:''};
+}
 function pcHtml(P){
   const h=P.hub, wk=P.week, rd=P.redraft, dr=P.draft, sc=P.sched, dyn=P.dynAdd, st=P.stash;
   const team=(h&&h.team)||(wk&&wk.team)||(rd&&rd.team)||(dr&&dr.team)||(sc&&sc.team)||(dyn&&dyn.team)||(st&&st.team)||null;
@@ -3623,6 +3636,7 @@ function pcHtml(P){
   // ---- value
   const tv=rd?fmtTitle(titleValRD(rd)):null, kr=h&&h.asset_k&&assetRank5(h.id)?'#'+assetRank5(h.id):null;
   const vals=`<div class="pc2Sec"><div class="pc2St">Value</div><div class="pc2Vals">${tile(tv,'Season value<br>(title odds)')}${tile(kr,'Keeper rank')}${tile(rd&&rd.own!=null?rd.own.toFixed(0)+'%':null,'Owned<br>(ESPN)')}</div></div>`;
+  const nto=ntoFor(P.name), ntoHtml=nto?`<div class="pc2Plan off"><div class="k">NBA trade odds ${ib('NBA trade odds')}</div><div class="v"><b style="color:inherit">${nto.range}</b> by ${nto.by}${nto.was?' · '+nto.was:''}</div></div>`:'';
   // ---- injury, only when it matters
   const adv=T&&pid!=null?(T.injury_advice||[]).find(x=>Number(x.id)===pid):null;
   const injTier=(h&&h.injury_tier)??(rd&&rd.inj_tier)??null;
@@ -3646,7 +3660,7 @@ function pcHtml(P){
           <div class="pc2Meta">${team?`<img class="pcTeamLogo" src="${teamLogoUrl(team)}" alt=""/> ${esc(team)}`:''}${pos?' · '+esc(pos):''}${age!=null?' · '+Math.floor(age):''}</div>
           <div class="pc2Chs">${chips.join('')}</div>
           <button type="button" class="pcCmp" data-cmp="${esc(P.name)}">⇄ Compare</button></div></div>
-      ${planHtml}${prj}${strip}${chart}${vals}${injHtml}${fold}
+      ${planHtml}${prj}${strip}${chart}${vals}${ntoHtml}${injHtml}${fold}
     </div>`;
 }
 
@@ -4157,7 +4171,7 @@ async function renderTrades(){
   if(TB===null){ pane.innerHTML='<div class="hint" style="padding:1rem">Loading trades...</div>';
     try{ TB=await (await fetch('trade_board.json',{cache:'no-cache'})).json(); }catch(e){ TB=false; } }
   if(!TB){ pane.innerHTML='<div class="hint" style="padding:1rem">Trade data is not built yet.</div>'; return; }
-  await tkLoad();
+  await Promise.all([tkLoad(),ntoLoad()]);
   const tabs=[['targets','Targets'],['windows','Windows'],['owners','Owners'],['ideas','Ideas'],['mine','My roster'],['analyzer','Analyzer']];
   if(activeView()==='trades') setHash('trades',TCC.view,location.hash==='#trades'||!location.hash.startsWith('#trades'));
   pane.innerHTML=`<div class="tcTabs" role="tablist">${tabs.map(([k,l])=>`<button type="button" role="tab" data-tcv="${k}" aria-selected="${TCC.view===k&&!TCC.sel?'true':'false'}">${l}</button>`).join('')}</div><div id="tcBody"></div><div id="taBox" ${TCC.view==='analyzer'&&!TCC.sel?'':'hidden'}></div>`;
@@ -4668,7 +4682,7 @@ function tcSheet(body){
   const B=tcBase(), T=B.byId.get(TCC.sel); if(!T){ TCC.sel=null; renderTrades(); return; }
   const mine=T.tid===TB.me_id, S=TCC.second?B.byId.get(TCC.second):null;
   const tiles=[['DELCO',T.delco!=null?T.delco.toFixed(1):'—'],['Season avg',T.avg!=null?T.avg.toFixed(1):'—'],['Preseason',T.espn?T.espn.toFixed(1):'—'],['PO games',T.gpo??'—'],['Title-week games',T.gch??'—'],['League price',T.pv.toFixed(0)],...(!mine&&tkIx(T.tid).any&&tkPrice(tkIx(T.tid),T)>T.pv*1.3?[['Their price now',tkPrice(tkIx(T.tid),T).toFixed(0)]]:[]),
-    mine?['Worth to you',T.cost!=null?T.cost.toFixed(1):'—']:['Target',T.best?tcSg(T.best.v):'—']];
+    mine?['Worth to you',T.cost!=null?T.cost.toFixed(1):'—']:['Target',T.best?tcSg(T.best.v):'—'],...(ntoFor(T.n)?[['NBA trade odds',ntoFor(T.n).range]]:[])];
   const res=mine?tcSellIdeas(T):tcBuyIdeas(T);
   if(!mine&&!S&&T.best&&T.best.full){      // the morning's full checks of his best packages (each shown with its real number)
     const lab=x=>x.pick?x.k:x.n, sig=(g,r)=>g.slice().sort().join('|')+'>'+r.slice().sort().join('|');
@@ -5667,7 +5681,7 @@ async function renderCloud(){
       ${CT.slice().reverse().map(h=>`<tr><td>${new Date(h.date+'T12:00').toLocaleDateString(undefined,{month:'numeric',day:'numeric'})}</td><td>${ok(runOk(h),'✓','✗')}</td><td>${h.box&&!h.box.stale?pct(h.box.fp_exact):'–'}</td><td>${fair(h)&&h.models&&h.models.delco_season&&h.models.delco_season.n?pct(h.models.delco_season.within):'–'}</td><td>${fair(h)&&h.plan&&!h.plan.error?ok(planSame(h),'same','diff'):'–'}</td><td>${fair(h)&&h.plan&&h.plan.win_pc!=null?((h.plan.win_cloud-h.plan.win_pc)*100).toFixed(0):'–'}</td></tr>`).join('')}</table></div>`;
 }
 function renderAbout(){
-  const groups=[['Points numbers',['Tonight','Season DELCO','Proj PPG','Season avg']],['This week',['Projected','Expected','Chance to play','Cap','Starts','Win chance','Net gain','Waivers']],['Player value',['Season value','Keeper value','Keeper rank','Keeper value, best case']],['League',['PO games','Proj','Pts/wk','Opp pts/wk','All-play','Luck','Proj pts/wk','Playoff pts/wk','Starts per matchup','PPS','Inj pts/wk','Playoffs','Bye','Title','Title trend']],['Trades',['Acceptance']]];
+  const groups=[['Points numbers',['Tonight','Season DELCO','Proj PPG','Season avg']],['This week',['Projected','Expected','Chance to play','Cap','Starts','Win chance','Net gain','Waivers']],['Player value',['Season value','Keeper value','Keeper rank','Keeper value, best case','NBA trade odds']],['League',['PO games','Proj','Pts/wk','Opp pts/wk','All-play','Luck','Proj pts/wk','Playoff pts/wk','Starts per matchup','PPS','Inj pts/wk','Playoffs','Bye','Title','Title trend']],['Trades',['Acceptance']]];
   document.getElementById('aboutPane').innerHTML=`<h2>Glossary</h2>${groups.map(([g,ks])=>`<h3 class="glH">${g}</h3><dl class="gloss">${ks.map(k=>`<div><dt>${esc(k)}</dt><dd>${esc(GLOSS_MAP[k])}</dd></div>`).join('')}</dl>`).join('')}
     <h3 class="glH">Where the numbers come from</h3><dl class="gloss"><div><dt>DELCO</dt><dd>Our projection model for every player: per-stat aging curves updated against each game log, plus a pre-NBA model for rookies. Its rest-of-season numbers are averaged with ESPN's.</dd></div><div><dt>DailyFantasyFuel</dt><dd>Day-of projections that react to injury news; used for tonight's and tomorrow's games once the slate is posted.</dd></div></dl>`;
 }
