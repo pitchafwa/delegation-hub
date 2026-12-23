@@ -81,6 +81,8 @@ espn_pos = pd.read_csv(ROOT / "data" / "espn_positions.csv")
 # ESPN's CURRENT NBA team per player (pull_espn_positions.py; blank for unsigned free agents). Current players' `team` used to come only from their last box-score game, which is
 # stale after every offseason trade/signing (2026-10-10: 190 of 360 matched players differed from ESPN, e.g. Giannis MIL vs MIA), so ESPN wins and the old value is kept as team_last.
 ESPN_TEAM = {int(r.PLAYER_ID): r.pro_team for r in espn_pos.itertuples() if pd.notna(r.pro_team)}
+import trade_adjust
+TRADE_ADJ = trade_adjust.load()              # changed NBA teams in season: his this-season number moves with how good the new team is; keeper values are untouched
 ESPN_UNSIGNED = {int(r.PLAYER_ID) for r in espn_pos.itertuples() if pd.isna(r.pro_team)}      # ESPN lists them with no NBA team (unsigned free agents): the hub keeps their last team
 
 # --- real, standing injury-risk tier for EVERY player (generalized from
@@ -189,6 +191,7 @@ _up = pd.read_csv(ROOT / "data" / f"unified_paths{SFX}.csv")
 UNIFIED = {int(r.PLAYER_ID): [round(float(getattr(r, f"E{h}")), 1) for h in range(1, 11)] for r in _up.itertuples()}
 # rookies who have played are on the prospect engine with their games folded in (asset_value_v2.py): that path's first season IS the rest-of-season number
 ROOKIE_LIVE = {int(r.PLAYER_ID) for r in _up.itertuples() if r.kind == "prospect"}
+ROOKIES_NOW = set(ROOKIE_LIVE)               # this season's rookies: no in-season trade adjustment (trade_adjust.py was not tested on their engine)
 # veterans whose this-season number already includes this season's games (asset_value_v2.py in-season update, 2026-10-29): season mode = that number.
 # Scaling it by season/Kalman again counted the hot start twice (Ty Jerome 43.5 -> 68).
 ROOKIE_LIVE |= {int(r.PLAYER_ID) for r in _up.itertuples() if str(getattr(r, "inseason", False)) == "True"}
@@ -307,6 +310,11 @@ for _, r in current.iterrows():
         "edge_fpg": round_or_none(r["edge_fpg"], 1),
         "break_why": r["why"] if pd.notna(r.get("why")) else None,
     })
+    # in-season trade (trade_adjust.py, 2026-12-23): last, on top of whichever engine set the this-season number; year0_ppg / trajectory / asset values stay as they were
+    _ta = None if int(r["PLAYER_ID"]) in ROOKIES_NOW else TRADE_ADJ.get(int(r["PLAYER_ID"]))
+    current_out[-1]["trade_adj"] = _ta["adj"] if _ta else None
+    if _ta and current_out[-1]["season_ppg"] is not None:
+        current_out[-1]["season_ppg"] = round(max(0.0, current_out[-1]["season_ppg"] + _ta["adj"]), 1)
 print(f"Current players in hub: {len(current_out)}", flush=True)
 
 # ---------------------------------------------------------------------------

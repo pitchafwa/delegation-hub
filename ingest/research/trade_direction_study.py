@@ -7,6 +7,7 @@ Real trade = somebody else moved the opposite way between the two teams within 2
 Direction = predict the surprise from what was known before the move (A), then also with the destination known (B); each season judged by a fit on the others.
   python research/trade_direction_study.py    (from ingest/)
 """
+import os
 import sys
 from pathlib import Path
 
@@ -16,6 +17,7 @@ import pandas as pd
 sys.stdout.reconfigure(encoding="utf-8")
 D = Path(__file__).resolve().parent / "data"
 MIN_LEVEL = 18.0
+MIN_PRE = int(os.environ.get("MIN_PRE", "20"))        # games before the move; MIN_PRE=5 also writes the short-season players trade_adjust_study.py checks
 rng = np.random.default_rng(7)
 
 
@@ -52,12 +54,12 @@ def mates(S, team, day, pid):
 def row(p, pre, post, S, T, new):
     old, day = pre.TEAM.iloc[-1], post.GAME_DATE.iloc[0]
     lvl = pre.after.iloc[-1]
-    if not np.isfinite(lvl) or lvl < MIN_LEVEL or len(pre) < 20 or len(post) < 10:
+    if not np.isfinite(lvl) or lvl < MIN_LEVEL or len(pre) < MIN_PRE or len(post) < 10:
         return None
     mo, mn = mates(S, old, day, p), mates(S, new, day, p)
     if len(mo) < 6 or len(mn) < 6:
         return None
-    return {"pid": p, "name": pre.PLAYER_NAME.iloc[-1], "season": pre.SEASON.iloc[0], "day": day, "old": old, "new": new, "gap": (day - pre.GAME_DATE.iloc[-1]).days, "lvl": lvl, "sur": post.fp.mean() - lvl, "dmin": post.MIN.mean() - pre.MIN.tail(20).mean(),
+    return {"pid": p, "name": pre.PLAYER_NAME.iloc[-1], "season": pre.SEASON.iloc[0], "day": day, "npre": len(pre), "old": old, "new": new, "gap": (day - pre.GAME_DATE.iloc[-1]).days, "lvl": lvl, "sur": post.fp.mean() - lvl, "dmin": post.MIN.mean() - pre.MIN.tail(20).mean(),
             "min": pre.MIN.tail(20).mean(), "form": pre.fp.tail(10).mean() - lvl, "rank_old": (mo > lvl).sum(), "wr_old": wr(T, pre.SEASON.iloc[0], old, day),
             "rank_new": (mn > lvl).sum(), "wr_new": wr(T, pre.SEASON.iloc[0], new, day), "top5_old": mo.nlargest(5).mean(), "top5_new": mn.nlargest(5).mean()}
 
@@ -130,7 +132,7 @@ def judge(m, sets):
 
 
 def main():
-    f = D / "trade_direction_rows.pkl"
+    f = D / ("trade_direction_rows.pkl" if MIN_PRE == 20 else f"trade_direction_rows_{MIN_PRE}.pkl")
     if "--cached" in sys.argv and f.exists():
         m, c = pd.read_pickle(f)
     else:

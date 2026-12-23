@@ -1,0 +1,11 @@
+{
+ "note": "trade_adjust_study.py (2026-12-23): points a game added to this season's projection after an in-season trade = (const + d_wr * change in team win rate + lv * (level - 30) / 10), halved every half_life games with the new team",
+ "const": -0.028,
+ "d_wr": -18.794,
+ "lv": -2.59,
+ "half_life": 10,
+ "d_wr_max": 0.4,
+ "cap": 6.0,
+ "min_level": 18.0,
+ "n": 163
+}
