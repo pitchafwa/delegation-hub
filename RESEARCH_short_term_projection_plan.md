@@ -115,6 +115,7 @@ These are the likeliest big wins and the ones v1 handles worst.
   - Started last game vs his start share over the 10 games before his last 5: +2.0 pts game 1, +1.4 games 2-3, +1.1 games 4-9 per full change.
   - Overall −0.013 (game 1 −0.023). Best where it should be: role down −0.026, back from 5+ days off −0.037, role-up lean +0.08 → 0.0.
   - The last-5 share adds nothing more; scaling by scoring rate adds nothing.
+  - UPDATE 2026-12-23: retested on the live number, see starter_signal_study.py and BACKLOG CURRENT STATUS (only the lost-job half was kept).
   - Same size as the kept season-phase terms. But the live pipeline has no starter data: it would need a daily box-score pull from the NBA site,
     which throttles hard (and may block GitHub's servers). Not added; waiting on a decision.
 ### Batch 2 (2026-10-26; research/st_batch2.py, log research/data/st_batch2.log)

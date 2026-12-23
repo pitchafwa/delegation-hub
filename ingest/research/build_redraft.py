@@ -13,6 +13,7 @@ Runs in the daily local refresh (needs ESPN cookies and the local game logs); th
   uv run python research/build_redraft.py
 """
 import json
+import os
 import re
 import statistics
 import sys
@@ -227,6 +228,31 @@ def st_bucket(days):
     return next(i for i, (lo, hi) in enumerate(ST_BUCKETS) if lo <= days <= hi)
 
 
+# LOST A STARTING JOB (2026-12-23, Tommy; starter_signal_study.py): a player who came off the bench in his last game after starting scores about 2 points less than model A
+# expects over the next two weeks (better in all 11 seasons checked, 2026-27 included). For DELCO's own number only: DARKO already marks these players down, so the plan's
+# half-DARKO number does not use it (build_week_plan.st_level). Winning a job added nothing once minutes and the teammate-out boost are counted. LOST_JOB=0 turns it off.
+LOST_JOB = 0.0 if os.environ.get("LOST_JOB") == "0" else ST_MODEL.get("lost_job", 0.0)
+STARTS = {}                        # NBA id -> (last game date, [started his played games, oldest first])
+try:
+    _bx = [_pd.read_csv(f, usecols=["personId", "position", "minutes", "game_date"]) for f in sorted((Path(__file__).resolve().parent / "data" / "game_logs").glob("box_v3_*.csv"))[-2:]]
+    _bx = _pd.concat(_bx, ignore_index=True)
+    _bx = _bx[_bx["minutes"].notna() & ~_bx["minutes"].astype(str).isin(["", "0:00", "00:00"])].sort_values("game_date")
+    for pid_, g_ in _bx.groupby("personId"):
+        STARTS[int(pid_)] = (str(g_["game_date"].iloc[-1])[:10], g_["position"].notna().tolist()[-15:])
+except Exception as _ex:
+    print("starter history unavailable:", repr(_ex)[:100])
+
+
+def lost_job(pl):
+    """points off next-few-days DELCO for a player who just lost his starting job (0 or negative)"""
+    pl = pl[pl["min"] > 0]
+    d_, s_ = STARTS.get(int(pl["pid"].iloc[-1]), (None, [])) if len(pl) else (None, [])
+    if d_ != str(pl["date"].iloc[-1].date() if len(pl) else "") or len(s_) < 10:        # the box scores must know his latest game, and 5+ games before his last 5
+        return 0.0
+    before = s_[:-5]
+    return round(LOST_JOB * min(0.0, float(s_[-1]) - sum(before) / len(before)), 1)
+
+
 def st_model(pl, now_, mn_):
     """[delta vs season DELCO for each days-ahead bucket], last game date; None when he has no recent playing stretch"""
     pl = pl[pl["min"] > 0]
@@ -332,6 +358,7 @@ for e in raw:
                             if (now_ and mn_ and len(l3) == 3 and (today - l3["date"].iloc[-1].date()).days <= 14) else None)(DNOW.get(key(name)), DMIN.get(key(name)), last.iloc[-3:]),
                # next-few-days DELCO, model A: change vs season DELCO for each days-ahead bucket after his last game (st_d0)
                **dict(zip(("st_dl", "st_d0"), st_model(pl, DNOW.get(key(name)), DMIN.get(key(name))))),
+               "st_job": lost_job(pl),
                # this season's per-game averages in BOX_AVG order, and the season they belong to (last season until games are played)
                "sa": [round(float(cur[c].mean()), 1) for c in BOX_AVG] if len(cur) else None, "sa_gp": int(len(cur)), "sa_season": cur["season"].iloc[-1] if len(cur) else None}
     n_played = rec.get("n_season", 0) if rec.get("gs") == season_now and season_now.startswith(str(SEASON_ID - 1)) else 0
@@ -343,7 +370,7 @@ for e in raw:
     next_proj = None
     # next-few-days DELCO for each of those games (not for a player out now: a return gets the post-return ramp in the plan)
     st_ok = rec.get("st_dl") and not out_now
-    st_for = lambda ds: rec["st_dl"][st_bucket((date.fromisoformat(ds) - date.fromisoformat(rec["st_d0"])).days)] if st_ok else 0.0
+    st_for = lambda ds: rec["st_dl"][st_bucket((date.fromisoformat(ds) - date.fromisoformat(rec["st_d0"])).days)] + rec["st_job"] if st_ok else 0.0
     next_st = [st_for(ds) for ds, _, _ in nxt_games] if st_ok else None
     if MC and team_matchup:
         own_tm = team_matchup.get(team)

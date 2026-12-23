@@ -358,7 +358,7 @@ def mixed(pl):
 
 def st_level(pl, delta):
     """next-few-days number: season DELCO + its short-term change, mixed with DARKO (see DARKO_MIX)"""
-    v = max(0.0, pl["st_base"] + delta)
+    v = max(0.0, pl["st_base"] + delta + (0.0 if mixed(pl) else pl.get("st_job") or 0.0))      # a lost starting job: DELCO alone only (build_redraft.lost_job; DARKO already counts it)
     return (1 - DARKO_MIX) * v + DARKO_MIX * pl["darko"] if mixed(pl) else v
 
 
@@ -391,7 +391,7 @@ def make_player(p, on_roster_slot=None):
     st_fields = {}
     # not for a player who is out now: the study only covers players in a playing stretch, and a player back from a long absence gets the post-return ramp instead
     if st and st_base and (p.injuryStatus or "ACTIVE") not in ("OUT", "INJURY_RESERVE", "SUSPENSION"):
-        st_fields = {"st_base": round(st_base, 1), "st_dl": st["st_dl"], "st_d0": st["st_d0"], "st_delta": st.get("st_delta"), "darko": st.get("darko")}
+        st_fields = {"st_base": round(st_base, 1), "st_dl": st["st_dl"], "st_d0": st["st_d0"], "st_delta": st.get("st_delta"), "st_job": st.get("st_job"), "darko": st.get("darko")}
         base = st_level(st_fields, st_delta_on(st_fields, today))
         src = "DELCO + DARKO next days" if mixed(st_fields) else "DELCO next days"
     return {**st_fields, "level_espn": level_espn, "espn_id": p.playerId, "name": p.name, "team": canon(p.proTeam or ""), "slots": [s for s in p.eligibleSlots if s in set(SLOTS)], "form": form, "level_pre": round(level_pre, 1),

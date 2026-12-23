@@ -39,6 +39,8 @@ Standing rules. BACKLOG.md has the build history and study results; add to this 
 - Waivers: standard, 24 hours, only on dropped players; everyone else unrostered is added instantly (10-10).
 - Minimum net gain for a move stays at 6 until Tommy's own results say otherwise.
 - Tommy decides tanking himself.
+- A player who just lost his starting job is lowered in DELCO's own next-few-days number, not in the plan's half-DARKO number, which already has him right (12-23). Winning a job gets no extra: minutes and the teammate boost already cover it.
+- League pick values do not move with the strength of the NBA draft class (12-23): tested on the league's keeper drafts it predicted worse, because owners simply take veterans when the rookies are weak. Recheck after the 2027 draft.
 
 ## Trades
 - Owners here don't give up stars for quantity; acceptance is modelled on how this league values players.

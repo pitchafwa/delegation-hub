@@ -173,7 +173,7 @@ for gd, eid in events:
                 unmapped[eid_p] = nm
                 pid = name_id(nm)
             first, _, last = nm.partition(" ")
-            base = dict(gameId=gid, teamId=tid, teamTricode=tm, personId=pid, firstName=first, familyName=last, position=a.get("position", {}).get("abbreviation", "") if a.get("starter") else "",
+            base = dict(gameId=gid, teamId=tid, teamTricode=tm, personId=pid, firstName=first, familyName=last, position=((ath.get("position") or {}).get("abbreviation") or "S") if a.get("starter") else "",   # ESPN keeps it under the athlete; blank all season until 2026-12-23
                         game_date=gd.isoformat(), season_year=season)
             if a.get("didNotPlay") or not a.get("stats"):
                 why = (a.get("reason") or "").upper()
@@ -222,6 +222,7 @@ added, unnamed = 0, set()
 bx = pd.DataFrame(box)
 listed = {(g, t): set(s.personId) for (g, t), s in bx.groupby(["game_date", "teamTricode"])}
 gid_of = {(g, t): i for g, t, i in zip(bx.game_date, bx.teamTricode, bx.gameId)}
+in_game = set(zip(bx.gameId, bx.personId))      # a trade between the two teams right after their game put each player on both sides (Porter Jr. and Murphy, 2026-12): one row a game
 ir = R / "data" / "injury_reports_hourly.csv"
 if ir.exists():
     rep = pd.read_csv(ir, usecols=["report_date", "slot", "game_date", "team", "player_key", "player_name", "status", "reason"])
@@ -241,7 +242,7 @@ if ir.exists():
             if not pid:
                 unnamed.add(fold(f"{first} {last}"))
                 pid = name_id(f"{first} {last}")
-        if pid in listed[(r.game_date, tm)]:
+        if pid in listed[(r.game_date, tm)] or (gid_of[(r.game_date, tm)], pid) in in_game:
             continue
         why = str(r.reason)
         cm = ("Inactive - G League - Two-Way" if "G League" in why else "Inactive - Not With Team" if "Not With Team" in why else
@@ -257,7 +258,7 @@ for (gdt, tm), lst in rosters.items():
         continue
     for e, nm in lst:
         pid = e2n.get(e) or by_name.get(fold(nm)) or name_id(nm)
-        if pid in listed[(gdt, tm)]:
+        if pid in listed[(gdt, tm)] or (gid_of[(gdt, tm)], pid) in in_game:
             continue
         first, _, last = nm.partition(" ")
         box.append(dict(gameId=gid_of[(gdt, tm)], teamId=TEAMS[tm][0], teamTricode=tm, personId=pid, firstName=first, familyName=last, position="",
@@ -275,6 +276,9 @@ if "--learn" in args and unnamed:
         old.update(got)
         LEARNED.write_text(json.dumps(old, indent=0, sort_keys=True), encoding="utf-8")
         print(f"learned {len(got)} inactive players' NBA ids by name; rerun to use them")
+nst = bx.assign(s=bx.position.astype(str).str.len() > 0).groupby(["gameId", "teamTricode"]).s.sum()
+if (nst != 5).any():                           # position marks the starters: say so if ESPN's layout changes again
+    print(f"WARNING: {(nst != 5).sum()} of {len(nst)} team-games do not have exactly 5 starters")
 pd.DataFrame(rows).to_csv(OUT / f"{PREFIX}nba_api_{season}.csv", index=False)
 pd.DataFrame(box).to_csv(OUT / f"{PREFIX}box_v3_{season}.csv", index=False)
 print(f"wrote {len(rows)} player-games, {len(box)} box rows ({added} inactives from the injury report, {coach} more from the roster) from {len(events)} games; "

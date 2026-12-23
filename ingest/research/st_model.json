@@ -1,4 +1,6 @@
 {
+ "lost_job": 2.1,
+ "lost_job_note": "starter_signal_study.py, 2026-12-23: x (started his last game - share of starts over the 10 games before his last 5), only when negative, every bucket; DELCO alone only, never on the DARKO mix",
  "note": "Next-few-days DELCO, model A (RESEARCH_short_term_projection_plan.md, Phases 4-5; fit 2015-22, judged 2022-26; st_phase5.py). Level for a game d days after his last game = season DELCO + const + sum(coef x feature), coefficients by days-ahead bucket.",
  "buckets": [
   [

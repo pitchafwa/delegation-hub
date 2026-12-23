@@ -53,7 +53,7 @@ for f in sorted(G.glob("nba_api_*.csv")):
     if v3.exists():
         s3 = pd.read_csv(v3, dtype={"gameId": str}, usecols=["gameId", "personId", "position", "comment", "minutes", "teamTricode", "firstName", "familyName"])
         s3["gid"] = s3["gameId"].str.zfill(10)
-        st = s3.set_index(["gid", "personId"])
+        st = s3.sort_values("minutes", na_position="last").drop_duplicates(["gid", "personId"]).set_index(["gid", "personId"])     # one duplicate blanks the whole season
         key = list(zip(x["gid"], x["pid"]))
         x["started"] = [bool(isinstance(st["position"].get(k), str) and len(st["position"].get(k)) > 0) if k in st.index else np.nan for k in key]
         # did-not-play rows (with reasons) exist only in the box score: add them so availability can be read the same way for every season
