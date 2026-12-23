@@ -599,8 +599,14 @@ def main():
         advice.append(f"A long shot: you need about {need:.0f} points more than expected. Only moves that add expected points matter; variance choices barely change the odds.")
     elif rem_days > 0.5:
         _adds_left = (W["matchup"]["adds_limit"] - adds_used) if (plan_match and adds_used is not None) else None
-        advice.append(f"Expected final margin {mu:+.0f}. Every extra started game is worth about 36 points, so fill every open slot"
-                      + (" and use your remaining adds well." if _adds_left is None or _adds_left > 0 else "."))
+        # the plan benches players some day to keep starts for a fuller one (2026-12-23): "fill every open slot" would say the opposite
+        _sit = [x for x in (my_plan.get("days_after") or my_plan.get("days") or []) if plan_match and x["date"] >= TODAY.isoformat() and x.get("sat") and not x.get("locked")]
+        if _sit:
+            advice.append(f"Expected final margin {mu:+.0f}. Starts are tight: bench " + " and ".join(
+                f"{x['sat']} {'today' if x['date'] == TODAY.isoformat() else 'on ' + date.fromisoformat(x['date']).strftime('%A')}" for x in _sit) + " to keep the last day open.")
+        else:
+            advice.append(f"Expected final margin {mu:+.0f}. Every extra started game is worth about 36 points, so fill every open slot"
+                          + (" and use your remaining adds well." if _adds_left is None or _adds_left > 0 else "."))
     if best_add and rem_days > 1 and (adds_used is None or adds_used < W["matchup"]["adds_limit"]):
         _on = best_add.get("on")
         _when = "today" if (not _on or _on <= TODAY.isoformat()) else datetime.fromisoformat(_on).strftime("%a")
