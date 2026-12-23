@@ -3,7 +3,7 @@ number for any day the table lists: it already folds in injuries and who else is
 It never replaces the career trajectories or season-long projections; it only overrides the per-DAY level (`lvl_by_date`) for days it covers.
 
   fetch()          -> {normalized name: {date: row}} (one polite request per call; {} if the page is down or empty)
-  apply(players, plan_days)  sets pl["lvl_by_date"][date] and pl["dfs_dates"] for matched players, pl["dfs_out"] for players the table lists as out; returns a summary dict
+  apply(players, plan_days)  sets pl["lvl_by_date"][date] (unless Vegas already did) and pl["dfs_dates"] for matched players, pl["dfs_out"] for players the table lists as out; returns a summary dict
 
 Rules (OPENING_NIGHT_CHECKLIST 5): normal browser user agent, no login, no premium pages, one fetch per plan run (a few a day), the raw table is not published, and the raw numbers are not written to
 committed files (only the plan's own expected points are). Assumption to grade on real nights: the projection is conditional on playing (a Questionable player's number is what he does if he plays).
@@ -15,6 +15,9 @@ import unicodedata
 from pull_dfs_projections import parse, URL
 import requests
 
+# VEGAS FIRST (2026-12-23, Tommy): a day the plan already has a Vegas number for (lvl_by_date, set before apply) keeps it; the table's number fills the rest. Same 1,055
+# player-games 11-25..12-22: miss Vegas 10.08, DFF 10.27 (difference -0.19, 95% -0.29..-0.10). Its "out" and injury tags count either way. VEGAS_FIRST=0 restores the old order.
+VEGAS_FIRST = os.environ.get("VEGAS_FIRST", "1") != "0"
 BLEND_BASE = float(os.environ.get("DFS_BLEND", "1.0"))
 UNLISTED_MIN_ROWS = 8                                   # a team counts as 'slate posted' for a date when the table lists at least this many of its players
 UNLISTED_P = 0.1                                               # chance of playing for a player the posted slate leaves out
@@ -48,7 +51,7 @@ def apply(players, plan_days, table=None, fa_ids=frozenset()):
     for byd in table.values():
         for dt, x in byd.items():
             posted[(dt, (x["team"] or "").upper())] = posted.get((dt, (x["team"] or "").upper()), 0) + 1
-    used, out_n, rows = 0, 0, sum(len(v) for v in table.values())
+    used, kept, out_n, rows = 0, 0, 0, sum(len(v) for v in table.values())
     for pl in players:
         byd = table.get(norm(pl["name"]))
         if not byd:
@@ -67,7 +70,13 @@ def apply(players, plan_days, table=None, fa_ids=frozenset()):
                 continue
             lvl = x["league_proj"]
             base = pl["level"]
-            pl.setdefault("lvl_by_date", {})[dt] = round(BLEND_BASE * lvl + (1 - BLEND_BASE) * base, 1)
+            lvl = round(BLEND_BASE * lvl + (1 - BLEND_BASE) * base, 1)
+            pl.setdefault("dfs_lvl", {})[dt] = lvl
+            if VEGAS_FIRST and dt in pl.get("lvl_by_date", {}):
+                kept += 1
+                pl.setdefault("vegas_dates", set()).add(dt)
+            else:
+                pl.setdefault("lvl_by_date", {})[dt] = lvl
             pl.setdefault("dfs_dates", set()).add(dt)
             pl.setdefault("dfs_tag", {})[dt] = x["inj"]
             used += 1
@@ -78,7 +87,7 @@ def apply(players, plan_days, table=None, fa_ids=frozenset()):
                 pl.setdefault("dfs_unlisted", set()).add(dt)
     for pl in players:                                           # free-agent streamers: carry what the table says about his current role to the days it has not posted yet
         if pl.get("espn_id") in fa_ids and pl.get("dfs_dates"):
-            vals = [pl["lvl_by_date"][d] for d in pl["dfs_dates"] if d in pl.get("lvl_by_date", {})]
+            vals = list(pl.get("dfs_lvl", {}).values())
             if vals:
                 pl["dfs_carry"] = round(sum(vals) / len(vals), 1)
-    return {"enabled": rows > 0, "rows": rows, "player_days_used": used, "listed_out": out_n}
+    return {"enabled": rows > 0, "rows": rows, "player_days_used": used, "vegas_kept": kept, "listed_out": out_n}

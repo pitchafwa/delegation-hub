@@ -23,7 +23,7 @@ Standing rules. BACKLOG.md has the build history and study results; add to this 
 - optimal-bet.com is not scraped (terms ban it). DailyFantasyFuel Premium and The Odds API props were declined on price.
 - DailyFantasyFuel: free table only, fetched politely; don't republish a raw log of their numbers.
 - Kalshi is used for NBA trade odds (2026-12-23): Kalshi confirmed to Tommy by email that using its API for a personal tool like this is fine. Its developer agreement still bars sharing the data with third parties, so prices live only in private storage behind the site login: never in this public repo, workflow logs, `dashboard/` files or the backup site. Polymarket is not used (its terms ban automated collection). Read a source's terms before calling its feed.
-- Free player props come from ESPN's public DraftKings feed. DailyFantasyFuel still wins for the players it posts; Vegas numbers are trimmed 3% (graded 12-01), raw values kept for monitoring.
+- Free player props come from ESPN's public DraftKings feed. Since 2026-12-23 (Tommy) Vegas comes first for any day it covers and DailyFantasyFuel fills in where Vegas has no number (same 1,055 player-games: miss 10.08 vs 10.27); DailyFantasyFuel's out and injury tags still count. Vegas numbers are trimmed 3% (graded 12-01), raw values kept for monitoring.
 - DARKO is half of the plan's number for any day without a DailyFantasyFuel or Vegas number (2026-12-22, after the blend study); rest-of-season numbers stay DELCO alone. DELCO and DARKO are still shown as separate named numbers.
 - Free agents' flat markdown is 3 on DELCO alone but 1 once DARKO is mixed in (2026-12-22): Tommy approved both fixes, and tested together 3 on top of DARKO made free-agent numbers worse (darko_mix_study.py).
 

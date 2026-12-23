@@ -1254,7 +1254,7 @@ except Exception as ex:
 props_meta = {"enabled": False}
 ODDS_KEY = os.environ.get("ODDS_API_KEY")
 # 2026-11-13 (Tommy): DailyFantasyFuel's free table is down to its top 25 players, so the free ESPN feed of DraftKings player props now fills the
-# day number for everyone else (props_projection.fetch_espn_props). DFF still overrides it below for the players DFF lists. PROPS_ESPN=0 turns it off.
+# day number for everyone else (props_projection.fetch_espn_props). Since 2026-12-23 it wins over DFF too (dfs_proj.VEGAS_FIRST). PROPS_ESPN=0 turns it off.
 PROPS_ESPN = os.environ.get("PROPS_ESPN", "1") != "0"
 if ODDS_KEY or PROPS_ESPN:
     try:
@@ -1343,7 +1343,7 @@ if ODDS_KEY or PROPS_ESPN:
         props_meta = {"enabled": False, "error": str(ex)[:120]}
         print("props unavailable:", ex)
 
-# ---------- DailyFantasyFuel per-day projections: the standard 'what will he do tonight' number. Overrides the per-day level (after the sportsbook props) for every date the table lists.
+# ---------- DailyFantasyFuel per-day projections: the standard 'what will he do tonight' number. Sets the per-day level for every date the table lists that has no Vegas number (Vegas first since 2026-12-23).
 dfs_meta = {"enabled": False}
 try:
     import dfs_proj as DFSP
@@ -1839,7 +1839,7 @@ def stream_search(r, total, c0, steps=6, extra_protect=frozenset(), n_cand=35):
                             "boost": round(max(f.get("boost", {}).values(), default=0.0), 1), "boost_why": sorted(f.get("boost_why", [])),
                             "ll": round(LL(f), 1), "games": [d.isoformat() for d in plan_days if d >= i["s"] and (i["e"] is None or d <= i["e"]) and p_play(f, d) > 0], "waiver": f.get("waiver"),
                             # lock-in-early alert (2026-10-27): is his number for the add day DailyFantasyFuel's (posted) or ours, and DFF's injury tag for that day
-                            "dff_on": i["s"].isoformat() in f.get("dfs_dates", ()), "dff_tag": (f.get("dfs_tag") or {}).get(i["s"].isoformat()) or None, "pts_on": round(level_on(f, i["s"]), 1)},
+                            "dff_on": i["s"].isoformat() in f.get("dfs_dates", ()), "dff_tag": (f.get("dfs_tag") or {}).get(i["s"].isoformat()) or None, "pts_on": round(level_on(f, i["s"]), 1), "pts_src": "Vegas" if i["s"].isoformat() in f.get("vegas_dates", ()) else "DFF"},
                     "drop": ({"form": tgt.get("form"), "ramp": tgt.get("ramp_note"), "id": tgt["espn_id"], "name": tgt["name"], "level": tgt["level"], "asset_rank": tgt["asset_rank"], "flag": drop_flag(tgt),
                               "streamer": bool(tgt.get("_stream"))} if tgt else None),
                     "gain": round(i["net"], 1), "week_gain": round(i["wk"] - i.get("wk_next", 0.0), 1), "next_gain": round(i.get("wk_next", 0.0), 1), "future_cost": round(i["fut"], 1),

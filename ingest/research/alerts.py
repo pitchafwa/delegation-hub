@@ -933,7 +933,7 @@ def lock_in_alert(lg, T, s, mine, can_send):
             title = f"Add {a['name']} now"
             body = f"Drop {dr}." if dr else "Open roster spot."
         pts = a.get("pts_on")
-        body += (f" DFF: {pts:.0f} pts {'tomorrow' if tonight else 'today'}." if pts else "") + f" {_kind_text(m)} +{m['gain']:.0f} pts."
+        body += (f" {a.get('pts_src') or 'DFF'}: {pts:.0f} pts {'tomorrow' if tonight else 'today'}." if pts else "") + f" {_kind_text(m)} +{m['gain']:.0f} pts."
         if push(title, body, priority=4, tags=["lock"], actions=[btn("Add in ESPN", espn_add(pid)), btn("Open plan", PLAN_URL)]):
             ann[base + ":lock"] = TODAY.isoformat()
             ann.setdefault(base, TODAY.isoformat())
