@@ -109,8 +109,50 @@ def state_for(key, espn_id, today, prior):
     return "played" if dates.get(g, 0) > 0 else "missed"
 
 
+_team_days = {}
+
+
+def games_missed(espn_id, team, today, start):
+    """team games in a row this player has missed before today: his ESPN game log against the season schedule, from `start` (the opener) on; None if unknown.
+    2026-12-23: replaces out_streak wherever a player's id is known. out_streak stops at the first day his team is off, so it was too short for 36 of 41 players then
+    listed out. On this season's logged injuries the return forecasts miss about 15% less with this count (games_missed_check.py)."""
+    if today < start:
+        return 0
+    if not _team_days:
+        try:
+            from team_abbr import canon
+            f = Path(__file__).resolve().parents[2] / "dashboard" / "nba_schedule.json"
+            for ds, gl in json.load(open(f, encoding="utf-8"))["games"].items():
+                for g in gl:
+                    for t in g[:2]:
+                        if t != "TBD":
+                            _team_days.setdefault(canon(t), set()).add(ds)
+        except Exception as ex:
+            print("games missed: schedule unavailable:", ex)
+    tds = [d for d in _team_days.get(team, ()) if start.isoformat() <= d < today.isoformat()]
+    dates = game_dates(int(espn_id)) if espn_id and tds else None
+    if dates is None:
+        return None
+    last = max((d for d, v in dates.items() if v > 0 and d < today.isoformat()), default="")
+    return sum(1 for d in tds if d > last)
+
+
+def games_out(key, espn_id, team, today, start):
+    """games out so far for the return curves (injury_advisor.out_curve), at least 1; the injury-report count when his game log is unavailable"""
+    n = games_missed(espn_id, team, today, start)
+    return max(1, n if n is not None else out_streak(key, today))
+
+
+def prefetch(ids):
+    """load many players' game logs at once (cached for the calls above)"""
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(8) as ex:
+        list(ex.map(game_dates, {int(i) for i in ids if i}))
+
+
 def out_streak(key, today, max_days=7):
-    """number of consecutive listings as Out ending today (today counts as 1), read from the previous days' 5:30 PM reports; capped at max_days + 1"""
+    """number of consecutive listings as Out ending today (today counts as 1), read from the previous days' 5:30 PM reports; capped at max_days + 1.
+    Stops at the first day his team is off: use games_missed when the player's id is known."""
     n = 0
     for k in range(1, max_days + 1):
         d = today - timedelta(days=k)

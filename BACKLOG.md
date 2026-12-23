@@ -5,9 +5,15 @@ Pending features/improvements, not yet built. Approve one at a time.
 ## CURRENT STATUS (audited against the code, commits and studies 2026-11-05; this section is the source of truth, older sections below are history)
 Keep this list current in the same session as any build or study.
 
+**Done 2026-12-23 (outside-analytics round 2, Tommy approved: missed-games count, ideas 6 and 7):**
+(a) MISSED GAMES everywhere now counts real team games (`availability_state.games_missed` / `games_out`, ESPN game logs against the schedule) in the injury advice, stash values, redraft and the season forecast's fallback; the IR floor of 8 is gone. On 1,791 logged injury rows: chance back within 3 / 8 / 12 games misses by 0.181 / 0.225 / 0.224, was 0.215 / 0.256 / 0.262 (`games_missed_check.py`). The season forecast reads ESPN's return date first, so it only moves for players without one: today's odds are identical before and after; odds history needs redoing only for the 48 past days it could touch (`rebuild_odds_history.py --days=... --dry`, then `--apply`).
+(b) HOW SURE IS THIS MOVE (`move_odds.py`, `move_odds_study.py`): each suggested move is replayed with projections off by as much as ours really were (level sd 4.5, one-game sd 6.5 + .15 x points) and tagged Clear win (85%+), Likely win or Coin flip (under 60%) on Do now and Suggested moves; logged in the plan ledger as `sure`. 882 past moves, all 12 teams, 10-20 to 12-19: came out ahead 86% / 63% / 40%, and it holds in both halves; Tommy's own 59 moves 81% / 75% / 43%. The plan's own gains overstate: moves tagged coin flip were promised +24.5 a week on average and really brought -0.4 (likely +26 -> +11, clear +36 -> +25), mostly because it rounds expected starts to whole numbers near the games cap. Words only: the top end is a little overconfident (each team's first move of the week: 73% for clear).
+(c) OFFER SETS (Trades > Analyzer, `osFind` / `osRender`): 2-3 offers to the same owner worth about the same to Tommy (within 20%, at least half a point), each one that owner could take with talks counted, clearly different from each other; Copy puts them in one message, "I offered these" logs them in the private talks. Quick estimates until Run full analysis, which now checks up to 24 deals (was 16) and rebuilds the set from checked ones.
+Next: grade the `sure` labels on real moves with the strategy studies in mid-January.
+
 **Done 2026-12-23 (teammate-out boost fixed, Tommy approved; `boost_size_study.py`):** the boost now depends on how many team games the absent player has missed in a row, that day's included: 1 = 52% of the old size, 2-3 = 42%, 4-7 = 27%, 8-14 = 4%, then nothing (`usage_flow_model.json` `size`). Fit 2015-22, model A plus boost: miss 13.162 -> 12.299 in 2022-26 (12.447 with no boost), better than both in all ten finished seasons; on this season's half-DARKO number 9.793 -> 9.201 (9.259 with none), where on DELCO alone it ties no boost (12.112 vs 12.104). Same sizes for players on the season number. Missed games now come from ESPN's game logs and the schedule (`games_missed`): the old count was too short for 36 of 41 players listed out, and IR spots counted as 15. First plan, same day: average boost 3.3 -> 0.8 over 203 players, DRNK's week 1,711 -> 1,670 and the opponent's 1,530 -> 1,511. The Opportunity list skips absences that no longer help anyone. Left over: a flat 1.7 off every player's day number would help a bit more (12.197; 9.118), but it moves everyone and touches the free-agent shrink: not done.
 
-**Done 2026-12-23 (outside-analytics round 1: ideas 3 and 5, Tommy approved; round 2 = ideas 6 and 7, waits for his OK on round 1):**
+**Done 2026-12-23 (outside-analytics round 1: ideas 3 and 5, Tommy approved; round 2 is above):**
 (a) Starter field FIXED: `pull_espn_box.py` read the position from the wrong level; the nightly run rebuilds the season from its cache, so it refills itself (438 games, 5 starters in 876 of 876 team-games) and prints a warning if that ever breaks. Also fixed: a trade between two teams right after their game listed each player on both sides.
 (b) LOST starting job: ON for DELCO's own next-few-days number (`st_job`, build_redraft.lost_job; weight 2.1 x the drop in start share, `st_model.json`). `starter_signal_study.py`, on top of the live model A and teammate boost: lost-job games miss 12.56 -> 12.15 in 2022-26 and 12.89 -> 12.36 in 2026-27 (never fitted), better in all 11 seasons. OFF inside the plan's half-DARKO number: on this season's log DELCO alone overrates them by 2.1-2.8 but DARKO underrates them as much, and the mix is already even (next 3 games 5.980 without, 5.996 with). So today it moves the player card, chart and Compare; the plan uses it only when a player has no DARKO number or DARKO is 5+ days old. LOST_JOB=0 turns it off.
 (c) WON starting job: OFF. October's +2.0 is real on average but adds nothing once minutes and the teammate boost are counted; true promotions (no regular starter out that night) 11.957 -> 11.970 in 2022-26.
@@ -57,13 +63,12 @@ Gaps found: no game spreads are being collected for 2026-27 (blowout effect unte
 **Done 2026-12-09 (win probability):** the spread now follows starts left, not days left (sigma^2 = 14239 + 1325 x starts; `win_prob_games_study.py`, `win_prob_model.json` starts_sigma), used by the live tracker and the League-tab win chance; no phantom half-day on days with no NBA games; the lineup card shows "No NBA games today". Playoff odds and the leverage numbers still use the by-days sigma.
 
 **Open**
-1. Games-out count for injured players (found 2026-12-23, not approved): `availability_state.out_streak` stops at the first day his team is off, so it was too short for 36 of 41 players listed out. The teammate boost no longer uses it; the injury advice, the return dates in the season forecast, stash values and `build_redraft.py` still do. Fix = the plan's `games_missed`; then compare the forecast before and after and rerun `rebuild_odds_history.py`.
-2. Season review page (better with 4-6 weeks of results).
-3. Trade deadline calendar + phone alert (the injured-star buy list is built, 12-22).
-4. Remaining strength of schedule (the next 4 opponents with win chance were built 11-25).
-5. Position-eligibility gain tracker.
-6. Two-way / call-up tag on free agents (the rotation status already treats unused players as not playing).
-7. Offseason: grade the draft simulator on the 2026 draft; league draft history as a second market price; breakout extras (playstyle, role competition, news signals).
+1. Season review page (better with 4-6 weeks of results).
+2. Trade deadline calendar + phone alert (the injured-star buy list is built, 12-22).
+3. Remaining strength of schedule (the next 4 opponents with win chance were built 11-25).
+4. Position-eligibility gain tracker.
+5. Two-way / call-up tag on free agents (the rotation status already treats unused players as not playing).
+6. Offseason: grade the draft simulator on the 2026 draft; league draft history as a second market price; breakout extras (playstyle, role competition, news signals).
 
 
 **Personal-tool roadmap (Tommy, 2026-11-19; the hub is a tool for Tommy alone, not a league site; staying public is fine; build in this order, approve each)**

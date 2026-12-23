@@ -319,7 +319,7 @@ for e in raw:
     if out_now and IA is not None:
         try:
             group, tier = IA.classify(info) if info else ("other", "moderate")
-            streak = 1 if today < SEASON_START else max(1, AV.out_streak(key(name).replace(" ", ""), today) if AV else 1)
+            streak = AV.games_out(key(name).replace(" ", ""), p["id"], team, today, SEASON_START) if AV else 1
             curve, _, _ = IA.out_curve(group, tier, streak)
             med = IA.median_games(curve)
             g_espn = None

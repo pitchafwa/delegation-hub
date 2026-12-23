@@ -6,7 +6,9 @@ nba_schedule.json, week_forecasts.json), the season forecast rebuilt with today'
 week_plan.json has injury details, otherwise the old injured-player rule), the standings from matchups finished before that day, and the season
 simulation with today's settings (week-dependent drift). Nothing from after that day is used, except the final scores of matchups already over by then.
 The old history is kept as odds_history_before_rebuild.json.
-Run from ingest/:  python research/rebuild_odds_history.py [--dry]
+Run from ingest/:  python research/rebuild_odds_history.py --dry     (about 30 s a day of history; saves its result to TEMP)
+                   python research/rebuild_odds_history.py --apply   (writes the saved trial run, no recomputing)
+                   --days=2026-11-01,2026-11-02 redoes only those days
 """
 import json
 import os
@@ -19,15 +21,17 @@ from zoneinfo import ZoneInfo
 
 sys.path.insert(0, Path(__file__).resolve().parent.as_posix())
 import build_playoff_odds as O
+import availability_state as AV
 import season_calendar as SCAL
 from playoff_sim import season_tau, simulate
+from team_abbr import canon
 
 sys.stdout.reconfigure(encoding="utf-8")
 R = Path(__file__).resolve().parent
 ROOT = R.parent.parent
 DASH = ROOT / "dashboard"
 ET = ZoneInfo("America/New_York")
-TMP = Path(os.environ.get("TEMP", "/tmp")) / "odds_rebuild"
+TMP = Path(os.environ.get("TEMP", "/tmp")) / f"odds_rebuild_{os.getpid()}"
 FILES = ("week_plan.json", "nba_schedule.json", "week_forecasts.json")
 
 
@@ -35,8 +39,26 @@ def git(*a):
     return subprocess.run(["git", *a], cwd=ROOT, capture_output=True, check=True).stdout
 
 
+SAVED = Path(os.environ.get("TEMP", "/tmp")) / "odds_rebuild_dry.json"
+
+
+def write(new_days):
+    shutil.copy(DASH / "odds_history.json", DASH / "odds_history_before_rebuild.json")
+    h2 = json.load(open(DASH / "odds_history.json", encoding="utf-8"))           # re-read: keep any day written while this ran
+    for d, v in new_days.items():
+        h2["days"][d] = v
+    (DASH / "odds_history.json").write_text(json.dumps(h2, separators=(",", ":"), sort_keys=True), encoding="utf-8")
+    print("wrote odds_history.json (old copy: odds_history_before_rebuild.json)")
+
+
+if "--apply" in sys.argv:
+    write(json.load(open(SAVED, encoding="utf-8")))
+    sys.exit()
 hist = json.load(open(DASH / "odds_history.json", encoding="utf-8"))
 days = sorted(hist["days"])
+ONLY = next((x[7:].split(",") for x in sys.argv if x.startswith("--days=")), None)      # just these days (when a change can only touch some of them)
+if ONLY:
+    days = [d for d in days if d in ONLY]
 log = git("log", "--format=%H %cI", "--", "dashboard/playoff_odds.json").decode().split("\n")
 last_of_day = {}
 for ln in log:
@@ -78,6 +100,13 @@ for d in days:
                     inj_ = a["injury"]
                     p_["inj"] = {"g": inj_["group"], "t": inj_.get("tier") or "moderate", "s": int(a.get("streak") or 1), "rd": (inj_.get("espn_return") or "")[:10] or None}
                     n_fill += 1
+        # games out so far: recounted for that day with today's rule (2026-12-23: the stored counts stopped at every off day)
+        hurt = [p_ for t_ in wp_["teams"] for p_ in t_["roster"] if p_.get("inj")]
+        AV.prefetch(p_["id"] for p_ in hurt)
+        for p_ in hurt:
+            n_ = AV.games_missed(p_["id"], canon(p_.get("team") or ""), date.fromisoformat(d), SCAL.opener(cal))
+            if n_ is not None:
+                p_["inj"]["s"] = max(1, n_)
         (TMP / "week_plan.json").write_text(json.dumps(wp_), encoding="utf-8")
     except Exception as ex:
         n_fill = f"failed ({ex})"
@@ -105,10 +134,9 @@ for d in days:
     me = sp["my_abbrev"]
     print(f"{d}  week {cur:2d}  {basis:6s}  {me} title {hist['days'][d].get(me, [0, 0])[1]:.0%} -> {new_days[d][me][1]:.0%}   playoffs {hist['days'][d].get(me, [0, 0])[0]:.0%} -> {new_days[d][me][0]:.0%}   injury details filled {n_fill}", flush=True)
 shutil.rmtree(TMP, ignore_errors=True)
-if "--dry" not in sys.argv:
-    shutil.copy(DASH / "odds_history.json", DASH / "odds_history_before_rebuild.json")
-    h2 = json.load(open(DASH / "odds_history.json", encoding="utf-8"))           # re-read: keep any day written while this ran
-    for d, v in new_days.items():
-        h2["days"][d] = v
-    (DASH / "odds_history.json").write_text(json.dumps(h2, separators=(",", ":"), sort_keys=True), encoding="utf-8")
-    print("wrote odds_history.json (old copy: odds_history_before_rebuild.json)")
+if "--dry" in sys.argv:
+    old_ = json.load(open(SAVED, encoding="utf-8")) if SAVED.exists() and "--add" in sys.argv else {}      # --add: a second run over other days joins the saved one
+    SAVED.write_text(json.dumps({**old_, **new_days}), encoding="utf-8")
+    print("saved the trial run; write it with --apply")
+else:
+    write(new_days)

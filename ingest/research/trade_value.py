@@ -685,7 +685,7 @@ def find(roster, names):
     return out
 
 
-MAX_ALTS = 16           # suggested changes checked alongside one deal (about a second each)
+MAX_ALTS = 24           # suggested changes and offer sets checked alongside one deal (about a second each)
 
 
 def evaluate(me_abbrev, partner_abbrev, give_names, get_names, posture_me="auto", posture_them="auto", n=20000, world=None, inp=None, future_lambda=None, rid=None):

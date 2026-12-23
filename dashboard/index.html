@@ -85,6 +85,10 @@
   .injDot.t0{background:var(--good)} .injDot.t1{background:color-mix(in srgb,var(--good) 55%,transparent)} .injDot.t3{background:var(--accent)} .injDot.t4{background:var(--warn)}
   .injTier{display:inline-block;font-family:"Barlow Condensed",monospace;font-size:.75rem;font-weight:600;padding:.05rem .35rem;border-radius:4px;margin-right:.35rem;background:color-mix(in srgb,var(--ink-faint) 22%,transparent)}
   .injTier.t0,.injTier.t1{background:color-mix(in srgb,var(--good) 22%,transparent);color:var(--good)} .injTier.t3{background:color-mix(in srgb,var(--accent) 25%,transparent);color:var(--accent)} .injTier.t4{background:color-mix(in srgb,var(--warn) 25%,transparent);color:var(--warn)}
+  .sure{display:inline-block;font-size:.8125rem;font-weight:600;padding:.1rem .45rem;border-radius:999px;white-space:nowrap;background:var(--surface-2);color:var(--ink-soft)}
+  .sure.clear{background:color-mix(in srgb, var(--good) 16%, transparent);color:var(--good)}
+  .sure.coin{background:color-mix(in srgb, var(--warn) 18%, transparent);color:var(--warn)}
+  .doBody .sure{align-self:flex-start;font-size:.8125rem;color:var(--ink-soft)}.doBody .sure.clear{color:var(--good)}.doBody .sure.coin{color:var(--warn)}
   .liveStatus{font-family:"Barlow Condensed",monospace;font-size:.75rem;font-weight:600;padding:.04rem .32rem;border-radius:4px;margin-left:.35rem;background:color-mix(in srgb, var(--warn) 20%, transparent);color:var(--warn)}
   .ic{margin-left:.25rem;font-size:.875rem}
   .detail td{background:var(--surface-2);border-top:0;white-space:normal}
@@ -1214,6 +1218,7 @@ sup.ours{font-size:.7em;color:var(--accent);margin-left:1px;font-weight:600;curs
   /* Faint text that was also faded: keep it readable (empty matchup slot) */
   .muPl.empty{opacity:1}.muPl.empty .muWho{color:var(--ink-soft);font-style:italic}
   /* Talks and deal tweaks (2026-12-22) */
+  .osBtns{margin-top:.6rem}#osMsg:empty{display:none}
   .tkL{list-style:none !important;margin:0 0 var(--sp2) !important;padding:0 !important;display:flex;flex-direction:column;gap:var(--sp1)}
   .tkF{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp1) var(--sp2);font-size:.875rem;margin:0 !important;min-height:36px}
   .tkF.old .tag{opacity:.6}
@@ -2238,7 +2243,7 @@ function renderWeek(){
     const verdict=a.on?`<b style="color:var(--good)">${a.on===M.planned_days[0]?'add now':'add on '+fmtDow(a.on)}</b> <span class="hint">${a.keep?'keep him: he beats the player you drop for the rest of the season':a.release?'keep him until '+fmtDow(a.release)+', then drop him for the next streamer':(a.hold_through&&a.hold_through>a.on?'keep him through '+fmtDow(a.hold_through):'a one-day rental')}${a.games_next&&a.games_next.length?'; covers next week: '+a.games_next.map(shortDay).join(' ')+' (+'+Number(a.next_gain||0).toFixed(0)+' there)':''}</span>`:!g.length?'':(g[0]>=mx-5?`<b style="color:var(--good)">add now</b> <span class="hint">${g.length>1&&g[0]-g[1]>=3?'waiting a day costs '+(g[0]-g[1]).toFixed(0):'waiting costs little'}</span>`:`<b>wait until ${fmtDow(a.by_day[bi].date)}</b> <span class="hint">+${(mx-g[0]).toFixed(0)} vs now</span>`);
     const dayStr=(a.by_day||[]).map((x,k)=>`<span class="dg${k===bi?' best':''}">${fmtDow(x.date)} ${x.gain.toFixed(0)}</span>`).join(' ');
     return `<tr><td class="num">${i+1}</td><td style="text-align:left"><b>${pc(a.add.name)}</b>${wvTag(a.add.waiver)} <span class="hint">${esc(a.add.team)} · ${a.add.slots.filter(x=>x!=='UT').join('/')||'UT'} · ${a.add.games.map(shortDay).join(' ')}</span>${formTag(a.add.form)}${rampTag(a.add.ramp)}${a.add.boost>=1?`<div class="hint" style="color:var(--good)">+${a.add.boost} pts/g while ${esc((a.add.boost_why||[]).slice(0,2).join(' and '))} ${(a.add.boost_why||[]).length>1?'are':'is'} out</div>`:''}</td>
-      <td style="text-align:left">${a.drop?pc(a.drop.name)+' <span class="hint">'+a.drop.level+(a.drop.asset_rank?' · keeper rank #'+a.drop.asset_rank:'')+(a.drop.streamer?' · your earlier add':'')+'</span>'+formTag(a.drop.form)+rampTag(a.drop.ramp)+(a.drop.flag==='solid'?' <span class="liveStatus" title="projects 28+ points a game: a real contributor this season. The net gain already subtracts an estimate of what you would lose in later weeks.">solid contributor</span>':''):'<span class="hint">open roster spot</span>'}</td><td class="num"><b>+${a.gain.toFixed(0)}</b><div class="hint">wk +${a.week_gain.toFixed(0)}${a.future_cost>0.5?' / later −'+a.future_cost.toFixed(0):''}</div></td><td class="num">+${a.cum.toFixed(0)}</td>
+      <td style="text-align:left">${a.drop?pc(a.drop.name)+' <span class="hint">'+a.drop.level+(a.drop.asset_rank?' · keeper rank #'+a.drop.asset_rank:'')+(a.drop.streamer?' · your earlier add':'')+'</span>'+formTag(a.drop.form)+rampTag(a.drop.ramp)+(a.drop.flag==='solid'?' <span class="liveStatus" title="projects 28+ points a game: a real contributor this season. The net gain already subtracts an estimate of what you would lose in later weeks.">solid contributor</span>':''):'<span class="hint">open roster spot</span>'}</td><td class="num"><b>+${a.gain.toFixed(0)}</b><div class="hint">wk +${a.week_gain.toFixed(0)}${a.future_cost>0.5?' / later −'+a.future_cost.toFixed(0):''}</div>${sureTag(a.sure)}</td><td class="num">+${a.cum.toFixed(0)}</td>
       <td style="text-align:left;white-space:normal"><div class="dgs">${dayStr}</div><div>${verdict}</div>${(a.p_taken||0)>0.01?`<div class="hint" style="margin-top:.2rem">${a.gain>=0?'+':''}${a.gain.toFixed(0)} if he is still there; about ${a.gain_adj>=0?'+':''}${a.gain_adj.toFixed(0)} after a ${Math.round(a.p_taken*100)}% chance he is taken first</div>`:''}${(a.backups&&a.backups.length)?`<div class="hint" style="margin-top:.2rem">If he is taken first: ${a.backups.map(b=>`${pc(b.name)} (${b.net>=0?'+':''}${b.net.toFixed(0)})`).join(', then ')}</div>`:''}${a.reclaim&&a.drop?`<div class="hint" style="margin-top:.2rem">You can re-add ${esc(a.drop.name)} when the stream ends: after about 40 hours he clears waivers and is a free agent again. About a 3-in-4 chance nobody takes him first.</div>`:''}</td></tr>`;}).join('');
 
   const laterHtml=(()=>{
@@ -2398,7 +2403,7 @@ function renderWeek(){
       const what=pairedA?`${claim?'Claim':'Add'} ${a.add.name} (no drop: spot opened by the IR stash)`:(claim?`Claim ${a.add.name}, drop ${a.drop?a.drop.name:'nobody'}`:`Add ${a.add.name}, drop ${a.drop?a.drop.name:'nobody (open spot)'}`);
       const claimNote=claim?`On waivers: put the claim in before ${a.add.waiver.when}${pairedA?'':' (the drop happens then)'}. `:(a.add.waiver?`On waivers until ${a.add.waiver.when}; a free agent by ${dShort(d)}, so no claim needed. `:'');
       const mv=d===todayIso?{add:a.add.id,drop:a.drop&&!pairedA?a.drop.id:'',kind:claim?'waiver':'fa',name:a.add.name,dropName:a.drop&&!pairedA?a.drop.name:''}:null;      // one-tap: only moves due today
-      doItems.push({keep:(a.drop&&!a.drop.streamer&&!pairedA)?a.drop:null,pass:a.add,at:d,when:whenLbl,what,sub:claimNote+(a.purpose==='next'?'Sets up next week. ':'')+kind+pts+risk+bk,gain:sgn0(a.gain),mv}); });
+      doItems.push({keep:(a.drop&&!a.drop.streamer&&!pairedA)?a.drop:null,pass:a.add,at:d,when:whenLbl,what,sub:claimNote+(a.purpose==='next'?'Sets up next week. ':'')+kind+pts+risk+bk,gain:sgn0(a.gain),mv,sure:sureTag(a.sure)}); });
     if(!seq.length) doItems.push(M.adds_limit-T.adds_used<=0?{when:'Week',what:`All ${M.adds_limit} adds used`,sub:'No more pickups until the next matchup starts. Just set your lineup.',gain:''}:{when:'Week',what:'No add clears the bar this week',sub:'Standing still is the plan. It re-runs several times a day.',gain:''});
   }
   const chg=isMe?planChanges(T,sb):null;
@@ -2408,7 +2413,7 @@ function renderWeek(){
   // Today first (2026-11-19, Tommy: "I only really need to see things I need to do today"): later days, IR holds and week notes fold under "Later this week"
   const isToday=t=>t.when==='Now'||t.when==='Today'||t.when==='Tonight'||(t.at&&t.at<=todayIso&&t.when!=='Hold'&&t.when!=='Week');
   const doNowItems=doItems.filter(isToday), doLater=doItems.filter(t=>!isToday(t));
-  const doRow=t=>`<div class="doItem"><span class="doWhen">${esc(t.when)}</span><span class="doBody"><b>${esc(t.what)}</b>${t.sub?`<span>${esc(t.sub)}</span>`:''}${t.mv?mvButton(t.mv):''}${chButtons(t)}</span><span class="doGain num">${esc(t.gain)}</span></div>`;
+  const doRow=t=>`<div class="doItem"><span class="doWhen">${esc(t.when)}</span><span class="doBody"><b>${esc(t.what)}</b>${t.sure||''}${t.sub?`<span>${esc(t.sub)}</span>`:''}${t.mv?mvButton(t.mv):''}${chButtons(t)}</span><span class="doGain num">${esc(t.gain)}</span></div>`;
   const doNowHtml=isMe&&doNowItems.length?`<h2 class="todayH">Do now ${ib('Net gain')}${chgIcon}</h2><div class="doList">${doNowItems.map(doRow).join('')}</div>
     ${doLater.length?`<details class="doLater" ${DO_LATER_OPEN?'open':''}><summary><span>Later this week</span><span class="hint">${doLater.length} item${doLater.length===1?'':'s'}</span></summary><div class="doList">${doLater.map(doRow).join('')}</div></details>`:''}`:'';
   // tonight's lineup in ESPN slot order, points if he plays
@@ -2756,6 +2761,7 @@ function matchupTag(v){
   return ` <span class="liveStatus ${v>0?'t-good':'t-warn'}" title="Tonight's matchup (opponent defense, positional defense, who they're missing, back-to-back, expected pace of this specific game): ${sg} pts vs a neutral opponent">M${sg}</span>`;
 }
 function wvTag(w){ return w?` <span class="liveStatus" title="On waivers: another team just dropped him, so he cannot be added directly. Place a claim. ESPN processes claims at about 3am ET (${esc(w.when)}) in waiver order, so a team ahead of you can win him; players nobody claims become free agents after that run. A player without this tag is a free agent you can add instantly, any hour.">WAIVERS &middot; clears ${esc(w.when)}${w.approx?'?':''}</span>`:''; }
+const sureTag=x=>x?`<span class="sure ${x.l}">${({clear:'Clear win',likely:'Likely win',coin:'Coin flip'})[x.l]||''}</span>`:'';
 function rampTag(note){
   return note?` <span class="liveStatus t-acc" title="${esc(note)}: recent 2025-27 returns from a 5+ game absence gave about 70% of normal in game 1, 85% by games 2-3, 90%+ by game 8-10">RAMP</span>`:'';
 }
@@ -4820,7 +4826,7 @@ function dlCard(c,i,G,R,ab,tid){
   const was=new Set(G.concat(R).map(tkKey)), now=new Set(c.g.concat(c.r).map(tkKey)), nm=(x,rng)=>{ const t=esc(x.pick?tcPickName(x.k,rng):x.n); return was.has(tkKey(x))?t:`<mark class="dlNew">${t}</mark>`; };
   const gone=(a)=>a.filter(x=>!now.has(tkKey(x))).map(x=>` <s>${esc(tcLbl(x))}</s>`).join('');
   const w=tcWhy(c.g,c.r,tid,c.full?c.full.them:null), f=c.full, dt=f?f.me.d_title_pp:null, drops=f?f.me.drops:tcParts(c.g,c.r).drops.map(p=>p.n);
-  return `<article class="tcIdea"><div class="tcIdeaHd"><span class="tcShape">${DL_LBL[c.kind]}</span>${chip({likely:'Likely',possible:'Possible',unlikely:'Long shot'}[c.acc.band],{likely:'good',possible:'acc',unlikely:'warn'}[c.acc.band])}<span class="tcGain">${tcSg(c.v)}${f?'':'<small class="dlEst">est.</small>'}</span></div>
+  return `<article class="tcIdea"><div class="tcIdeaHd"><span class="tcShape">${c.lab||DL_LBL[c.kind]}</span>${chip({likely:'Likely',possible:'Possible',unlikely:'Long shot'}[c.acc.band],{likely:'good',possible:'acc',unlikely:'warn'}[c.acc.band])}<span class="tcGain">${tcSg(c.v)}${f?'':'<small class="dlEst">est.</small>'}</span></div>
     <div class="tcDeal"><span class="lbl">You give</span><span>${c.g.map(x=>nm(x,false)).join(' + ')}${gone(G)}</span><span class="lbl">You get</span><span>${c.r.map(x=>nm(x,true)).join(' + ')}${gone(R)}</span></div>
     ${f?`<div class="tcNote">Your title odds ${tcSg(dt)} · ${esc(ab)}’s ${tcSg(f.them.d_title_pp)}</div>`:''}${drops.length?`<div class="tcNote">You drop ${esc(drops.join(' and '))}.</div>`:''}
     ${w.yes.length||w.no.length?`<ul class="dlWhy">${w.yes.slice(0,2).map(t=>`<li class="y">${esc(t)}</li>`).join('')}${w.no.slice(0,1).map(t=>`<li class="n">${esc(t)}</li>`).join('')}</ul>`:''}
@@ -4837,8 +4843,72 @@ async function dlRender(box){
   if(gap) gap.innerHTML=both?`<p class="dlGap">${esc(dlGap(d,ab))}${d.f0||(d.a0.block&&d.v0>=-0.15)?'':' <span class="hint">est.</span>'}</p>`:'';
   el.innerHTML=`<h3 class="tcH3">${!both?(s.g.length?`What ${esc(ab)} could send back`:'What could get it done'):(d.works?'Room to ask for more':'Ways to make it work')}</h3>
     ${d.show.length?`<div class="dlGrid">${d.show.map((c,i)=>dlCard(c,i,s.g,s.r,ab,tid)).join('')}</div>`:`<div class="hint dlNone">${d.works?'Nothing better that they would still take.':(d.none?'None of the changes held up in the full analysis.':'No small change works for both sides.')} Try another ${esc(ab)} player.</div>`}`;
-  el.querySelectorAll('[data-dlu]').forEach(b=>b.addEventListener('click',()=>{ const c=d.show[+b.dataset.dlu]; DL.hist.push({partner:TA.partner,give:[...TA.give],get:[...TA.get],res:TA.res});
-    TA.give=new Set(c.g.map(tkKey)); TA.get=new Set(c.r.map(tkKey)); TA.res=c.full; TA.status=''; TA.rid=null; taRenderInputs(box); box.scrollIntoView({block:'start'}); }));
+  el.querySelectorAll('[data-dlu]').forEach(b=>b.addEventListener('click',()=>dlUse(box,d.show[+b.dataset.dlu])));
+}
+function dlUse(box,c){ DL.hist.push({partner:TA.partner,give:[...TA.give],get:[...TA.get],res:TA.res});
+  TA.give=new Set(c.g.map(tkKey)); TA.get=new Set(c.r.map(tkKey)); TA.res=c.full; TA.status=''; TA.rid=null; taRenderInputs(box); box.scrollIntoView({block:'start'}); }
+/* ===================== OFFER SETS (outside-analytics idea 7, 2026-12-23, Tommy) =====================
+   Two or three offers to the same owner that are worth about the same to Tommy, each one that owner could take (talks included), and clearly different from each other, to
+   send together. Whatever is on the analyzer's sides stays the anchor: a player asked for = different ways to pay for him; players offered = different returns for them; both =
+   either; nothing = across both rosters. Values are the quick estimate until "Run full analysis", which checks the best candidates (they ride along with the tweaks). */
+const OS={run:0,cur:null};
+const osTol=v=>Math.max(0.5,0.2*v);
+const osShare=(a,b)=>{ const k=new Set(b.map(tkKey)), t=Math.max(a.reduce((s,x)=>s+x.pv,0),b.reduce((s,x)=>s+x.pv,0)); return t>0?a.reduce((s,x)=>s+(k.has(tkKey(x))?x.pv:0),0)/t:1; };      // share of a side's value that is the same players
+const osDiff=(a,b,G,R)=>{ const g=osShare(a.g,b.g), r=osShare(a.r,b.r); return G.length&&!R.length?r<=0.4:(R.length&&!G.length?g<=0.4:Math.min(g,r)<=(G.length?0.4:0)); };      // nothing picked yet: nobody in common on at least one side
+const osType=c=>{ const p=c.g.filter(x=>!x.pick).sort((a,b)=>b.pv-a.pv)[0]; return `${c.g.some(x=>x.pick)?'pick':''}|${Math.sign(c.g.length-c.r.length)}|${p?(p.age&&p.age<24?'young':(p.age>=30?'vet':'')):''}`; };
+async function osFind(G,R,tid,alive){
+  const T=taTeams(), P=T.others.find(t=>t.id===tid), onMe=new Set(T.me.roster.map(p=>p.id)), onTh=new Set(P.roster.map(p=>p.id)), real=x=>x.pick||x.lvl>=TB.params.fa_level+2||x.af>=8;
+  const side=(on,id,n)=>TB.players.filter(p=>p.tid===id&&on.has(p.id)&&!p.ir&&real(p)).sort((a,b)=>b.pv-a.pv).slice(0,n).concat(TB.picks.filter(x=>x.owner===id&&x.round<=2));
+  const mine=side(onMe,TB.me_id,12).filter(x=>TCC.mode[tkKey(x)]!=='never'), th=side(onTh,tid,12), sets=(a,n)=>{ const o=[]; for(let i=1;i<=n;i++) for(const l of tcCombos(a,i)) o.push(l); return o; };
+  const deep=!!(G.length||R.length), gAll=sets(mine,deep&&!G.length?3:2), rAll=sets(th,deep&&!R.length?3:2), C=[], seen=new Set();
+  const add=(g,r)=>{ if(g.length>3||r.length>3||g.filter(x=>x.pick).length>1||r.filter(x=>x.pick).length>1) return; const k=dlKey(g,r); if(!seen.has(k)){ seen.add(k); C.push({g,r,key:k}); } };
+  if(G.length&&R.length) add(G,R);
+  const g2=gAll.filter(l=>l.length<=2), r2=rAll.filter(l=>l.length<=2), inn=new Set(G.concat(R).map(tkKey)), more=(l,a)=>a.filter(x=>!inn.has(tkKey(x))).map(x=>l.concat([x]));
+  if(R.length){ for(const g of gAll) add(g,R); for(const l of more(R,th)) for(const g of g2) add(g,l); }      // what he asked for, alone or with one more piece
+  if(G.length){ for(const l of rAll) add(G,l); for(const g of more(G,mine)) for(const l of r2) add(g,l); }
+  if(!deep) for(const g of gAll) for(const l of rAll) add(g,l);
+  const sent=new Set(TK.doc.offers.filter(o=>o.tid===tid&&o.res!=='accepted').map(o=>{ const g=o.give.map(tkItem), r=o.get.map(tkItem); return g.every(Boolean)&&r.every(Boolean)?dlKey(g,r):''; }));
+  let t=performance.now(); const wait=async()=>{ if(performance.now()-t>30){ await new Promise(r=>setTimeout(r,0)); t=performance.now(); return alive(); } return true; }, ok=[];
+  for(const c of C){
+    if(!await wait()) return null;
+    if(sent.has(c.key)) continue;
+    c.acc=tcAccept(c.g,c.r); if(c.acc.band==='unlikely'||(c.acc.ratio!=null&&c.acc.ratio>1.6)) continue;      // no block, no long shot, and nothing handed over far above their price
+    ok.push(c);
+  }
+  ok.sort((a,b)=>a.acc.ratio-b.acc.ratio);      // of many, the ones nearest their price are worth the most to Tommy
+  const out=[]; for(const c of ok.length>2500?ok.filter((_,i)=>i%Math.ceil(ok.length/2500)===0):ok){
+    if(!await wait()) return null;
+    const x=dlVal(c.g,c.r); c.v=x.v; c.full=x.full||null; if(c.v<=0.5) continue;
+    c.kind='set'; c.type=osType(c); c.s=c.v*dlP(c.acc.ratio)+(tkWhy(c.g,c.r,tid).yes.length?0.5:0); out.push(c);
+  }
+  const best=l=>{ l=l.slice().sort((a,b)=>b.s-a.s).slice(0,160); let top=null;
+    for(let i=0;i<l.length;i++) for(let j=i+1;j<l.length;j++){ const a=l[i], b=l[j]; if(Math.abs(a.v-b.v)>osTol(Math.min(a.v,b.v))||!osDiff(a,b,G,R)) continue;
+      const two=(a.s+b.s)/2-1+(a.type!==b.type?0.4:0); if(!top||two>top.s) top={s:two,l:[a,b]};
+      for(let k=j+1;k<l.length;k++){ const c=l[k]; if((a.s+b.s+c.s)/3+0.8<=top.s) break; const vs=[a.v,b.v,c.v]; if(Math.max(...vs)-Math.min(...vs)>osTol(Math.min(...vs))||!osDiff(a,c,G,R)||!osDiff(b,c,G,R)) continue;
+        const s3=(a.s+b.s+c.s)/3+0.4*(new Set([a.type,b.type,c.type]).size-1); if(s3>top.s) top={s:s3,l:[a,b,c]}; } }
+    return top?top.l.sort((a,b)=>b.acc.ratio-a.acc.ratio):[]; };
+  const done=out.filter(c=>c.full), anyFull=done.length>0; let show=anyFull?best(done):[]; const checked=show.length>0; if(!checked) show=best(out.filter(c=>!c.full));
+  // for the full check: the offers on screen, then the next-best sets, so an offer that falls short has a stand-in
+  const send=[]; let left=out.filter(c=>!c.full); for(let n=0;n<3&&send.length<7;n++){ const l=best(left); if(!l.length) break; send.push(...l); const u=new Set(l.map(c=>c.key)); left=left.filter(c=>!u.has(c.key)); }
+  return {show,send:send.slice(0,7),checked};
+}
+const osText=(l,ab)=>`Any of these work for me:\n`+l.map((c,i)=>`${i+1}. My ${c.g.map(tcLbl).join(' + ')} for your ${c.r.map(tcLbl).join(' + ')}`).join('\n');
+async function osRender(box){
+  const el=box.querySelector('#taSets'), run=++OS.run, tid=TA.partner, ab=tkAb(tid), s=TB?dlSides():null; OS.cur=null; if(!el||!s) return;
+  el.innerHTML='<h3 class="tcH3">Offers to send together</h3><div class="hint"><span class="chSpin" aria-hidden="true"></span> Looking for a matching set…</div>';
+  await new Promise(r=>setTimeout(r,60)); if(run!==OS.run) return;
+  const d=await osFind(s.g,s.r,tid,()=>run===OS.run&&el.isConnected); if(!d||run!==OS.run) return; OS.cur=d;
+  const L=d.show;
+  el.innerHTML=`<h3 class="tcH3">Offers to send together</h3>${L.length?`<div class="dlGrid">${L.map((c,i)=>dlCard(Object.assign({},c,{lab:'Offer '+(i+1)}),i,c.g,c.r,ab,tid)).join('')}</div>
+    <div class="tcBtns osBtns"><button type="button" class="btn tonal" id="osCopy">Copy ${L.length===2?'both':'all '+L.length}</button><button type="button" class="btn ghost" id="osLog">I offered these</button></div><div id="osMsg" class="note" role="status"></div>`
+    :`<div class="hint dlNone">No matching set with ${esc(ab)}${s.g.length||s.r.length?' for this deal':''} right now.</div>`}`;
+  const go=box.querySelector('#taGo'); if(go&&slTok()&&d.send.length) go.disabled=false;
+  if(!L.length) return;
+  const say=m=>{ const e=el.querySelector('#osMsg'); if(e) e.textContent=m; };
+  el.querySelectorAll('[data-dlu]').forEach(b=>b.addEventListener('click',()=>dlUse(box,L[+b.dataset.dlu])));
+  el.querySelector('#osCopy').addEventListener('click',async()=>{ try{ await navigator.clipboard.writeText(osText(L,ab)); say('Copied.'); }catch(e){ say('Copying is blocked in this browser.'); } });
+  el.querySelector('#osLog').addEventListener('click',async e=>{ e.currentTarget.disabled=true;
+    try{ await tkSave(doc=>tkApply(doc,tid,[],L.map(c=>({give:c.g.map(tkKey),get:c.r.map(tkKey),by:'me',res:'sent'})),'')); taRenderInputs(box); }catch(x){ say(x.message); const b=el.querySelector('#osLog'); if(b) b.disabled=false; } });
 }
 /* ===================== TRADE ANALYZER =====================
    Pick a partner and the players on each side. INSTANT check in the browser (data from trade_market.json): how the other owner sees the trade and how it changes each team's
@@ -4908,6 +4978,7 @@ function taRenderInputs(box){
     <div id="taStatus" class="note" style="margin-top:.3rem">${TA.status||(tok?"":"<span class=hint>Needs the GitHub token from Set lineup in ESPN.</span>")}</div>
     <div id="taResult">${TA.res?taResultHtml(TA.res):""}</div>
     <div id="taTweaks"></div>
+    <div id="taSets"></div>
     <h3 class="tcH3">Talks with ${esc(P.abbrev)}</h3><div id="taTalks"></div></div></details>`;
   const on=(sel,ev,fn)=>box.querySelectorAll(sel).forEach(e=>e.addEventListener(ev,fn));
   const changed=()=>{ TA.res=null; taRenderInputs(box); };
@@ -4932,7 +5003,7 @@ function taRenderInputs(box){
   tkPanel(box.querySelector("#taTalks"),TA.partner,()=>taRenderInputs(box));
   on("[data-dlo]","click",async e=>{ const d=dlSides(), by=e.currentTarget.dataset.dlo, tid=TA.partner; e.currentTarget.disabled=true;
     try{ await tkSave(doc=>tkApply(doc,tid,[],[{give:d.g.map(tkKey),get:d.r.map(tkKey),by,res:"sent"}],"")); taRenderInputs(box); }catch(x){ TA.status=`<span style="color:var(--warn)">${esc(x.message)}</span>`; taRenderInputs(box); } });
-  dlRender(box);
+  dlRender(box).then(()=>osRender(box));
 }
 /* has this exact deal been offered? if not, one tap logs it */
 function dlOffer(d){
@@ -4968,12 +5039,12 @@ async function taRun(box){
   const T=taTeams(); const P=T.others.find(t=>t.id===TA.partner); const st=box.querySelector("#taStatus"), say=m=>{ TA.status=m; if(st) st.innerHTML=m; };
   const names=(team,set)=>team.roster.filter(p=>set.has(p.id)).map(p=>p.name).concat([...set].filter(k=>typeof k==="string")).join(";");
   const rid=Date.now().toString(36); TA.rid=rid; TA.res=null;
-  const ds=dlSides(), nm=x=>x.pick?x.k:x.n, send=ds&&DL.cur?DL.cur.send:[], alts=send.map(c=>({give:c.g.map(nm),get:c.r.map(nm)}));       // the suggested changes ride along
+  const ds=dlSides(), nm=x=>x.pick?x.k:x.n, set=ds&&OS.cur?OS.cur.send.filter(c=>c.key!==dlKey(ds.g,ds.r)):[], sk=new Set(set.map(c=>c.key)), send=set.concat(ds&&DL.cur?DL.cur.send.filter(c=>!sk.has(c.key)):[]).slice(0,24), lead=ds&&!ds.g.length&&!ds.r.length?send.shift():null, alts=send.map(c=>({give:c.g.map(nm),get:c.r.map(nm)}));       // the suggested changes ride along
   const out=box.querySelector("#taResult"); if(out) out.innerHTML="";
   try{
     say("Sending to GitHub...");
     const r=await fetch(`https://api.github.com/repos/${SL_REPO}/actions/workflows/trade-analyze.yml/dispatches`,{method:"POST",headers:{Authorization:"Bearer "+slTok(),Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json"},
-      body:JSON.stringify({ref:"main",inputs:{partner:P.abbrev,give:names(T.me,TA.give),get:names(P,TA.get),posture_me:TA.pm,posture_them:TA.pt==="auto"?(tkPosture(P.id)||"auto"):TA.pt,future_lambda:String(TA.lam),alts:JSON.stringify(alts),rid}})});
+      body:JSON.stringify({ref:"main",inputs:{partner:P.abbrev,give:lead?lead.g.map(nm).join(';'):names(T.me,TA.give),get:lead?lead.r.map(nm).join(';'):names(P,TA.get),posture_me:TA.pm,posture_them:TA.pt==="auto"?(tkPosture(P.id)||"auto"):TA.pt,future_lambda:String(TA.lam),alts:JSON.stringify(alts),rid}})});
     if(r.status!==204) throw new Error(r.status===401||r.status===403?"GitHub rejected the token. Check that it has Actions read and write access on this repository, and has not expired.":"GitHub returned status "+r.status);
   }catch(e){ say(`<span style="color:var(--warn)">${esc(e.message)}</span>`); return; }
   say("Running. This takes about a minute...");
@@ -4982,7 +5053,7 @@ async function taRun(box){
     if(TA.rid!==rid) return;
     try{
       const j=await ghFile('trade-data','trade_result.json');
-      if(j&&j.rid===rid){ TA.res=j; say(""); if(ds&&!j.error){ DL.full.set(dlKey(ds.g,ds.r),j);
+      if(j&&j.rid===rid){ if(!lead||j.error) TA.res=j; say(""); if(ds&&!j.error){ DL.full.set(lead?lead.key:dlKey(ds.g,ds.r),j);
           const sig=(g,r)=>JSON.stringify([g,r]); for(const x of j.alts||[]){ const c=send.find(c=>sig(c.g.map(nm),c.r.map(nm))===sig(x.ask.give,x.ask.get)); if(c) DL.full.set(c.key,x); } }
         const b2=document.getElementById("taBox"); if(b2&&b2.querySelector("#taResult")) taRenderInputs(b2); return; }
     }catch(e){}

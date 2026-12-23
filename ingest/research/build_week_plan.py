@@ -1128,27 +1128,12 @@ try:
     listed_by_key = {}
     for (gd_, k_), st_ in OFFICIAL.items():
         listed_by_key.setdefault(k_, {})[gd_] = st_
-    def games_missed(key, team):
-        """team games in a row this player has missed before today (his game log against the season schedule); None if unknown. The injury reports cannot say:
-        availability_state.out_streak stops at the first day his team is off (2026-12-23: too short for 36 of 41 players then listed out)."""
-        if today < SEASON_START:
-            return 0
-        eid = (espn_by_key.get(key) or {}).get("espn_id") or NBA_ID.get(key)
-        dates = AV.game_dates(int(eid)) if AV and eid else None
-        tds = [d_ for d_ in _ramp_team_dates.get(team, []) if d_ < today.isoformat()]
-        if dates is None or not tds:
-            return None
-        last = max((d_ for d_, v in dates.items() if v > 0), default="")
-        return sum(1 for d_ in tds if d_ > last)
-
+    eid_of = lambda key: (espn_by_key.get(key) or {}).get("espn_id") or NBA_ID.get(key)
     forced = {kof(n.strip()) for n in os.environ.get("USAGE_TEST_OUT", "").split(",") if n.strip()}       # testing only: pretend these players are OUT
     absent, n_unknown = [], 0
     maybe_out = set(listed_by_key) | {k for k, pl in espn_by_key.items() if pl["status"] in ("OUT", "INJURY_RESERVE") or pl["ir"]} | forced
     if AV:                                           # their game logs, eight at a time (cached for the loop below)
-        from concurrent.futures import ThreadPoolExecutor
-        with ThreadPoolExecutor(8) as _tx:
-            list(_tx.map(AV.game_dates, {int(e_) for k_ in maybe_out if k_ in tp_by_key and tp_by_key[k_][1]["mpg"] >= 12
-                                         for e_ in [(espn_by_key.get(k_) or {}).get("espn_id") or NBA_ID.get(k_)] if e_}))
+        AV.prefetch(eid_of(k_) for k_ in maybe_out if k_ in tp_by_key and tp_by_key[k_][1]["mpg"] >= 12)
     for k_ in maybe_out:
         if k_ not in tp_by_key:
             continue
@@ -1175,7 +1160,7 @@ try:
                 streak = max(streak, 8)   # ESPN says out and the report does not list him: a long-term absence -- unless he played in the last 3 days
                                           # (ESPN kept Curry's one-night rest flagged OUT the next morning: a full week's boost for his teammates, 2026-11-02)
         _bk = espn_back(pl_["espn_id"]) if (pl_ and status0 == "Out") else None
-        missed = 0 if k_ in forced else games_missed(k_, tm_)
+        missed = 0 if k_ in forced else (AV.games_missed(eid_of(k_), tm_, today, SEASON_START) if AV else None)
         if missed is None:
             missed, n_unknown = streak - 1, n_unknown + 1
         else:
@@ -1883,6 +1868,41 @@ def stream_search(r, total, c0, steps=6, extra_protect=frozenset(), n_cand=35):
     return seq, ros
 
 
+def add_certainty(seq, r, c0):
+    """HOW SURE IS THIS MOVE (outside-analytics idea 6, 2026-12-23; move_odds.py): the share of replays, with every projection off by as much as ours really are, in which the
+    move earns more this matchup than it costs later. 880 past moves for all 12 teams: 'clear' ones came out ahead 86%, 'likely' 63%, 'coin flip' 40%; the plan's own point gain
+    barely told them apart (move_odds_study.py). Left off a move made mostly for later weeks. Changes no number and no choice."""
+    import move_odds as MO
+    t_ = datetime.now()
+
+    def side(p, on=None, until=None):
+        out = {}
+        for d in plan_days:
+            if (on is None or d >= on) and (until is None or d <= until):
+                q = p_play(p, d)
+                if q > 0:
+                    out[d.isoformat()] = (float(level_on(p, d)), float(q))
+        return {"id": p["espn_id"], "slots": [s for s in p["slots"] if s in SLOTS], "days": out}
+    by_id = {f["espn_id"]: f for f in fa_players}
+    cur = [side(p) for p in r]
+    for i, m in enumerate(seq):
+        f = by_id.get(m["add"]["id"])
+        if f is None:
+            break
+        on = date.fromisoformat(m["on"]) if m.get("on") else plan_days[0]
+        until = date.fromisoformat(m["hold_through"]) if m.get("hold_through") else None
+        dr = (m.get("drop") or {}).get("id")
+        aft = [dict(p, days={d: v for d, v in p["days"].items() if d < on.isoformat()}) if dr is not None and p["id"] == dr else p for p in cur] + [side(f, on, until)]
+        cost = max(0.0, m.get("future_cost") or 0.0)
+        now = m.get("this_raw") if m.get("this_raw") is not None else m["week_gain"]
+        if THIS_WEEK_COUNTS and now >= 0.5 * m["gain"] and now > 0:
+            s = MO.swings(cur, aft, int(round(cap - c0)), seed=i) - cost
+            p_ = float((s > 0).mean() + 0.5 * (s == 0).mean())
+            m["sure"] = {"p": round(p_, 2), "l": MO.label(p_)}
+        cur = aft
+    print("move certainty:", [(m["add"]["name"], m.get("sure")) for m in seq], f"{(datetime.now() - t_).total_seconds():.1f}s")
+
+
 TEAM_DATES = {}
 _sp = HUB / "nba_schedule.json"
 if _sp.exists():
@@ -1927,8 +1947,7 @@ def inj_meta(pl):
         return None
     try:
         group, tier = IA.classify(info) if info else ("other", "moderate")
-        s = AV.out_streak(norm(pl["name"]).replace(" ", ""), today) if AV else 1
-        s = 1 if today < SEASON_START else (max(s, 8) if ir_ else s)
+        s = AV.games_out(norm(pl["name"]).replace(" ", ""), pl.get("espn_id"), pl["team"], today, SEASON_START) if AV else 1
     except Exception:
         group, tier, s = "other", "moderate", 8 if ir_ else 1
     rd = (info or {}).get("return_date")
@@ -1954,11 +1973,9 @@ def advise_injuries(r, total, c0, key_of, ir_free):
         if not long_out:
             continue
         group, tier = IA.classify(info) if info else ("other", "moderate")
-        streak = AV.out_streak(key_of(pl["name"]), today) if AV else 1
+        streak = AV.games_out(key_of(pl["name"]), pl["espn_id"], pl["team"], today, SEASON_START) if AV else 1
         if pre:
             streak = 1                                   # offseason: no games have been missed yet
-        elif pl["ir"]:
-            streak = max(streak, 8)
         curve, n_ref, cell = IA.out_curve(group, tier, streak)
         med, p80 = IA.median_games(curve), IA.quantile_games(curve, 0.8)
         team = pl["team"]
@@ -2385,6 +2402,11 @@ for t in lg.teams:
                     stash_suggest = None                # nobody sensible to drop: no stash
         except Exception as _ex:
             print("stash pairing skipped:", repr(_ex)[:120])
+    if t.team_abbrev == MY_ABBREV and seq:
+        try:
+            add_certainty(seq, r, c0)
+        except Exception as _ex:
+            print("move certainty skipped:", repr(_ex)[:160])
     advice = advise_injuries(r, total, c0, lambda n: norm(n).replace(" ", ""), _ir_free)
     if any(m["action"] in ("to_ir", "activate") for m in ir_moves) and not any(m["action"] in ("stay_ir", "activate_swap") for m in ir_moves):
         total0 = plan_team(r_orig, c0)
@@ -2456,7 +2478,7 @@ def build_stash():
                "age": hp.get("age") if hp else None, "asset": round(asset5(hp), 1), "asset_rank": f["asset_rank"], "market_rank": hp.get("market_rank") if hp else None, "kind": f.get("kind")}
         if out_now:
             group, tier = IA.classify(info) if info else ("other", "moderate")
-            streak = 1 if today < SEASON_START else max(1, AV.out_streak(key_of(f["name"]), today) if AV else 1)
+            streak = AV.games_out(key_of(f["name"]), f["espn_id"], f["team"], today, SEASON_START) if AV else 1
             curve, n_ref, cell = IA.out_curve(group, tier, streak)
             med = IA.median_games(curve)
             g_season = team_games(f["team"], t0, SEASON_END) if SEASON_END else 70
@@ -2575,7 +2597,7 @@ try:
                   "expected_total": _me["expected_total"], "expected_after_moves": _me.get("expected_after"), "win_prob": _me.get("win_prob"), "opp_expected": _me.get("opp_expected"),
                   "proj_final": _me.get("proj_final"), "opp_stream": (LEV or {}).get("opp_stream"),
                   "adds_used": _me["adds_used"], "adds_limit": adds_limit, "starts_so_far": _me["starts_so_far"], "cap": round(cap, 1),
-                  "sequence": [{"add": m["add"]["name"], "add_id": m["add"]["id"], "drop": (m["drop"] or {}).get("name"), "gain": m["gain"], "week_gain": m["week_gain"], "boost": m["add"].get("boost", 0),
+                  "sequence": [{"add": m["add"]["name"], "add_id": m["add"]["id"], "drop": (m["drop"] or {}).get("name"), "gain": m["gain"], "week_gain": m["week_gain"], "sure": (m.get("sure") or {}).get("p"), "boost": m["add"].get("boost", 0),
                                 "by_day": [x["gain"] for x in m.get("by_day", [])]} for m in _me["sequence"]],
                   "ir_moves": [{"name": m["name"], "action": m["action"]} for m in _me["ir_moves"]],
                   "lineup": [{"id": x["id"], "name": x["name"], "slot": x["slot"], "ef": x["ef"], "p": x["p"], "boost": x.get("boost", 0)} for x in (_me["days"][0]["start"] if _me["days"] and _me["days"][0]["date"] == _iso else [])],
