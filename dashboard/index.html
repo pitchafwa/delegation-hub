@@ -1246,6 +1246,26 @@ sup.ours{font-size:.7em;color:var(--accent);margin-left:1px;font-weight:600;curs
   .dlGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:var(--sp3)}
   .dlGrid .tcIdea{margin:0;background:var(--surface-2)} .dlGrid .tcIdea .tcBtns{margin-top:auto} .dlGrid .btn.tonal{min-height:44px}
   .dlNone{padding:var(--sp3) 0}
+  /* Watch list (2026-12-24) */
+  .pName[data-wl]::after{content:"\25B2";font-size:.6em;margin-left:.3em;vertical-align:.15em;color:var(--good)} .pName[data-wl="down"]::after{content:"\25BC";color:var(--warn)}
+  .pcWl{display:inline-flex;align-items:center;gap:5px} .pcWl[hidden]{display:none} .pcWl .ic{width:15px;height:15px}
+  .wlBox,.wlC{display:flex;flex-direction:column;gap:var(--sp2);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:var(--sp3) var(--sp4);margin:0 0 var(--sp3);min-width:0}
+  .wlBox .wlBox{border:0;padding:0;margin:0;background:transparent} .wlBox .wlBox+.wlBox{border-top:1px solid var(--line);border-radius:0;padding-top:var(--sp3);margin-top:var(--sp2)}
+  #pcWatch:empty{display:none} #pcWatch .wlBox{margin:0 14px var(--sp3)}
+  .wlGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:var(--sp3);align-items:start} .wlGrid .wlC{margin:0}
+  .wlTop{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp1) var(--sp2)} .wlNm{font-weight:700} .wlC .wlTop>.tag:last-child{margin-left:auto}
+  .wlDir{display:inline-flex;align-items:center;gap:3px;font-weight:700;font-size:.875rem;color:var(--good)} .wlDir.down{color:var(--warn)} .wlDir .ic{width:16px;height:16px;margin:0}
+  .wlC .pName[data-wl]::after{content:none}
+  .wlWhy,.wlLn,.wlNote,.wlEv{font-size:.875rem;line-height:1.4} .wlLn,.wlEv{color:var(--ink-soft)} .wlLn b,.wlEv b{color:var(--ink)}
+  .wlEv{list-style:none;margin:0;padding:0} .wlNote{border-left:3px solid var(--line-strong);padding-left:var(--sp2);overflow-wrap:anywhere}
+  .wlForm{display:flex;flex-direction:column;gap:var(--sp2)} .wlSeg{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp2)} .wlChips{display:flex;flex-wrap:wrap;gap:var(--sp2)}
+  .wlOp{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:0 var(--sp3);border:1px solid var(--line-strong);border-radius:var(--radius);background:var(--surface);color:var(--ink);font:inherit;font-size:.875rem;font-weight:600;cursor:pointer}
+  .wlOp .ic{width:16px;height:16px} .wlOp.on{background:var(--tonal);color:var(--tonal-ink);border-color:transparent} .wlOp.up.on{background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)} .wlOp.down.on{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+  .wlOp:focus-visible,.wlTdH:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .wlIn{width:100%;box-sizing:border-box;min-height:44px;padding:var(--sp2) var(--sp3);border:1px solid var(--line-strong);border-radius:var(--radius);background:var(--surface);color:var(--ink);font:inherit;font-size:1rem;resize:vertical}
+  .wlAsk{display:flex;flex-direction:column;gap:var(--sp2);font-size:.875rem;border-top:1px solid var(--line);padding-top:var(--sp2)}
+  .wlNone{padding:var(--sp3) 0} #watchPane .secT{margin:var(--sp5) 0 var(--sp2)} .wlCalls{max-width:560px} .wlCalls td:first-child,.wlCalls th:first-child{text-align:left} .wlSr td{color:var(--ink-soft);font-weight:700;font-size:.75rem}
+  .wlTd{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp2) var(--sp3);padding:var(--sp2) 0;font-size:.875rem} .wlTdH{display:inline-flex;align-items:center;gap:2px;min-height:44px;padding:0;border:0;background:transparent;color:var(--accent);font:inherit;font-weight:700;cursor:pointer} .wlTdH .ic{width:16px;height:16px} .wlTdP{display:inline-flex;align-items:center;gap:6px}
 </style>
 </head>
 <body>
@@ -1274,6 +1294,7 @@ sup.ours{font-size:.7em;color:var(--accent);margin-left:1px;font-weight:600;curs
       <button data-v="choices">Keep / pass</button>
       <button data-v="settings">Settings</button>
       <button data-v="more">More</button>
+      <button data-v="watch">Watch list</button>
     </div>
   </div>
 
@@ -1283,6 +1304,7 @@ sup.ours{font-size:.7em;color:var(--accent);margin-left:1px;font-weight:600;curs
   <div id="choicesPane" style="display:none"></div>
   <div id="settingsPane" style="display:none"></div>
   <div id="morePane" style="display:none"></div>
+  <div id="watchPane" style="display:none"></div>
   <div id="standingsPane" style="display:none"></div>
   <div id="teamsPane" style="display:none"></div>
   <div id="weekPane"><div class="hint" style="padding:1rem">Loading this week's plan…</div></div>
@@ -2544,6 +2566,7 @@ function renderWeek(){
     <div class="controls"><select id="weekSel" style="padding:.42rem .5rem;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;font-size:.875rem">${W.teams.map(t=>`<option value="${t.id}" ${t.id===T.id?'selected':''}>${esc(t.abbrev)} · ${esc(t.name)}</option>`).join('')}</select>
       <span class="hint">Matchup ${M.id}: ${fmtDay(M.start)} – ${fmtDay(M.end)} (${M.days.length} days)</span></div>
     ${scoreHtml}
+    ${isMe?wlToday():''}
     ${doNowHtml}
     ${matchupHtml(T,O,M,liveOk)}
     ${T.abbrev===W.my_abbrev?`<div class="slTop">${sec('setlineup','Set lineup in ESPN','','<div id="slBox" class="hint">Loading preview…</div>',true)}</div>`:''}
@@ -2731,7 +2754,7 @@ function projWeeks(sp,cw){
   for(let w=cw; w<cw+12&&out.length<4; w++){ const v=sp.proj[String(w)]; if(v==null) continue; if(ag[w-1]!=null&&ag[w-1]<2.5) continue; out.push(v); }
   return out;
 }
-const VIEWS=['week','standings','sched','fit','board','redraft','daily','teams','trades','keepers','draft','about','cloud','alerts','choices','settings','more'];
+const VIEWS=['week','standings','sched','fit','board','redraft','daily','teams','trades','keepers','draft','about','cloud','alerts','choices','settings','more','watch'];
 let pendingTeam=null, DO_LATER_OPEN=false;
 function setHash(v,extra,replace){   // every tab has its own address (#teams, #redraft, #teams/DRNK): refresh, bookmark and share keep you on the page
   const h='#'+v+(extra?'/'+extra:'');
@@ -3135,7 +3158,7 @@ function fillNews(panel){ const el=panel.querySelector('#pcNews'); if(!el) retur
     if(!items.length){ el.textContent='No recent news.'; return; }
     const n=panel.querySelector('#pcNewsN'); if(n) n.textContent=(n.closest('.pc2Fold')?'':'· ')+items.length+' item'+(items.length>1?'s':'')+(Date.now()-new Date(items[0].t).getTime()<7*864e5?' · latest '+newsAgo(items[0].t):'');
     el.className=''; el.innerHTML='<ul class="pcNews">'+items.map(n=>`<li><div class="nh">${n.u?`<a href="${esc(n.u)}" target="_blank" rel="noopener">${esc(n.h)}</a>`:esc(n.h)}</div>${n.s?`<div class="ns">${esc(n.s)}</div>`:''}<div class="nm">${newsAgo(n.t)} · ${esc(n.src)}</div></li>`).join('')+'</ul>'; }); }
-function pc(name){ return name?`<span class="pName" data-pc="${esc(name)}" tabindex="0" role="button">${esc(name)}</span>`:''; }
+function pc(name){ const w=name&&WL.doc.tags.length?wlFind(name):null; return name?`<span class="pName" data-pc="${esc(name)}"${w?` data-wl="${w.dir}"`:''} tabindex="0" role="button">${esc(name)}</span>`:''; }
 let PC_OPEN=null;
 function pcClose(){ const el=document.getElementById('playerCard'); if(el) el.classList.remove('open'); PC_OPEN=null; try{ history.state&&history.state.pc&&history.back(); }catch(e){} }
 function pcTile(v,l){ return `<div class="s"><div class="v">${v==null?'—':v}</div><div class="l">${l}</div></div>`; }
@@ -3156,6 +3179,7 @@ function openPlayerCard(name,pushHistory=true){
   if(NSCH===undefined){ NSCH=null; fetch('nba_schedule.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(x=>{ NSCH=x||{}; if(PC_OPEN===name) openPlayerCard(name,false); }).catch(()=>{ NSCH={}; }); }
   if(!NTO) ntoLoad().then(()=>{ if(PC_OPEN===name&&ntoFor(P?P.name:name)) openPlayerCard(name,false); });
   fillNews(panel);
+  if(P) wlCard(panel,P.name);
   const ta=panel.querySelector('.tgNoteIn'); if(ta) ta.addEventListener('change',tgChange);
   panel.querySelectorAll('.tgcb').forEach(cb=>cb.addEventListener('change',tgChange));
   if(pushHistory) panel.scrollTop=0;
@@ -3177,6 +3201,7 @@ const ICONS={
   compare:'<path d="M4 7h14"/><path d="M15 3l4 4-4 4"/><path d="M20 17H6"/><path d="M9 13l-4 4 4 4"/>',
   book:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
   check:'<path d="M5 12l5 5 9-10"/>',
+  eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3"/><path d="M12 19v3"/><path d="M4.9 4.9l2.1 2.1"/><path d="M17 17l2.1 2.1"/><path d="M2 12h3"/><path d="M19 12h3"/><path d="M4.9 19.1L7 17"/><path d="M17 7l2.1-2.1"/>',
   keep:'<path d="M6 4h12v17l-6-4-6 4z"/>',
   list:'<path d="M9 6h11"/><path d="M9 12h11"/><path d="M9 18h11"/><path d="M4 6h.01"/><path d="M4 12h.01"/><path d="M4 18h.01"/>',
@@ -3236,10 +3261,11 @@ function psRender(){
   const rank=p=>{ if(p.k.startsWith(qn)) return 0; if(qw.every(w=>p.words.some(x=>x.startsWith(w)))) return 1; if(p.k.includes(qn)) return 2; return -1; };
   PS_HITS=PS_POOL.map(p=>[rank(p),p]).filter(x=>x[0]>=0).sort((a,b)=>a[0]-b[0]||(b[1].v??-1)-(a[1].v??-1)).slice(0,12).map(x=>x[1]);
   PS_SEL=Math.max(ak?-1:0,Math.min(PS_SEL,Math.max(PS_HITS.length-1,0)));
-  list.innerHTML=(ak?`<button type="button" data-ask="1" class="psAsk${PS_SEL===-1?' on':''}"><span class="psN">Ask: ${esc(q.trim())}</span></button>`:'')+(PS_HITS.length?PS_HITS.map((p,i)=>`<button type="button" data-i="${i}" class="${i===PS_SEL?'on':''}"><span class="psNm"><span class="psN">${esc(p.name)}</span><span class="psM">${esc([p.team,p.pos].filter(Boolean).join(' · '))}</span></span><span class="psO${p.own?'':' fa'}">${p.own?esc(p.own):'FA'}</span><span class="psV">${p.v!=null?p.v.toFixed(1):''}</span><span class="psCmp" data-cmp="${esc(p.name)}" role="button" tabindex="0" aria-label="Compare ${esc(p.name)}">${ic('compare')}Compare</span></button>`).join('')
+  list.innerHTML=(ak?`<button type="button" data-ask="1" class="psAsk${PS_SEL===-1?' on':''}"><span class="psN">Ask: ${esc(q.trim())}</span></button><button type="button" data-wl="1" class="psAsk"><span class="psN">Add to watch list</span></button>`:'')+(PS_HITS.length?PS_HITS.map((p,i)=>`<button type="button" data-i="${i}" class="${i===PS_SEL?'on':''}"><span class="psNm"><span class="psN">${esc(p.name)}</span><span class="psM">${esc([p.team,p.pos].filter(Boolean).join(' · '))}</span></span><span class="psO${p.own?'':' fa'}">${p.own?esc(p.own):'FA'}</span><span class="psV">${p.v!=null?p.v.toFixed(1):''}</span><span class="psCmp" data-cmp="${esc(p.name)}" role="button" tabindex="0" aria-label="Compare ${esc(p.name)}">${ic('compare')}Compare</span></button>`).join('')
     :(ak?'':'<div class="psE">No players found.</div>'));
   list.querySelectorAll('button[data-i]').forEach(b=>b.addEventListener('click',()=>psPick(+b.dataset.i)));
   const ab=list.querySelector('[data-ask]'); if(ab) ab.addEventListener('click',()=>askRun(q.trim()));
+  const wb=list.querySelector('button[data-wl]'); if(wb) wb.addEventListener('click',()=>wlFromSearch(q.trim()));
 }
 function psPick(i){ const p=PS_HITS[i]; if(!p) return; psClose(); openPlayerCard(p.name); }
 function psClose(){ const box=document.getElementById('psBox'); if(box){ box.classList.remove('open'); const pn=box.querySelector('.psPanel'); if(pn) pn.classList.remove('asking'); } ASK_RUN++; }
@@ -3560,7 +3586,7 @@ function cmpRender(){
     q.addEventListener('input',show); q.addEventListener('keydown',e=>{ if(e.key==='Enter'&&H[0]){ e.preventDefault(); cmpAdd(H[0].name); } });
     if(n===1&&!isMobile()) setTimeout(()=>q.focus(),30); q.addEventListener('keydown',e=>{ if(e.key==='Escape'&&n>=2){ e.stopPropagation(); CMP_ADD=false; cmpRender(); } }); }
 }
-document.addEventListener('click',e=>{ const c=e.target.closest('.psCmp,.pcCmp'); if(!c) return; e.preventDefault(); e.stopPropagation(); const nm=c.dataset.cmp;
+document.addEventListener('click',e=>{ const c=e.target.closest('.psCmp,.pcCmp[data-cmp]'); if(!c) return; e.preventDefault(); e.stopPropagation(); const nm=c.dataset.cmp;
   const box=document.getElementById('cmpBox'), open=box&&box.classList.contains('open');
   if(c.classList.contains('psCmp')) psClose(); if(document.querySelector('#playerCard.open')) pcClose();
   if(open) cmpAdd(nm); else cmpOpen([nm]); },true);
@@ -3657,7 +3683,7 @@ function pcHtml(P){
   const fold=`<div class="pc2Fold">
     <details><summary>Season averages <span>${rd&&rd.sa_gp?rd.sa_gp+' game'+(rd.sa_gp===1?'':'s'):''} ›</span></summary>${avg}</details>
     ${P.espnId?`<details class="pcNewsBox"><summary>Recent news <span><span id="pcNewsN"></span> ›</span></summary><div id="pcNews" data-espn="${esc(String(P.espnId))}" class="note hint" style="margin-top:.4rem">Loading…</div></details>`:''}
-    <details><summary>Your notes <span>›</span></summary>${tagEditor({id:P.tagKey})}</details></div>`;
+    ${offseason()||tagChips(P.tagKey)?`<details><summary>Draft notes <span>›</span></summary>${tagEditor({id:P.tagKey})}</details>`:''}</div>`;
   const headId=P.nbaId||(h&&h.id&&h.id.slice(1))||null;
   return `<button class="pcX" type="button" aria-label="Close">×</button>
     <div class="pc2">
@@ -3665,8 +3691,8 @@ function pcHtml(P){
         <div class="pc2Info"><div class="pc2Nm">${esc(P.name)}</div>
           <div class="pc2Meta">${team?`<img class="pcTeamLogo" src="${teamLogoUrl(team)}" alt=""/> ${esc(team)}`:''}${pos?' · '+esc(pos):''}${age!=null?' · '+Math.floor(age):''}</div>
           <div class="pc2Chs">${chips.join('')}</div>
-          <button type="button" class="pcCmp" data-cmp="${esc(P.name)}">⇄ Compare</button></div></div>
-      ${planHtml}${prj}${strip}${chart}${vals}${ntoHtml}${injHtml}${fold}
+          <button type="button" class="pcCmp" data-cmp="${esc(P.name)}">⇄ Compare</button> <button type="button" class="pcCmp pcWl" id="pcWatchB">${ic('eye')}Watch</button></div></div>
+      <div id="pcWatch"></div>${planHtml}${prj}${strip}${chart}${vals}${ntoHtml}${injHtml}${fold}
     </div>`;
 }
 
@@ -4436,6 +4462,183 @@ function tkPanel(el,tid,onChange){
     else if(a==='save'){ const d=S.draft, text=S.text.trim(); S.busy=true; paint(); const ok=await save(doc=>tkApply(doc,d.tid,d.facts,d.offers,text)); S.busy=false; if(!ok){ paint(); return; } TKP.delete(tid??'any'); paint(); onChange&&onChange(d.tid); }
   });
 }
+/* ===================== WATCH LIST (2026-12-24, Tommy): players he heard something about, going up or down, and why =====================
+   Private: one document behind the login (/api/watch, R2 private/watch.json), never in the repo. The numbers (watch_signs.json, build_watch_signs.py) are published for
+   every player and matched to his tags only here. A tag never changes a projection, a plan or a trade value. Signs are measured against the DELCO this site shows
+   (watch_signs_study.py). Each call is settled on the player's first WL_N games after the tag, against DELCO that day; stopping early does not erase a call. */
+const WL={doc:{v:1,tags:[],past:[]},rev:null,p:null,offline:false,forms:new Map(),add:{text:'',busy:false,err:'',drafts:null}};
+let WS=null, WS_P=null, WS_NM=null;
+const WL_N=10, WL_ASK=30, WL_EDGE=2;
+const WL_WHY={minutes:'More minutes',role:'Bigger role',play:'Playing better',health:'Health',team:'Trade or team',feel:'Just a feeling'};
+const WL_WHYDN={minutes:'Fewer minutes',role:'Smaller role',play:'Playing worse',health:'Health',team:'Trade or team',feel:'Just a feeling'};
+const wlWhy=(dir,why)=>(dir==='down'?WL_WHYDN:WL_WHY)[why]||'Just a feeling';
+const wlCache=()=>{ try{ localStorage.setItem('hub-watch',JSON.stringify(WL.doc)); }catch(e){} };
+try{ const c=JSON.parse(localStorage.getItem('hub-watch')||'null'); if(c&&Array.isArray(c.tags)&&Array.isArray(c.past)) WL.doc=c; }catch(e){}
+const wlFind=name=>{ const k=pnorm(name); return WL.doc.tags.find(t=>t.k===k)||null; };
+function wlLoad(){ if(!WL.p) WL.p=(async()=>{
+  try{ const r=await fetch('/api/watch',{cache:'no-store'}); if(!r.ok) throw 0; const j=await r.json(); WL.doc=j.doc||{v:1,tags:[],past:[]}; WL.rev=j.rev; WL.offline=false; wlCache(); }catch(e){ WL.offline=true; WL.p=null; }
+})(); return WL.p; }
+function wsLoad(){ if(!WS_P) WS_P=fetch('watch_signs.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(x=>{ if(x&&x.players){ WS=x; WS_NM=new Map(Object.values(x.players).map(p=>[pnorm(p.n),p])); } else WS_P=null; }).catch(()=>{ WS_P=null; }); return WS_P; }
+async function wlSave(change){
+  if(WL.offline||!WL.p){ await wlLoad(); if(WL.offline) throw new Error('The watch list can’t be saved right now. Reload the hub and try again.'); }
+  for(let n=0;n<3;n++){
+    const d=JSON.parse(JSON.stringify(WL.doc)); change(d);
+    let r,j; try{ r=await fetch('/api/watch',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({doc:d,rev:WL.rev})}); j=await r.json(); }catch(e){ throw new Error('Couldn’t save. Check the connection and try again.'); }
+    if(r.ok){ WL.doc=d; WL.rev=j.rev; wlCache(); wlMarks(); return; }
+    if(r.status!==409) throw new Error(j.error||'Couldn’t save.');
+    WL.doc=j.doc||{v:1,tags:[],past:[]}; WL.rev=j.rev; wlCache();
+  }
+  throw new Error('Couldn’t save. Try again.');
+}
+const wlSig=t=>WS?((t.nba&&WS.players[t.nba])||WS_NM.get(t.k)||null):null;
+function wlDelco(k){ const h=D&&D.players?D.players.find(p=>pnorm(p.player)===k):null; const v=h?(h.season_ppg??h.year0_ppg):null; if(v!=null) return v; const s=WS_NM&&WS_NM.get(k); return s?s.dl:null; }
+const wlIso=i=>{ const d=new Date(WS.day0+'T12:00:00Z'); d.setUTCDate(d.getUTCDate()+i); return d.toISOString().slice(0,10); };
+/* the games he has played since a tag: {n, avg, res} (res once WL_N are in) */
+function wlSince(t){
+  const s=wlSig(t); if(t.res) return {n:t.res.n,avg:t.res.avg,res:t.res.v}; if(!s||t.season!==WS.season) return {n:0};
+  const f=s.f.filter((_,i)=>wlIso(s.d[i])>=t.from).slice(0,WL_N); if(!f.length) return {n:0};
+  const avg=f.reduce((a,b)=>a+b,0)/f.length, e=t.dl!=null?(avg-t.dl)*(t.dir==='up'?1:-1):null;
+  return {n:f.length,avg,edge:e,res:f.length>=WL_N&&e!=null?(e>=WL_EDGE?'right':(e<=-WL_EDGE?'wrong':'even')):null};
+}
+function wlState(t){
+  const s=wlSig(t), up=t.dir==='up', q=wlSince(t), now=wlDelco(t.k), moved=now!=null&&t.dl!=null&&t.season===(WS&&WS.season)?(now-t.dl)*(up?1:-1):0;
+  if(!WS) return {o:4,l:'',tone:'',q,now};
+  if(!s) return {o:5,l:'No NBA games yet',tone:'',q,now};
+  const idle=(Date.parse(WS.through)-Date.parse(wlIso(s.d[s.d.length-1])))/864e5, sc=s.sc[s.sc.length-1], on=(v,i)=>v!=null&&(up?v>=WS.up[i]:v<=WS.down[i]), off=sc!=null&&(up?sc<=WS.down[0]:sc>=WS.up[0]);
+  let run=0; for(let i=s.sc.length-1;i>=0&&on(s.sc[i],0);i--) run++;
+  const r=(o,l,tone,sign)=>({o,l,tone,sign,q,now,s,run});
+  if(idle>=14) return r(5,'Not playing','');
+  if(moved>=WL_EDGE) return r(1,'DELCO caught up','t-good');
+  if(q.n>=5&&q.edge>=WL_EDGE) return r(0,'It’s happening','t-good',true);
+  if(on(sc,1)) return r(0,'Strong signs','t-good',true);
+  if(on(sc,0)) return r(1,'Early signs','t-info',true);
+  if(q.res==='wrong'||(q.n>=5&&q.edge<=-WL_EDGE)) return r(2,'Not panning out','t-warn');
+  if(off||moved<=-WL_EDGE) return r(2,'Going the other way','t-warn');
+  return r(3,'Nothing yet','');
+}
+function wlEvidence(t,st){
+  const s=st.s; if(!s) return '';
+  const L=[], w=t.why, mins=s.m3!=null&&s.dm!=null?`<b>${Math.round(s.m3)}</b> minutes over his last 3, usually ${Math.round(s.dm)}`:'', shots=s.s5!=null&&s.s0!=null&&Math.abs(s.s5-s.s0)>=1.5?`<b>${s.s5.toFixed(0)}</b> shots per 36 minutes, was ${s.s0.toFixed(0)}`:'';
+  const c=s.st?[...s.st].filter(x=>x==='1').length:null, last2=s.st?s.st.slice(-2):'', job=s.st&&s.st.length>=5?(last2==='11'&&c<s.st.length?`Now starting (${c} of his last ${s.st.length})`:(last2==='00'&&c>0?`Coming off the bench (started ${c} of his last ${s.st.length})`:'')):'';
+  if(w==='role') L.push(job,shots,mins); else L.push(mins,job,shots);
+  return L.filter(Boolean).map(x=>`<li>${x}</li>`).join('');
+}
+const wlArrow=dir=>`<span class="wlDir ${dir}">${ic(dir==='up'?'arrow-up':'arrow-down')}${dir==='up'?'Up':'Down'}</span>`;
+function wlLine(t,st){
+  const q=st.q, bits=[];
+  if(t.dl!=null&&st.now!=null) bits.push(`DELCO <b>${t.dl.toFixed(1)}</b> when tagged, <b>${st.now.toFixed(1)}</b> now`);
+  if(q.n) bits.push(`<b>${q.avg.toFixed(1)}</b> a game in ${q.n} since`);
+  return bits.join(' · ');
+}
+function wlMake(name,dir,why,note,src){
+  const P=findPlayer(name)||{name}, k=pnorm(P.name), hr=+new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',hourCycle:'h23'}).format(new Date());
+  return {id:tkUid(),k,n:P.name,nba:P.nbaId?String(P.nbaId):null,dir,why,note:(note||'').trim().slice(0,300),src:(src||'').trim().slice(0,40),at:etISO(0),ok:etISO(0),
+    from:etISO(hr>=19?1:0),season:WS?WS.season:null,dl:wlDelco(k)};       // after 7pm tonight's games may be under way: count from tomorrow
+}
+/* a call that is replaced or stopped keeps counting in "Your calls", unless it was made the same day (a slip) */
+function wlRetire(d,t){ d.tags=d.tags.filter(x=>x.id!==t.id); if(t.at!==etISO(0)) d.past.push(Object.assign({},t,{off:etISO(0)})); }
+const wlPut=n=>wlSave(d=>{ const o=d.tags.find(t=>t.k===n.k);
+  if(o&&o.dir===n.dir) Object.assign(o,{why:n.why,note:n.note,src:n.src,ok:n.ok}); else { if(o) wlRetire(d,o); d.tags.push(n); } });
+async function wlSettle(){       // write finished results down, so they outlive the season's game list
+  const all=[...WL.doc.tags,...WL.doc.past].filter(t=>!t.res&&wlSince(t).res); if(!all.length||WL.offline) return;
+  const R=new Map(all.map(t=>{ const q=wlSince(t); return [t.id,{n:q.n,avg:+q.avg.toFixed(1),v:q.res}]; }));
+  try{ await wlSave(d=>{ for(const t of [...d.tags,...d.past]) if(R.has(t.id)&&!t.res) t.res=R.get(t.id); }); }catch(e){}
+}
+/* the arrow after a tagged player's name, wherever names appear */
+function wlMarks(){ const m=new Map(WL.doc.tags.map(t=>[t.k,t.dir])); document.querySelectorAll('.pName').forEach(s=>{ const d=m.get(pnorm(s.dataset.pc)); if(d) s.dataset.wl=d; else delete s.dataset.wl; }); }
+/* the form, on a player card or for a pasted note */
+function wlForm(o,id){
+  const seg=(v,l)=>`<button type="button" class="wlOp ${v} ${o.dir===v?'on':''}" data-wd="${v}" aria-pressed="${o.dir===v}">${ic(v==='up'?'arrow-up':'arrow-down')}${l}</button>`;
+  const srcs=[...new Set([...WL.doc.tags,...WL.doc.past].map(t=>t.src).filter(Boolean))].slice(0,12);
+  return `<div class="wlForm" data-wf="${esc(id)}"><div class="wlSeg" role="group" aria-label="Up or down">${seg('up','Going up')}${seg('down','Going down')}</div>
+    <div class="wlChips" role="group" aria-label="Why">${Object.keys(WL_WHY).map(w=>`<button type="button" class="wlOp ${o.why===w?'on':''}" data-ww="${w}" aria-pressed="${o.why===w}">${wlWhy(o.dir,w)}</button>`).join('')}</div>
+    <textarea class="wlIn" data-wi="note" rows="2" maxlength="300" aria-label="Note" placeholder="What did you hear?">${esc(o.note||'')}</textarea>
+    <input class="wlIn" data-wi="src" maxlength="40" list="wlSrcs" aria-label="Who said it" placeholder="Who said it (optional)" value="${esc(o.src||'')}"/><datalist id="wlSrcs">${srcs.map(s=>`<option value="${esc(s)}"></option>`).join('')}</datalist></div>`;
+}
+function wlFormWire(root,o,paint){
+  root.querySelectorAll('[data-wd]').forEach(b=>b.addEventListener('click',()=>{ o.dir=b.dataset.wd; paint(); }));
+  root.querySelectorAll('[data-ww]').forEach(b=>b.addEventListener('click',()=>{ o.why=b.dataset.ww; paint(); }));
+  root.querySelectorAll('[data-wi]').forEach(b=>b.addEventListener('input',()=>{ o[b.dataset.wi]=b.value; }));
+}
+const wlErr=e=>e?`<div class="tkErr" role="alert">${esc(e)}</div>`:'';
+/* player card: the Watch button opens the form; a tagged player shows his status */
+function wlCard(panel,name){
+  const el=panel.querySelector('#pcWatch'), btn=panel.querySelector('#pcWatchB'); if(!el) return;
+  const k=pnorm(name), t=wlFind(name), F=WL.forms.get(k), paint=()=>wlCard(panel,name);
+  if(btn){ btn.hidden=!!(t||F); if(!btn.dataset.w){ btn.dataset.w='1'; btn.addEventListener('click',()=>{ WL.forms.set(k,{dir:'up',why:'feel',note:'',src:''}); wlCard(panel,name); const x=panel.querySelector('#pcWatch'); if(x) x.scrollIntoView({block:'nearest'}); }); } }
+  if(F){
+    el.innerHTML=`<div class="wlBox"><div class="tcFH">${t?'Edit your call':'Watch '+esc(name)}</div>${wlForm(F,'card')}${wlErr(F.err)}<div class="tcBtns"><button type="button" class="btn primary" data-wa="save" ${F.busy?'disabled':''}>${F.busy?'Saving…':'Save'}</button><button type="button" class="btn ghost" data-wa="cancel">Cancel</button></div></div>`;
+    wlFormWire(el,F,paint);
+  } else if(t){
+    const st=wlState(t);
+    el.innerHTML=`<div class="wlBox"><div class="wlTop">${wlArrow(t.dir)}<span>${esc(wlWhy(t.dir,t.why))}</span>${st.l?`<span class="tag ${st.tone}">${st.l}</span>`:''}</div>${wlBody(t,st)}<div class="tcBtns"><button type="button" class="btn" data-wa="edit">Edit</button><button type="button" class="btn ghost" data-wa="stop">Stop watching</button></div>${wlErr(WL.cardErr)}</div>`;
+  } else el.innerHTML='';
+  el.querySelectorAll('[data-wa]').forEach(b=>b.addEventListener('click',async()=>{ const a=b.dataset.wa; WL.cardErr='';
+    if(a==='edit') WL.forms.set(k,{dir:t.dir,why:t.why,note:t.note,src:t.src}); else if(a==='cancel') WL.forms.delete(k);
+    else if(a==='stop'){ b.disabled=true; try{ await wlSave(d=>{ const o=d.tags.find(x=>x.id===t.id); if(o) wlRetire(d,o); }); }catch(e){ WL.cardErr=e.message; } }
+    else if(a==='save'){ F.busy=true; F.err=''; paint(); try{ await Promise.all([wlLoad(),wsLoad()]); await wlPut(wlMake(name,F.dir,F.why,F.note,F.src)); WL.forms.delete(k); }catch(e){ F.err=e.message; } F.busy=false; }
+    wlCard(panel,name); if(activeView()==='watch') renderWatch(); }));
+}
+function wlBody(t,st){ const ev=wlEvidence(t,st), ln=wlLine(t,st);
+  return `${ev?`<ul class="wlEv">${ev}</ul>`:''}${ln?`<div class="wlLn">${ln}</div>`:''}${t.note||t.src?`<div class="wlNote">${t.note?esc(t.note):''}${t.src?`<span class="hint">${t.note?' · ':''}${esc(t.src)}</span>`:''}</div>`:''}`; }
+/* paste a post or type a thought: the reader fills in the form, Tommy confirms */
+async function wlRead(){
+  const A=WL.add, text=A.text.trim(); if(A.busy) return; if(text.length<5){ A.err='Write or paste something first.'; renderWatch(); return; }
+  A.busy=true; A.err=''; A.drafts=null; renderWatch();
+  // last names as whole words: "Murray-Boyles" is not Murray, "Ingram's" is Ingram
+  const words=new Set(text.split(/[^\p{L}'’.-]+/u).map(w=>norm(w.replace(/['’]s$/i,'')))), last=n=>{ const w=n.split(/\s+/).filter(x=>!/^(jr|sr|ii|iii|iv)\.?$/i.test(x)); return w.length>1?norm(w[w.length-1]):null; };
+  const named=psPool().filter(p=>{ const l=last(p.name); return l&&words.has(l); }).sort((a,b)=>(b.v??-1)-(a.v??-1)).slice(0,30).map(p=>p.name);
+  try{ let r,j; try{ r=await fetch('/api/watch/read',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text,named})}); j=await r.json(); }catch(e){ throw new Error('Couldn’t reach the note reader. You can also tag him from his player card.'); }
+    if(!r.ok||j.error) throw new Error(j.error||'Couldn’t read that just now.');
+    A.drafts=j.items.map(x=>{ const P=findPlayer(x.player); return P?{name:P.name,dir:x.dir,why:x.why,note:x.note,src:x.src}:null; }).filter(Boolean);
+    if(!A.drafts.length&&named.length===1) A.drafts=[{name:named[0],dir:'up',why:'feel',note:text.slice(0,300),src:''}];      // one player named, no view found: Tommy picks
+    if(!A.drafts.length){ A.drafts=null; A.err='No player found in that. Use his full name, or tag him from his player card.'; }
+  }catch(e){ A.err=e.message; }
+  A.busy=false; if(activeView()==='watch') renderWatch();
+}
+function wlFromSearch(text){ WL.add.text=text; psClose(); setView('watch'); wlRead(); }
+function wlCalls(){
+  const all=[...WL.doc.tags,...WL.doc.past], done=all.map(t=>[t,wlSince(t).res]).filter(x=>x[1]); if(!all.length) return '';
+  const cnt=l=>({r:l.filter(x=>x[1]==='right').length,w:l.filter(x=>x[1]==='wrong').length,e:l.filter(x=>x[1]==='even').length});
+  if(!done.length) return `<h3 class="secT">Your calls</h3><div class="hint">Each call is graded after ${WL_N} games.</div>`;
+  const c=cnt(done), row=(l,x)=>{ const c=cnt(x); return `<tr><td>${esc(l)}</td><td>${c.r}</td><td>${c.w}</td><td>${c.e}</td></tr>`; }, by=(f,min)=>{ const m=new Map(); for(const x of done){ const k=f(x[0]); if(k) m.set(k,[...(m.get(k)||[]),x]); } return [...m].filter(x=>x[1].length>=min).sort((a,b)=>b[1].length-a[1].length).map(([k,l])=>row(k,l)).join(''); };
+  const src=by(t=>t.src,1);
+  return `<h3 class="secT">Your calls</h3><div class="tablewrap wlCalls"><table><thead><tr><th>Against DELCO</th><th>Right</th><th>Wrong</th><th>Even</th></tr></thead><tbody>${row('All calls',done)}${by(t=>WL_WHY[t.why]+(['minutes','role','play'].includes(t.why)?' / '+WL_WHYDN[t.why].toLowerCase():''),1)}${src?`<tr class="wlSr"><td colspan="4">Who said it</td></tr>${src}`:''}</tbody></table></div>`;
+}
+function renderWatch(){
+  const pane=document.getElementById('watchPane'); if(!pane) return;
+  const A=WL.add, act=document.activeElement, keep=act&&act.id==='wlT'?[act.selectionStart,act.selectionEnd]:null;
+  const owner=n=>{ const P=findPlayer(n); if(!P) return ''; const o=P.owner||P.weekOwner; const ab=o?o.abbrev:null; return ab?(W&&ab===W.my_abbrev?'<span class="hint">Yours</span>':`<span class="hint">${esc(ab)}</span>`):'<span class="tag t-good">Free agent</span>'; };
+  const card=([t,st])=>{ const old=tkAge(t.ok||t.at)>=WL_ASK;
+    return `<div class="wlC"><div class="wlTop">${wlArrow(t.dir)}<span class="wlNm">${pc(t.n)}</span>${owner(t.n)}${st.l?`<span class="tag ${st.tone}">${st.l}</span>`:''}</div>
+      <div class="wlWhy">${esc(wlWhy(t.dir,t.why))} <span class="hint">· tagged ${tkDay(t.at)}</span></div>${wlBody(t,st)}
+      ${old?`<div class="wlAsk"><b>Still believe this?</b><div class="tcBtns"><button type="button" class="btn tonal" data-wk="${t.id}">Yes, keep watching</button><button type="button" class="btn ghost" data-wx="${t.id}">Stop watching</button></div></div>`:''}</div>`; };
+  const rows=WL.doc.tags.map(t=>[t,wlState(t)]).sort((a,b)=>a[1].o-b[1].o||b[0].at.localeCompare(a[0].at));
+  const drafts=A.drafts?A.drafts.map((d,i)=>`<div class="wlBox"><div class="wlTop"><span class="wlNm">${pc(d.name)}</span>${wlFind(d.name)?'<span class="hint">already on your list</span>':''}</div>${wlForm(d,String(i))}<div class="tcBtns"><button type="button" class="btn primary" data-ds="${i}" ${d.busy?'disabled':''}>${d.busy?'Saving…':'Save'}</button><button type="button" class="btn ghost" data-dx="${i}">Skip</button></div>${wlErr(d.err)}</div>`).join(''):'';
+  pane.innerHTML=`<h2 class="pgT">Watch list</h2>
+    <div class="wlBox">${A.drafts?'':`<textarea id="wlT" class="wlIn" rows="3" maxlength="3000" aria-label="What did you hear?" placeholder="Paste a post, or type what you heard" ${A.busy?'disabled':''}>${esc(A.text)}</textarea>${wlErr(A.err)}
+      <button type="button" class="btn primary" id="wlGo" ${A.busy?'disabled':''}>${A.busy?'<span class="chSpin" aria-hidden="true"></span> Reading…':'Add'}</button>`}${drafts}</div>
+    ${WL.offline?'<div class="tkErr" role="alert">Showing the last copy saved on this device.</div>':''}${wlErr(WL.listErr)}
+    ${rows.length?`<div class="wlGrid">${rows.map(card).join('')}</div>`:`<div class="hint wlNone">No one yet. Add someone above, or tap Watch on any player’s card.</div>`}${wlCalls()}`;
+  const T=pane.querySelector('#wlT'); if(T){ T.addEventListener('input',()=>{ A.text=T.value; }); if(keep){ T.focus(); T.setSelectionRange(...keep); } }
+  const go=pane.querySelector('#wlGo'); if(go) go.addEventListener('click',wlRead);
+  if(A.drafts) A.drafts.forEach((d,i)=>{ const f=pane.querySelector(`[data-wf="${i}"]`); if(f) wlFormWire(f,d,renderWatch); });
+  const drop=d=>{ A.drafts=A.drafts.filter(x=>x!==d); if(!A.drafts.length){ A.drafts=null; A.text=''; } };
+  pane.querySelectorAll('[data-dx]').forEach(b=>b.addEventListener('click',()=>{ drop(A.drafts[+b.dataset.dx]); renderWatch(); }));
+  pane.querySelectorAll('[data-ds]').forEach(b=>b.addEventListener('click',async()=>{ const d=A.drafts[+b.dataset.ds]; d.busy=true; d.err=''; renderWatch(); try{ await Promise.all([wlLoad(),wsLoad()]); await wlPut(wlMake(d.name,d.dir,d.why,d.note,d.src)); drop(d); }catch(e){ d.err=e.message; } d.busy=false; renderWatch(); }));
+  const act2=(sel,f)=>pane.querySelectorAll(sel).forEach(b=>b.addEventListener('click',async()=>{ b.disabled=true; WL.listErr=''; try{ await wlSave(d=>f(d,b)); }catch(e){ WL.listErr=e.message; } renderWatch(); }));
+  act2('[data-wk]',(d,b)=>{ const t=d.tags.find(x=>x.id===b.dataset.wk); if(t) t.ok=etISO(0); });
+  act2('[data-wx]',(d,b)=>{ const t=d.tags.find(x=>x.id===b.dataset.wx); if(t) wlRetire(d,t); });
+  wlMarks();
+}
+/* Today: tagged players showing signs right now */
+function wlToday(){
+  if(!WS) return ''; const l=WL.doc.tags.map(t=>[t,wlState(t)]).filter(x=>x[1].sign).sort((a,b)=>a[1].o-b[1].o); if(!l.length) return '';
+  return `<div class="wlTd"><button type="button" class="wlTdH" data-wlgo="1">Watch list${ic('chevron-right')}</button>${l.slice(0,4).map(([t,st])=>`<span class="wlTdP">${pc(t.n)} <span class="tag ${st.tone}">${st.l}</span></span>`).join('')}${l.length>4?`<span class="hint">+${l.length-4} more</span>`:''}</div>`;
+}
+document.addEventListener('click',e=>{ if(e.target.closest('[data-wlgo]')) setView('watch'); });
+setTimeout(()=>{ Promise.all([wlLoad(),wsLoad()]).then(()=>{ wlMarks(); wlSettle(); const v=activeView(); if(v==='watch') renderWatch(); else if(v==='week'&&W&&WL.doc.tags.length) renderWeek(); }); },0);
+
 /* ---- Why they'd say yes (2026-11-19, Tommy): the other owner's side of a trade idea, in short bullets, so Tommy can make the pitch in his own words.
    Built only from trade-board data (levels, league prices, keeper values, ages, playoff and title-week games, injuries, positions, picks) plus the
    partner's playoff odds (contending 60%+, out of the race under 35%) and, when a full check has run, the partner's own title / playoff odds change.
@@ -5765,8 +5968,8 @@ function renderAbout(){
 /* In season the draft tools live under More; from the end of the fantasy season until opening night they move to the front. */
 const offseason=()=>!!RD&&(!!RD.preseason||(!!RD.season_end&&new Date()>new Date(RD.season_end+'T23:59:59')));
 const navGroups=()=>offseason()
-  ?[['draft','Draft',[['keepers','Keepers'],['draft','Draft']]],['players','Players',[['board','Dynasty'],['redraft','Redraft'],['daily','Daily']]],['league','League',[['standings','Standings'],['teams','Teams'],['sched','Matchups'],['fit','Roster fit']]],['trades','Trades',[['trades','Trades']]],['more','More',[['more','More'],['about','Glossary'],['choices','Keep / pass'],['settings','Settings'],['week','Last week'],['alerts','Alerts']]]]
-  :[['week','Today',[['week','Today']]],['players','Players',[['daily','Daily'],['redraft','Redraft'],['board','Dynasty']]],['league','League',[['standings','Standings'],['teams','Teams'],['sched','Matchups'],['fit','Roster fit']]],['trades','Trades',[['trades','Trades']]],['more','More',[['more','More'],['keepers','Keepers'],['draft','Draft'],['choices','Keep / pass'],['settings','Settings'],['about','Glossary'],['alerts','Alerts']]]];
+  ?[['draft','Draft',[['keepers','Keepers'],['draft','Draft']]],['players','Players',[['board','Dynasty'],['redraft','Redraft'],['daily','Daily'],['watch','Watch list']]],['league','League',[['standings','Standings'],['teams','Teams'],['sched','Matchups'],['fit','Roster fit']]],['trades','Trades',[['trades','Trades']]],['more','More',[['more','More'],['about','Glossary'],['choices','Keep / pass'],['settings','Settings'],['week','Last week'],['alerts','Alerts']]]]
+  :[['week','Today',[['week','Today']]],['players','Players',[['daily','Daily'],['redraft','Redraft'],['board','Dynasty'],['watch','Watch list']]],['league','League',[['standings','Standings'],['teams','Teams'],['sched','Matchups'],['fit','Roster fit']]],['trades','Trades',[['trades','Trades']]],['more','More',[['more','More'],['keepers','Keepers'],['draft','Draft'],['choices','Keep / pass'],['settings','Settings'],['about','Glossary'],['alerts','Alerts']]]];
 const lastInGroup={};
 function renderNav(){
   const btn=v=>document.querySelector(`#segView button[data-v="${v}"]`);
@@ -5794,10 +5997,10 @@ document.addEventListener('click',e=>{
 function wire(){
   document.getElementById('segView').addEventListener('click', e=>{
     const b=e.target.closest('button'); if(!b) return;
-    const READY={week:()=>!!W,standings:()=>!!(ODDS&&W),sched:()=>!!(ODDS&&W),fit:()=>!!W,board:()=>!!D,redraft:()=>!!RD,daily:()=>!!RD,teams:()=>!!(D&&L),trades:()=>!!W,draft:()=>!!(D&&DR),keepers:()=>!!(D&&DR),about:()=>true,cloud:()=>true,alerts:()=>true,choices:()=>true,settings:()=>!!D,more:()=>true};
+    const READY={week:()=>!!W,standings:()=>!!(ODDS&&W),sched:()=>!!(ODDS&&W),fit:()=>!!W,board:()=>!!D,redraft:()=>!!RD,daily:()=>!!RD,teams:()=>!!(D&&L),trades:()=>!!W,draft:()=>!!(D&&DR),keepers:()=>!!(D&&DR),about:()=>true,cloud:()=>true,alerts:()=>true,choices:()=>true,settings:()=>!!D,more:()=>true,watch:()=>!!(D&&W)};
     if(READY[b.dataset.v]&&!READY[b.dataset.v]()){
       [...e.currentTarget.children].forEach(x=>x.setAttribute('aria-pressed', x===b));
-      ['board','redraft','daily','about','standings','teams','week','trades','sched','fit','draft','keepers','cloud','alerts','choices','settings','more'].forEach(k=>{ const el=document.getElementById(k+'Pane'); if(el) el.style.display=(k===b.dataset.v)?'':'none'; });
+      ['board','redraft','daily','about','standings','teams','week','trades','sched','fit','draft','keepers','cloud','alerts','choices','settings','more','watch'].forEach(k=>{ const el=document.getElementById(k+'Pane'); if(el) el.style.display=(k===b.dataset.v)?'':'none'; });
       const pn=document.getElementById(b.dataset.v+'Pane'); if(pn&&!pn.innerText.trim()) pn.innerHTML='<div class="hint" style="padding:1rem">Loading…</div>';
       setHash(b.dataset.v); renderNav(); return;
     }
@@ -5817,6 +6020,8 @@ function wire(){
     if(b.dataset.v==='settings') renderSettings();
     document.getElementById('morePane').style.display = b.dataset.v==='more' ? '' : 'none';
     if(b.dataset.v==='more') renderMore();
+    document.getElementById('watchPane').style.display = b.dataset.v==='watch' ? '' : 'none';
+    if(b.dataset.v==='watch') renderWatch();
     document.getElementById('teamsPane').style.display = b.dataset.v==='teams' ? '' : 'none';
     document.getElementById('standingsPane').style.display = b.dataset.v==='standings' ? '' : 'none';
     if(b.dataset.v==='standings') renderStandings();

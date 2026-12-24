@@ -3,6 +3,8 @@
 Pending features/improvements, not yet built. Approve one at a time.
 
 ## CURRENT STATUS (audited against the code, commits and studies 2026-11-05; this section is the source of truth, older sections below are history)
+
+**Watch list BUILT 2026-12-24 (first version, Tommy approved):** Players > Watch list, a Watch button on every player card, "Add to watch list" in the search box, a line on Today when a tagged player shows signs, and "Your calls" (graded by reason and by who said it). Files: `build_watch_signs.py` (nightly), `watch_signs.py`, `watch_signs_study.py`, `watch_signs_model.json`, `/api/watch` + `/api/watch/read`. NOT approved yet, ask one at a time: break ties between coin-flip pickups with a tag; trade targets / sell nudges from tags; a phone alert when a tagged free agent shows strong signs. Revisit the sign thresholds with this season's games around the All-Star break.
 Keep this list current in the same session as any build or study.
 
 **Done 2026-12-23 (every matchup live, Tommy asked):** `live_matchup.py` now runs the same projection for all six matchups each run (`project()`; no extra ESPN calls: the lineups were already in the response) and publishes `league` (score, projected final, win chance, starts, today's points) next to Tommy's own. League > Matchups, Standings, team pages and another team's Today card read it through `liveFor`, and Matchups / Standings redraw when a new file arrives. Tommy's own matchup came out identical to the old version (live night and a 2025-26 replay). No player detail for the other matchups, by choice.

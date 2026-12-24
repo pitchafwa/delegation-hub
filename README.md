@@ -9,8 +9,9 @@ preseason prediction ledger.
 
 ## Layout
 - `dashboard/` - the static site (`index.html` plus the JSON it reads).
-- `src/worker.js` + `wrangler.jsonc` - the Cloudflare Worker (static files, `/api/ask`, `/api/talks`, `/api/trade-odds`). `wrangler.dev.jsonc` runs it locally (launch.json `hub-worker`, port 8791) with a local copy of the notes storage.
+- `src/worker.js` + `wrangler.jsonc` - the Cloudflare Worker (static files, `/api/ask`, `/api/talks`, `/api/watch`, `/api/trade-odds`). `wrangler.dev.jsonc` runs it locally (launch.json `hub-worker`, port 8791) with a local copy of the notes storage.
 - Trade talks (what owners told Tommy) live only in R2 `private/talks.json`, behind the site login: never copy them into the repo, logs or a public page.
+- The watch list (players Tommy tagged, notes, graded calls) lives only in R2 `private/watch.json`: same rule. `dashboard/watch_signs.json` is public and covers every player, so it never shows who is tagged; the two meet only in the browser (`WL`/`wl*` code in `index.html`).
 - NBA trade odds (Kalshi) follow the same rule: `pull_trade_odds.py` -> R2 `private/trade_odds.json` -> `/api/trade-odds`. The GitHub Pages backup shows none.
 - `cloudflare/timer/` - the timer Worker that starts the GitHub workflows (schedule in `index.js`).
 - `ingest/research/` - all model and pipeline code. `ledger/` - what the plan projected and suggested.

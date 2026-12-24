@@ -1,0 +1,2 @@
+{"weights": {"minp3": 0.12, "use5": 0.13, "play5": 0.06, "luck5": -0.06, "job": 1.05, "rise": -0.10}, "up": [1.0, 1.5], "down": [-1.0, -1.5],
+ "note": "watch_signs_study.py, 2026-12-24: fit on 2015-22 against the DELCO the site shows (riser correction included). rise = that correction; luck5 = hot shooting, which fades."}
