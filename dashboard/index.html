@@ -4082,8 +4082,9 @@ function renderMatchups(){
    (trade_proxy_study.py: playoff-weighted points, re-fit every morning against the full analyzer) and the league acceptance model; "Run full check" sends one to trade-analyze.yml. */
 let TB=null;
 const TCC={view:'targets',tags:new Set(),sort:'score',team:'all',pos:'all',gettable:true,q:'',sel:null,sell:false,second:null,mode:{},shape:'All',limit:50,checks:{},running:null};
-const TC_TAGS=['Buy low','Sell high','Playoff target','Title-week target','Title-week value','Injury target','Rising role','Keeper asset','Underperforming','Overperforming','Their keeper','Seller'];
-const TC_CLS={'Buy low':'buy','Sell high':'sell','Underperforming':'under','Overperforming':'over','Playoff target':'po','Title-week target':'ch','Title-week value':'ch','Injury target':'inj','Rising role':'role','Keeper asset':'kp','Their keeper':'tk','Seller':'seller'};
+const TC_TAGS=['Underpriced','Sell high','Playoff target','Title-week target','Title-week value','Injury target','Rising role','Keeper asset','Underperforming','Overperforming','Their keeper','Seller'];
+const tcPr=p=>p.pr?(Math.round(p.pr[0])===Math.round(p.pr[1])?String(Math.round(p.pr[1])):`${Math.round(p.pr[0])}–${Math.round(p.pr[1])}`):'—';      // his price in points a game (price_range.py)
+const TC_CLS={'Underpriced':'buy','Sell high':'sell','Underperforming':'under','Overperforming':'over','Playoff target':'po','Title-week target':'ch','Title-week value':'ch','Injury target':'inj','Rising role':'role','Keeper asset':'kp','Their keeper':'tk','Seller':'seller'};
 const tcTag=t=>`<span class="tcTag ${TC_CLS[t]||''}">${esc(t)}</span>`;
 const tcSg=(x,d=1)=>(x>=0?'+':'')+x.toFixed(d);
 const tcRnd=r=>r===1?'1st':(r===2?'2nd':(r===3?'3rd':r+'th'));
@@ -4230,7 +4231,7 @@ function tcToAnalyzer(i){
 function tcRow(p,mine){
   const b=p.best, sc=mine?p.cost:(b?b.v:null);
   const meta=[p.pos,p.nba,mine?null:p.t].filter(Boolean).join(' · ')+(p.out?' · out':'');
-  const stats=[['Season DELCO',p.delco!=null?p.delco.toFixed(1):'—'],['Season avg',p.avg!=null?p.avg.toFixed(1):'—'],['Price',p.pv.toFixed(0)],['PO games',p.gpo!=null?p.gpo:'—'],['Title wk',p.gch!=null?p.gch:'—']];
+  const stats=[['Season DELCO',p.delco!=null?p.delco.toFixed(1):'—'],['Season avg',p.avg!=null?p.avg.toFixed(1):'—'],['Priced like',tcPr(p)],['PO games',p.gpo!=null?p.gpo:'—'],['Title wk',p.gch!=null?p.gch:'—']];
   return `<button type="button" class="tcRow" data-tcp="${p.id}">
     <span class="tcRowTop"><span class="tcNm"><b>${esc(p.n)}</b><small>${esc(meta)}</small></span>
       <span class="tcSc ${sc==null?'':(mine?'':(sc>=1.5?'hi':(sc>=0.8?'mid':'lo')))}">${sc==null?'—':(mine?sc.toFixed(1):tcSg(sc))}<small>${mine?'Worth to you':'Target'}</small></span></span>
@@ -4245,7 +4246,7 @@ function tcBoard(body,mine){
   if(TCC.pos!=='all') list=list.filter(p=>(p.slots||[]).includes(TCC.pos));
   if(!mine&&TCC.gettable) list=list.filter(p=>p.best);
   if(q) list=list.filter(p=>nname(p.n).includes(q)||nname(p.nba).includes(q)||nname(p.t).includes(q));
-  const key={score:p=>mine?(p.cost??-99):(p.best?p.best.v:-99),disc:p=>(p.delco!=null&&p.avg!=null)?p.delco-p.avg:-99,po:p=>(p.gpo||0)+(p.best?p.best.v/100:0),ch:p=>(p.gch||0)+(p.gpo||0)/100+(p.best?p.best.v/1e4:0),delco:p=>p.delco||0}[TCC.sort];
+  const key={score:p=>mine?(p.cost??-99):(p.best?p.best.v:-99),disc:p=>(p.delco!=null&&p.pr)?p.delco-(p.pr[0]+p.pr[1])/2:-99,po:p=>(p.gpo||0)+(p.best?p.best.v/100:0),ch:p=>(p.gch||0)+(p.gpo||0)/100+(p.best?p.best.v/1e4:0),delco:p=>p.delco||0}[TCC.sort];
   list.sort((a,b)=>key(b)-key(a));
   const used=new Set(all.flatMap(p=>p.tags.map(t=>t[0])));
   const teams=[...new Set(TB.players.filter(p=>p.tid!==TB.me_id).map(p=>p.t))].sort();
@@ -4699,7 +4700,7 @@ function tcWhy(rec,snd,tid,them){
   for(const p of sp){ const t=(p.tags||[]).map(x=>x[0]), f1=v=>v!=null?v.toFixed(1):'?';
     if(t.includes('Sell high')) yes.push([3,`Sells ${p.n} high: averaging ${f1(p.avg)}, well above his projection of ${f1(p.delco)}.`]);
     else if(t.includes('Overperforming')) yes.push([2,`Cashes in on ${p.n}'s hot start: averaging ${f1(p.avg)} vs a preseason projection of ${f1(p.espn)}.`]);
-    if(t.includes('Buy low')) no.push([2,`They'd be selling ${p.n} while he's cold: averaging ${f1(p.avg)} vs a projection of ${f1(p.delco)}.`]);
+    if(p.avg!=null&&p.delco!=null&&(p.gp||0)>=5&&p.avg<=p.delco-5) no.push([2,`They'd be selling ${p.n} while he's cold: averaging ${f1(p.avg)} vs a projection of ${f1(p.delco)}.`]);
     else if(t.includes('Underperforming')) no.push([2,`They'd be selling ${p.n} below his preseason projection (${f1(p.avg)} vs ${f1(p.espn)}).`]);
     if(t.includes('Their keeper')||p.t5) no.push([4,`${p.n} is one of their 5 most valuable players, and owners hold on to those.`]); }
   for(const p of rp){ const t=(p.tags||[]).map(x=>x[0]); if(t.includes('Rising role')) yes.push([2,`${p.n}'s role is growing.`]); }
@@ -4825,7 +4826,7 @@ function winList(){
     if(i0>=0){ const byName=new Map(D.players.map(h=>[pnorm(h.player),h.id]));
       for(const p of TB.players){ if(p.tid===TB.me_id) continue; const id=byName.get(pnorm(p.n)), v=id?X.kh.v[id]:null; if(!v||v[i0]==null||v[n]==null) continue;
         const d=v[n]-v[i0]; if(d<=-4&&v[n]>=20&&d/v[i0]<=-0.1){ const t=T.get(p.tid);
-          out.push({s:-d+(p.lvl>=35?4:0),kind:'Price drop',t,head:`${p.n}'s keeper value fell ${v[i0].toFixed(0)} to ${v[n].toFixed(0)} this week`,body:`${(p.tags||[]).some(x=>x[0]==='Buy low')?`Averaging ${f1(p.avg)} with DELCO at ${f1(p.delco)}, so a bounce back is expected. `:`DELCO ${f1(p.delco)}, averaging ${f1(p.avg)}. `}On ${p.t}${t?', '+ownPostL(t.posture).toLowerCase():''}.`,pid:p.id}); } } } }
+          out.push({s:-d+(p.lvl>=35?4:0),kind:'Price drop',t,head:`${p.n}'s keeper value fell ${v[i0].toFixed(0)} to ${v[n].toFixed(0)} this week`,body:`DELCO ${f1(p.delco)}, averaging ${f1(p.avg)}. On ${p.t}${t?', '+ownPostL(t.posture).toLowerCase():''}.`,pid:p.id}); } } } }
   out.sort((a,b)=>b.s-a.s); return out.slice(0,15);
 }
 /* INJURED STARS (2026-12-22): trade_board.json `injured`, built each morning; offers are the board's own checked best package */
@@ -4893,7 +4894,7 @@ function tcIdeaCard(i,k){
 function tcSheet(body){
   const B=tcBase(), T=B.byId.get(TCC.sel); if(!T){ TCC.sel=null; renderTrades(); return; }
   const mine=T.tid===TB.me_id, S=TCC.second?B.byId.get(TCC.second):null;
-  const tiles=[['DELCO',T.delco!=null?T.delco.toFixed(1):'—'],['Season avg',T.avg!=null?T.avg.toFixed(1):'—'],['Preseason',T.espn?T.espn.toFixed(1):'—'],['PO games',T.gpo??'—'],['Title-week games',T.gch??'—'],['League price',T.pv.toFixed(0)],...(!mine&&tkIx(T.tid).any&&tkPrice(tkIx(T.tid),T)>T.pv*1.3?[['Their price now',tkPrice(tkIx(T.tid),T).toFixed(0)]]:[]),
+  const tiles=[['DELCO',T.delco!=null?T.delco.toFixed(1):'—'],['Season avg',T.avg!=null?T.avg.toFixed(1):'—'],['Preseason',T.espn?T.espn.toFixed(1):'—'],['PO games',T.gpo??'—'],['Title-week games',T.gch??'—'],['Priced like',tcPr(T)],['League price',T.pv.toFixed(0)],...(!mine&&tkIx(T.tid).any&&tkPrice(tkIx(T.tid),T)>T.pv*1.3?[['Their price now',tkPrice(tkIx(T.tid),T).toFixed(0)]]:[]),
     mine?['Worth to you',T.cost!=null?T.cost.toFixed(1):'—']:['Target',T.best?tcSg(T.best.v):'—'],...(ntoFor(T.n)?[['NBA trade odds',ntoFor(T.n).range]]:[])];
   const res=mine?tcSellIdeas(T):tcBuyIdeas(T);
   if(!mine&&!S&&T.best&&T.best.full){      // the morning's full checks of his best packages (each shown with its real number)

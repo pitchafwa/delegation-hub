@@ -153,6 +153,7 @@ try:
         run("build_redraft", "build_redraft.py")          # rest-of-season board (ESPN projections, expected games, last-10 logs); non-critical
         run("pull_player_news", "pull_player_news.py")    # news blurbs for the player card (also runs in the game-day workflow); non-critical
         run("watch_signs", "build_watch_signs.py")        # the watch list's recent-change scores for every player (2026-12-24); non-critical
+        run("espn_crowd", "pull_espn_crowd.py")           # start %, roster %, auction prices (2026-12-24): private data/espn_crowd/, for the league price; non-critical
         run("trade_odds", "pull_trade_odds.py")           # Kalshi's NBA trade markets (2026-12-23): private, data/trade_odds/ only; refresh-model.yml copies it to R2; non-critical
     else:
         finish(False, "model chain failed; nothing published")

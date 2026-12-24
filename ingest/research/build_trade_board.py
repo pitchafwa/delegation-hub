@@ -31,6 +31,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.stdout.reconfigure(encoding="utf-8")
+import price_range as PR  # noqa: E402
 import trade_value as TV  # noqa: E402
 
 ARGS = sys.argv[1:]
@@ -41,8 +42,7 @@ random.seed(5)
 DRAWS = 300
 GIVE_POOL, OTHER_POOL, MAX_PICK_ROUND = 12, 8, 2
 DEFAULT_AB = (0.0, 0.029)        # study fit (regular, playoff) if the morning fit fails
-# trade_tag_study.py: players 5+ under DELCO averaged about 0.83 x the gap more over their next 20 games; 7+ over gave back about 0.42 x the gap (and stayed above DELCO)
-BUY_GAP, BUY_BACK = -5.0, 0.83
+# trade_tag_study.py: players 7+ over DELCO gave back about 0.42 x the gap (and stayed above DELCO). "Buy low" (5+ under) became "Underpriced" on 2026-12-24 (price_range.py)
 SELL_GAP, SELL_BACK = 7.0, 0.42
 PERF_GAP = 5.0                   # under / overperforming vs ESPN's preseason number
 ROLE_JUMP, ROLE_KEEP = 4.0, 0.33
@@ -424,9 +424,7 @@ def main():
         delco, avg, n = r.get("ppg"), r.get("s_avg"), r.get("n_season") or 0
         if delco and avg is not None and n >= 5 and r.get("sa_season", r.get("gs")) == r.get("gs"):
             gap = avg - delco
-            if gap <= BUY_GAP:
-                out.append(["Buy low", f"Averaging {avg:.1f}, DELCO {delco:.1f}. Players this far under have averaged about {BUY_BACK * -gap:.0f} more over their next 20 games."])
-            elif gap >= SELL_GAP:
+            if gap >= SELL_GAP:
                 out.append(["Sell high", f"Averaging {avg:.1f}, DELCO {delco:.1f}. Hot starts like this have given back about {SELL_BACK * gap:.0f} over the next 20 games."])
             espn = r.get("espn_ppg") or 0
             if espn > 0:
@@ -468,6 +466,12 @@ def main():
                         "slots": p["slots"], "lvl": round(p["level"], 1), "er": round(p["er"], 1), "ep": round(p["ep"], 1), "af": round(p["asset_f"], 2), "v1": round(p.get("v1", 0.0), 2), "out": p["out"], "ir": p["ir"],
                         "pv": round(p["pv"], 2), "t5": pid in t5.get(p["tid"], set()), "delco": r.get("ppg"), "avg": r.get("s_avg"), "gp": r.get("n_season"), "espn": r.get("espn_ppg"),
                         "gpo": r.get("gpo"), "gch": r.get("gch"), "age": p.get("age"), "back": r.get("back"), "tags": tags(p), "best": best.get(pid), "cost": my_cost.get(pid)})
+    try:                                     # his price as a range, and who is worth more than it
+        ws = json.load(open(TV.HUB / "watch_signs.json", encoding="utf-8"))
+        down = {q["n"] for q in ws["players"].values() if q["sc"] and q["sc"][-1] is not None and q["sc"][-1] <= -0.5}
+    except (OSError, ValueError, KeyError):
+        down = set()
+    print(f"underpriced: {PR.add(players, rd, LP.pick, down)}", flush=True)
     players.sort(key=lambda x: -((x["best"] or {}).get("v") or -99))
 
     def inj_row(p):
