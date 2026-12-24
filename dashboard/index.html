@@ -194,6 +194,14 @@
   #psList .psV{width:2.6rem;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink-soft);font-size:.875rem}
   #psList .psE{padding:1rem;color:var(--ink-soft);font-size:.875rem}
   #playerCard{position:fixed;inset:0;z-index:80;pointer-events:none}
+  /* trade side panel (2026-12-24): same shape as the player card, which opens on top of it */
+  #tcPanel{position:fixed;inset:0;z-index:77;pointer-events:none;visibility:hidden;transition:visibility 0s .2s} #tcPanel.open{pointer-events:auto;visibility:visible;transition:none}
+  #tcPanel .pcScrim{position:absolute;inset:0;background:rgba(0,0,0,.45);opacity:0;transition:opacity .18s} #tcPanel.open .pcScrim{opacity:1}
+  #tcPanel .pcPanel{position:absolute;top:0;right:0;bottom:0;width:min(520px,100vw);background:var(--paper);border-left:1px solid var(--line-strong);box-shadow:-8px 0 24px rgba(0,0,0,.3);transform:translateX(100%);transition:transform .2s ease;overflow-y:auto;overscroll-behavior:contain;padding-top:env(safe-area-inset-top)} #tcPanel.open .pcPanel{transform:none}
+  #tcPanel .tcBar2{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:var(--sp2);padding:6px 8px 6px 1.2rem;background:var(--paper);border-bottom:1px solid var(--line)} #tcPanel .tcBar2 .tcH{flex:1;min-width:0;margin:0}
+  #tcPanel .pcX{position:static;float:none;flex:none;width:44px;height:44px;margin:0} #tcPanel .pcBody{padding-top:.6rem}
+  @media(max-width:640px){#tcPanel .pcPanel{width:100vw;border-left:0} #tcPanel .tcBar2{padding-left:1rem}}
+  @media(prefers-reduced-motion:reduce){#tcPanel,#tcPanel .pcPanel,#tcPanel .pcScrim{transition:none}}
   #playerCard .pcScrim{position:absolute;inset:0;background:rgba(0,0,0,.45);opacity:0;transition:opacity .18s}
   #playerCard .pcPanel{position:absolute;top:0;right:0;bottom:0;width:min(480px,100vw);background:var(--paper);border-left:1px solid var(--line-strong);box-shadow:-8px 0 24px rgba(0,0,0,.3);transform:translateX(100%);transition:transform .2s ease;overflow-y:auto;-webkit-overflow-scrolling:touch}
   #playerCard.open{pointer-events:auto}
@@ -4210,23 +4218,47 @@ async function renderTrades(){
   await Promise.all([tkLoad(),ntoLoad()]);
   const tabs=[['targets','Targets'],['windows','Windows'],['owners','Owners'],['ideas','Ideas'],['mine','My roster'],['analyzer','Analyzer']];
   if(activeView()==='trades') setHash('trades',TCC.view,location.hash==='#trades'||!location.hash.startsWith('#trades'));
-  pane.innerHTML=`<div class="tcTabs" role="tablist">${tabs.map(([k,l])=>`<button type="button" role="tab" data-tcv="${k}" aria-selected="${TCC.view===k&&!TCC.sel?'true':'false'}">${l}</button>`).join('')}</div><div id="tcBody"></div><div id="taBox" ${TCC.view==='analyzer'&&!TCC.sel?'':'hidden'}></div>`;
+  pane.innerHTML=`<div class="tcTabs" role="tablist">${tabs.map(([k,l])=>`<button type="button" role="tab" data-tcv="${k}" aria-selected="${TCC.view===k?'true':'false'}">${l}</button>`).join('')}</div><div id="tcBody"></div><div id="taBox" ${TCC.view==='analyzer'?'':'hidden'}></div>`;
   pane.querySelectorAll('[data-tcv]').forEach(b=>b.addEventListener('click',()=>{ TCC.view=b.dataset.tcv; TCC.sel=null; renderTrades(); }));
   const body=document.getElementById('tcBody');
-  if(TCC.sel){ tcSheet(body); }
-  else if(TCC.view==='targets') tcBoard(body,false);
+  if(TCC.view==='targets') tcBoard(body,false);
   else if(TCC.view==='mine') tcBoard(body,true);
   else if(TCC.view==='ideas') tcIdeasView(body);
   else if(TCC.view==='owners') ownView(body);
   else if(TCC.view==='windows') winView(body);
   else { body.innerHTML=''; taInit(); }
+  tcDraw();
 }
-function tcOpen(id,sell){ TCC.sel=id; TCC.sell=!!sell; TCC.second=null; TCC.shape='All'; renderTrades(); const p=document.getElementById('tradesPane'); if(p) p.scrollIntoView({block:'start'}); }
+/* a player's trade page is a side panel over the board (2026-12-24, Tommy; it used to replace the whole page). TCC.sel = whose panel is open. */
+function tcPanelEl(){
+  let el=document.getElementById('tcPanel'); if(el) return el;
+  el=document.createElement('div'); el.id='tcPanel'; el.innerHTML='<div class="pcScrim"></div><div class="pcPanel" role="dialog" aria-modal="true" aria-label="Trade" tabindex="-1"><div class="tcBar2"><h2 class="tcH"></h2><button class="pcX" type="button" aria-label="Close">×</button></div><div class="pcBody"></div></div>'; document.body.appendChild(el);
+  el.querySelector('.pcScrim').addEventListener('click',tcClose); el.querySelector('.pcX').addEventListener('click',tcClose);
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&TCC.sel&&!document.querySelector('#playerCard.open,#psBox.open,#cmpBox.open,.hcBox')) tcClose(); },true);
+  window.addEventListener('popstate',e=>{ if(TCC.sel&&!(e.state&&(e.state.tcp||e.state.pc))) tcShut(); });
+  return el;
+}
+function tcDraw(){      // show, refresh or hide the panel to match TCC.sel
+  const old=document.getElementById('tcPanel'); if(!TCC.sel){ if(old) old.classList.remove('open'); return; }
+  const el=tcPanelEl(), P=el.querySelector('.pcPanel'), was=el.classList.contains('open')?P.scrollTop:0;
+  tcSheet(el.querySelector('.pcBody')); if(!TCC.sel) return;
+  if(!el.classList.contains('open')){ el.classList.add('open'); P.focus({preventScroll:true}); } P.scrollTop=was;
+}
+async function tcShut(){ const id=TCC.sel; TCC.sel=null; tcDraw(); if(activeView()!=='trades') return;
+  const y=window.scrollY; await renderTrades(); window.scrollTo(0,y); const r=document.querySelector(`#tcBody [data-tcp="${id}"]`); if(r) r.focus({preventScroll:true}); }      // the board behind may have new talks to show
+function tcClose(){ if(!TCC.sel) return; if(history.state&&history.state.tcp) history.back(); else tcShut(); }
+async function tcOpen(id,sell){
+  const same=TCC.sel; TCC.sel=id; TCC.sell=!!sell; TCC.second=null; TCC.shape='All';
+  if(TB&&activeView()==='trades'&&document.getElementById('tcBody')) tcDraw(); else await renderTrades();
+  const el=document.getElementById('tcPanel'); if(el&&!same) el.querySelector('.pcPanel').scrollTop=0;
+  if(TCC.sel&&!(history.state&&history.state.tcp)) try{ history.pushState({tcp:true},''); }catch(e){}
+}
 function tcToAnalyzer(i){
   const B=tcBase(); const tid=i.partner!=null?i.partner:(i.get.find(x=>!x.pick)||{}).tid;
   TA.partner=tid; TA.res=null; TA.status='';
   TA.give=new Set(i.give.map(x=>x.pick?x.k:x.id)); TA.get=new Set(i.get.map(x=>x.pick?x.k:x.id));
-  TCC.view='analyzer'; TCC.sel=null; renderTrades();
+  TCC.view='analyzer'; TCC.sel=null; if(history.state&&history.state.tcp) try{ history.replaceState(null,''); }catch(e){}
+  renderTrades().then(()=>{ const p=document.getElementById('tradesPane'); if(p) p.scrollIntoView({block:'start'}); });
 }
 function tcRow(p,mine){
   const b=p.best, sc=mine?p.cost:(b?b.v:null);
@@ -4892,7 +4924,7 @@ function tcIdeaCard(i,k){
     <div class="tcBtns">${full?'':`<button type="button" class="tcGo" data-tck="${k}" ${ck&&!ck.res?'disabled':''}>${ck&&!ck.res?'<span class="chSpin" aria-hidden="true"></span> Checking':'Run full check'}</button>`}<button type="button" class="dbtn" data-tce="${k}">Edit in analyzer</button></div></article>`;
 }
 function tcSheet(body){
-  const B=tcBase(), T=B.byId.get(TCC.sel); if(!T){ TCC.sel=null; renderTrades(); return; }
+  const B=tcBase(), T=B.byId.get(TCC.sel); if(!T){ TCC.sel=null; tcDraw(); return; }
   const mine=T.tid===TB.me_id, S=TCC.second?B.byId.get(TCC.second):null;
   const tiles=[['DELCO',T.delco!=null?T.delco.toFixed(1):'—'],['Season avg',T.avg!=null?T.avg.toFixed(1):'—'],['Preseason',T.espn?T.espn.toFixed(1):'—'],['PO games',T.gpo??'—'],['Title-week games',T.gch??'—'],['Priced like',tcPr(T)],['League price',T.pv.toFixed(0)],...(!mine&&tkIx(T.tid).any&&tkPrice(tkIx(T.tid),T)>T.pv*1.3?[['Their price now',tkPrice(tkIx(T.tid),T).toFixed(0)]]:[]),
     mine?['Worth to you',T.cost!=null?T.cost.toFixed(1):'—']:['Target',T.best?tcSg(T.best.v):'—'],...(ntoFor(T.n)?[['NBA trade odds',ntoFor(T.n).range]]:[])];
@@ -4915,9 +4947,8 @@ function tcSheet(body){
   const seconds=mine?[]:TB.players.filter(p=>p.tid===T.tid&&p.id!==T.id&&!p.ir).sort((a,b)=>b.pv-a.pv).slice(0,8);
   const myItems=tcMyPool().filter(x=>!mine||x.id!==T.id);
   const md=x=>TCC.mode[x.k||x.id]||'open';
-  body.innerHTML=`<button type="button" class="tcBack" id="tcBack"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>${mine?'My roster':'Targets'}</button>
-    <h2 class="tcH">${esc(T.n)}${S?' + '+esc(S.n):''}</h2>
-    <div class="hint" style="font-size:.875rem">${esc([T.pos,T.nba,mine?'your team':'on '+T.t].filter(Boolean).join(' · '))}${T.out?' · out':''}</div>
+  document.querySelector('#tcPanel .tcH').textContent=T.n+(S?' + '+S.n:'');
+  body.innerHTML=`<div class="hint" style="font-size:.875rem">${esc([T.pos,T.nba,mine?'your team':'on '+T.t].filter(Boolean).join(' · '))}${T.out?' · out':''}</div>
     ${T.tags.length||(!mine&&tkTagFor(T))?`<div class="tcTags" style="margin:.4rem 0">${mine?'':tkTagFor(T)}${T.tags.map(t=>tcTag(t[0])).join('')}</div>`:''}
     <div class="tcTiles">${tiles.map(([l,v])=>`<div><span>${l}</span><b>${v}</b></div>`).join('')}</div>
     ${T.tags.length?`<ul class="tcWhy">${T.tags.map(t=>`<li><b>${esc(t[0])}:</b> ${esc(t[1])}</li>`).join('')}</ul>`:''}
@@ -4931,7 +4962,6 @@ function tcSheet(body){
     <div>${res.list.map((i,k)=>tcIdeaCard(i,k)).join('')||'<div class="hint" style="padding:1rem;text-align:center">No acceptable trade that helps you fits these choices.</div>'}</div>`;
   const on=(s,e,f)=>body.querySelectorAll(s).forEach(x=>x.addEventListener(e,f));
   if(!mine) tkPanel(body.querySelector('#tkSheet'),T.tid,()=>tcSheet(body));
-  on('#tcBack','click',()=>{ TCC.sel=null; renderTrades(); });
   on('[data-tc2]','click',e=>{ const id=+e.currentTarget.dataset.tc2; TCC.second=TCC.second===id?null:id; TCC.shape='All'; tcSheet(body); });
   on('[data-tcm]','click',e=>{ const k=e.currentTarget.dataset.tcm, m=TCC.mode[k]||'open'; const nx={open:'must',must:'never',never:'open'}[m]; if(nx==='open') delete TCC.mode[k]; else TCC.mode[k]=nx; tcSheet(body); });
   on('[data-tcsh]','click',e=>{ TCC.shape=e.currentTarget.dataset.tcsh; tcSheet(body); });
@@ -4943,7 +4973,7 @@ async function tcCheck(i,body){
   const partner=i.partner!=null?i.partner:(i.get.find(x=>!x.pick)||{}).tid, ab=(TB.players.find(p=>p.tid===partner)||{}).t;
   const nm=x=>x.pick?x.k:x.n, rid=Date.now().toString(36);
   TCC.checks[i.key]={msg:'Sending to GitHub...',rid}; tcSheet(body);
-  const set=m=>{ const c=TCC.checks[i.key]; if(c&&c.rid===rid){ Object.assign(c,m); if(TCC.sel) tcSheet(document.getElementById('tcBody')); } };
+  const set=m=>{ const c=TCC.checks[i.key]; if(c&&c.rid===rid){ Object.assign(c,m); tcDraw(); } };
   try{
     const r=await fetch(`https://api.github.com/repos/${SL_REPO}/actions/workflows/trade-analyze.yml/dispatches`,{method:'POST',headers:{Authorization:'Bearer '+slTok(),Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'},
       body:JSON.stringify({ref:'main',inputs:{partner:ab,give:i.give.map(nm).join(';'),get:i.get.map(nm).join(';'),posture_me:'auto',posture_them:'auto',future_lambda:'0.15',rid}})});
