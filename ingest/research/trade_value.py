@@ -31,6 +31,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.stdout.reconfigure(encoding="utf-8")
+import price_range as PR  # noqa: E402
 import season_calendar as SCAL
 from playoff_sim import season_tau, simulate
 from season import current_season_id
@@ -474,6 +475,9 @@ def acceptance(give_vals, get_vals):
 LEAGUE_PV = {"w_prod": 0.5, "repl": 25.0, "draft_scale": 35.0, "youth": 0.25, "youth_age": 25, "star_w": [1.0, 0.5, 0.3, 0.2], "keeper_endow": 0.25, "likely": 1.15, "possible": 1.0}
 
 
+OLD_TO_NEW = 0.7                 # typical new price / old price, for the odd player the range cannot place (not in the redraft data)
+
+
 class LeaguePerception:
     def __init__(self, world):
         rdp = HUB / "redraft_data.json"
@@ -491,8 +495,30 @@ class LeaguePerception:
                 hp = world.hub_by_id.get(p.get("hub_id")) or {}
                 self.rows[p["id"]] = {"espn": p.get("espn_level") or p.get("level") or 0.0, "age": hp.get("age")}
         self.cache = {}
+        self.price = {}
+        for pid in self.rows:
+            r = self.rd.get(str(pid))
+            if r:
+                now = r.get("sa_season", r.get("gs")) == r.get("gs")
+                self.price[pid] = {"id": pid, "delco": r.get("ppg"), "espn": r.get("espn_ppg"), "avg": r.get("s_avg") if now else None, "gp": r.get("n_season") if now else 0, "l10": r.get("l10") if now else None,
+                                   "adp": r.get("adp"), "pick": self.pick.get(pid), "old": self.old(pid)}
+        self.draft_line = PR.price(list(self.price.values()))      # None early in the season (too few players with 5 games): the old formula is used
 
     def pv(self, pid):
+        """league price (2026-12-24): the middle of what six views of him say, in points a game above replacement, plus the youth premium (price_range.py, league_price_study.py)"""
+        pid = int(pid)
+        r = self.price.get(pid)
+        if self.draft_line is None or not r or r["mid"] is None:
+            return self.old(pid) * (OLD_TO_NEW if self.draft_line else 1.0)
+        age = self.age(pid)
+        return max(0.0, r["mid"] - LEAGUE_PV["repl"]) * (1 + LEAGUE_PV["youth"] if age is not None and age <= LEAGUE_PV["youth_age"] else 1.0)
+
+    def age(self, pid):
+        a = self.rows.get(pid, {}).get("age")
+        return a if a is not None else self.rd.get(str(pid), {}).get("age")
+
+    def old(self, pid):
+        """the formula used until 2026-12-24 (half production, half draft cost): now one of the six views"""
         pid = int(pid)
         if pid in self.cache:
             return self.cache[pid]
@@ -506,7 +532,7 @@ class LeaguePerception:
         n = self.pick.get(pid)
         draft = max(0.0, 150.0 - n) / 150.0 * P["draft_scale"] if n else 0.0
         v = P["w_prod"] * prod + (1 - P["w_prod"]) * draft
-        age = row.get("age") if row.get("age") is not None else r.get("age")
+        age = self.age(pid)
         if age is not None and age <= P["youth_age"]:
             v *= 1 + P["youth"]
         self.cache[pid] = v
@@ -532,12 +558,15 @@ class LeaguePerception:
         return {"ratio": round(r, 2), "band": band, "recv": round(recv, 1), "sent": round(sent, 1), "keepers_sent": [int(i) for i in get_ids if int(i) in t5]}
 
 
-def pick_pv(slot_probs):
-    """a pick as this league sees it: what the slot costs in its draft plus the player it usually brings, with the youth premium"""
+def pick_pv(slot_probs, lp=None):
+    """a pick as this league sees it: what the slot costs in its draft plus the player it usually brings, with the youth premium. lp: the LeaguePerception, so picks sit on
+    the players' scale (a player taken at that overall pick is priced like X points a game)"""
     P = LEAGUE_PV
     v = 0.0
     for slot, pr in slot_probs.items():
         draft = max(0.0, 150.0 - (slot + PICK_KEPT)) / 150.0 * P["draft_scale"]      # priced like a player taken at that overall pick (keeper rounds come first, as for players)
+        if lp is not None and lp.draft_line:
+            draft = max(0.0, lp.draft_line(slot + PICK_KEPT) - P["repl"])
         prod = max(0.0, pick_mu(slot) - P["repl"])
         v += pr * (1 + P["youth"]) * (P["w_prod"] * prod + (1 - P["w_prod"]) * draft)
     return v
@@ -768,7 +797,7 @@ def evaluate(me_abbrev, partner_abbrev, give_names, get_names, posture_me="auto"
                     "spots_after": spots_used(ra), "ir_used": sum(1 for p in ra if p["out"]),
                     "stream_spot": {"before": round(sb[tid][0], 1), "after": round(sb[tid][1], 1)}}
     LP = LeaguePerception(W)
-    ppv = {k: pick_pv(pick_slot_probs(after["draft_pos"][ids.index(k[0])], k[1])) for k in set(give_picks) | set(get_picks)}
+    ppv = {k: pick_pv(pick_slot_probs(after["draft_pos"][ids.index(k[0])], k[1]), LP) for k in set(give_picks) | set(get_picks)}
     acc = LP.accept([p["id"] for p in give], [p["id"] for p in get], th_id, [ppv[k] for k in give_picks], [ppv[k] for k in get_picks])
     gv = [LP.pv(p["id"]) for p in give] + [ppv[k] for k in give_picks]
     tv = [LP.pv(p["id"]) for p in get] + [ppv[k] for k in get_picks]
@@ -784,7 +813,7 @@ def evaluate(me_abbrev, partner_abbrev, give_names, get_names, posture_me="auto"
         verdict = "close to neutral for you"
     return {"generated": datetime.now(timezone.utc).isoformat(), "rid": rid, "give": [p["name"] for p in give] + [pick_label(W, k) for k in give_picks], "get": [p["name"] for p in get] + [pick_label(W, k) for k in get_picks],
             "picks": {pick_label(W, k): {"owner_finish_slot": round(sum(s * pr for s, pr in pick_slot_probs(after["draft_pos"][ids.index(k[0])], k[1]).items()), 1), "ppg_equiv": round(v[0], 1), "market": round(v[1])} for k, v in pv.items()}, "me": res["me"], "them": res["them"],
-            "market": {"you_send_value": [round(x, 1) for x in gv], "you_get_value": [round(x, 1) for x in tv], "model": "league perception (production + this league's draft/keeper price, youth premium, star premium, keeper attachment)", **acc}, "verdict": verdict,
+            "market": {"you_send_value": [round(x, 1) for x in gv], "you_get_value": [round(x, 1) for x in tv], "model": "league price (middle of six views, youth premium, star premium, keeper attachment)", **acc}, "verdict": verdict,
             "assumptions": {"future_lambda": FUTURE_LAMBDA, "asset_noise": ASSET_NOISE, "chip_weight": CHIP_WEIGHT, "ramp_mult": RAMP_MULT, "sims": n, "proj_basis": W.proj_basis}}
 
 

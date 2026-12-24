@@ -34,9 +34,9 @@ def curve(x, y):
     return np.array(out)
 
 
-def snap(h, day):
+def snap(h, day):      # price = the old formula throughout (pv0 since 2026-12-24, when the league price became the middle of the price range)
     b = json.loads(git("show", f"{h}:dashboard/trade_board.json"))
-    r = [dict(day=day, n=p["n"], t=p["t"], me=p["tid"] == b["me_id"], price=p["pv"], delco=p["delco"], avg=p.get("avg"), espn=p.get("espn"), er=p["er"] + p["ep"], keep=p["af"], out=p["out"], age=p.get("age"),
+    r = [dict(day=day, n=p["n"], t=p["t"], me=p["tid"] == b["me_id"], price=p.get("pv0", p["pv"]), delco=p["delco"], avg=p.get("avg"), espn=p.get("espn"), er=p["er"] + p["ep"], keep=p["af"], out=p["out"], age=p.get("age"),
               gp=p.get("gp") or 0, tag=",".join(x[0] for x in p.get("tags") or [])) for p in b["players"] if p.get("delco") and p["pv"] > 0]
     x = pd.DataFrame(r)
     x["g_now"], x["g_keep"], x["g_er"] = x.delco - curve(x.price, x.delco), x.keep - curve(x.price, x.keep), x.er - curve(x.price, x.er)

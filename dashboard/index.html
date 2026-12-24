@@ -2493,7 +2493,7 @@ function renderWeek(){
     const showWk=wkPts.size>0;
     // the plan's usual drop when a pickup is worth it (most common drop across its pickup checks)
     const nextDrop=(()=>{ const c={}; Object.values(T.pickup_checks||{}).forEach(v=>{ const d=typeof v.drop==='string'?v.drop:(v.drop&&v.drop.name); if(d) c[d]=(c[d]||0)+1; }); const e=Object.entries(c).sort((a,b)=>b[1]-a[1])[0]; return e?e[0]:null; })();
-    const REG=REGS;
+    const TAGS=MY_TAGS;
     const OFFP={probable:0.92,questionable:0.57,doubtful:0.04};
     const ago=t=>{ const h=(Date.now()-Date.parse(t))/36e5; return h<1?'just now':h<24?Math.round(h)+'h ago':Math.round(h/24)+'d ago'; };
     const formTxt=(f,r)=>{ const l10=r.l10!=null?+r.l10:null, avg=r.s_avg!=null?+r.s_avg:null;
@@ -2519,9 +2519,8 @@ function renderWeek(){
       if(p.ramp) tags.push(rampTag(p.ramp));
       const bo=p.boost&&typeof p.boost==='object'?p.boost[todayIso]:null;
       if(plays&&bo>=4) tags.push(`<span class="mtTag good" title="${esc('Teammates out: '+(p.boost_why||[]).join(', '))}">+${bo.toFixed(1)} boost</span>`);
-      const rg=REG&&h?REG[h.id]:null;
-      if(rg&&rg.label==='sell_high') tags.push('<span class="mtTag acc" title="Producing above what the model expects to last: a good time to sell">Sell high</span>');
-      if(rg&&rg.label==='buy_low') tags.push('<span class="mtTag acc" title="Producing below what the model expects: likely to bounce back">Bounce-back</span>');
+      const tg=(TAGS&&TAGS[String(id)]||[]).filter(x=>x[0]==='Overpriced'||x[0]==='Underpriced');
+      tg.forEach(x=>tags.push(`<span class="mtTag acc" title="${esc(x[1])}">${x[0]}</span>`));
       if(nextDrop===name) tags.push('<span class="mtTag" title="The player the plan drops first when a pickup is worth it">Next drop</span>');
       const back=p.back&&outT?` · back ~${fmtDow(p.back)}`:'';
       const opp=plays&&nx&&nx[0]===md?nx[1]:(plays?'plays':'');
@@ -2536,11 +2535,11 @@ function renderWeek(){
       // the tap-open row: the rest of what we know
       const nxt=(r.next||[]).slice(plays&&nx&&nx[0]===md?1:0,3).map((g,k)=>`${fmtDow((g[0]<md?String(+todayIso.slice(0,4)+1):todayIso.slice(0,4))+'-'+g[0])} ${esc(g[1])}${r.next_proj&&r.next_proj[(plays&&nx&&nx[0]===md?1:0)+k]!=null?' · '+(+r.next_proj[(plays&&nx&&nx[0]===md?1:0)+k]).toFixed(1):''}`).join('<br>');
       const inj=p.inj&&outT?`${esc(p.inj.g||'')}${p.inj.t?', '+esc(p.inj.t):''}${p.back?` · back about ${fmtDow(p.back)}`:''}`:'';
-      const pg=poG(team), luck=rg&&rg.luck_pts!=null&&Math.abs(rg.luck_pts)>=1?`${rg.luck_pts>0?'running lucky':'running unlucky'} (${rg.luck_pts>0?'+':''}${rg.luck_pts.toFixed(1)} a game)`:'normal';
+      const pg=poG(team);
       const det=[['This matchup',wk!==''?`${wk} points for you so far`:''],
         ['Minutes',f&&f.m!=null?`${f.m} last 10${f.m_b!=null?` (normal ${f.m_b}${Math.abs(f.m-f.m_b)>=2?(f.m>f.m_b?', up':', down'):''})`:''}`:''],
         ['Injury',inj],['Injury risk',h&&h.injury_tier!=null?injLine(h.injury_tier,h.injury_health_missed!=null?h.injury_health_missed:h.injury_missed,h.injury_tags):''],['Boost from',plays&&bo>=1?`+${bo.toFixed(1)} tonight: `+esc((p.boost_why||[]).join(', ')):''],
-        ['Next games',nxt],['Playoff-week games',pg!=null?String(pg):''],['Shooting luck',rg?luck:''],
+        ['Next games',nxt],['Playoff-week games',pg!=null?String(pg):''],
         ['Breakout chance',h&&h.p_break!=null&&h.p_break>=0.15?Math.round(h.p_break*100)+'%':''],
         ['Latest news',nw?`${esc(nw.h)}${nw.s?' '+esc(nw.s):''} <span class="hint">(${ago(nw.t)})</span>`:'']].filter(x=>x[1]);
       const open=MT_OPEN.has(id);
@@ -2699,6 +2698,8 @@ const GLOSS=[
   ['Bye','Chance of a top-two seed and a first-round bye.'],
   ['Title','Chance to win the league.'],
   ['Title trend','Title chances over the last four weeks; the number is the change over the last 7 days.'],
+  ['League price','How many points a game above a replacement player the league seems to value him at. Young players count a little extra.'],
+  ['Priced like','The scoring level owners seem to value him at. Underpriced: DELCO is above it. Overpriced: DELCO is below it.'],
   ['Acceptance','The trade finder\'s estimate of how likely the other owner is to say yes, fitted to this league\'s past trades and declined offers.'],
 ];
 const GLOSS_MAP=Object.fromEntries(GLOSS);
@@ -3153,10 +3154,10 @@ function findPlayer(name){
   if(!out.hub&&!out.week&&!out.redraft&&!out.draft&&!out.sched&&!out.dynAdd&&!out.stash) return null;
   return out;
 }
-let NEWS=null, NEWS_P=null, MT_OPEN=new Set(), REGS=null;
-// My team (2026-12-18): news lines and shooting-luck tags arrive after the first draw, so redraw Today when they land
+let NEWS=null, NEWS_P=null, MT_OPEN=new Set(), MY_TAGS=null;
+// My team (2026-12-18): news lines and price tags arrive after the first draw, so redraw Today when they land
 setTimeout(()=>{ loadNews().then(()=>{ if(activeView()==='week'&&W) renderWeek(); });
-  fetch('regression_signals.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(x=>{ REGS=x&&x.players||null; if(REGS&&activeView()==='week'&&W) renderWeek(); }).catch(()=>{}); },0);
+  fetch('trade_board.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(x=>{ MY_TAGS=x&&x.players?Object.fromEntries(x.players.filter(p=>p.tid===x.me_id).map(p=>[String(p.id),p.tags||[]])):null; if(MY_TAGS&&activeView()==='week'&&W) renderWeek(); }).catch(()=>{}); },0);
 function loadNews(){ if(!NEWS_P) NEWS_P=fetch('player_news.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{ NEWS=j; return j; }); return NEWS_P; }
 function newsAgo(t){ const d=(Date.now()-new Date(t).getTime())/864e5; return d<1?'today':d<2?'yesterday':d<30?Math.floor(d)+' days ago':new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric',year:d>300?'numeric':undefined}); }
 function fillNews(panel){ const el=panel.querySelector('#pcNews'); if(!el) return;
@@ -4090,9 +4091,9 @@ function renderMatchups(){
    (trade_proxy_study.py: playoff-weighted points, re-fit every morning against the full analyzer) and the league acceptance model; "Run full check" sends one to trade-analyze.yml. */
 let TB=null;
 const TCC={view:'targets',tags:new Set(),sort:'score',team:'all',pos:'all',gettable:true,q:'',sel:null,sell:false,second:null,mode:{},shape:'All',limit:50,checks:{},running:null};
-const TC_TAGS=['Underpriced','Sell high','Playoff target','Title-week target','Title-week value','Injury target','Rising role','Keeper asset','Underperforming','Overperforming','Their keeper','Seller'];
+const TC_TAGS=['Underpriced','Overpriced','Playoff target','Title-week target','Title-week value','Injury target','Rising role','Keeper asset','Underperforming','Overperforming','Their keeper','Seller'];
 const tcPr=p=>p.pr?(Math.round(p.pr[0])===Math.round(p.pr[1])?String(Math.round(p.pr[1])):`${Math.round(p.pr[0])}–${Math.round(p.pr[1])}`):'—';      // his price in points a game (price_range.py)
-const TC_CLS={'Underpriced':'buy','Sell high':'sell','Underperforming':'under','Overperforming':'over','Playoff target':'po','Title-week target':'ch','Title-week value':'ch','Injury target':'inj','Rising role':'role','Keeper asset':'kp','Their keeper':'tk','Seller':'seller'};
+const TC_CLS={'Underpriced':'buy','Overpriced':'sell','Underperforming':'under','Overperforming':'over','Playoff target':'po','Title-week target':'ch','Title-week value':'ch','Injury target':'inj','Rising role':'role','Keeper asset':'kp','Their keeper':'tk','Seller':'seller'};
 const tcTag=t=>`<span class="tcTag ${TC_CLS[t]||''}">${esc(t)}</span>`;
 const tcSg=(x,d=1)=>(x>=0?'+':'')+x.toFixed(d);
 const tcRnd=r=>r===1?'1st':(r===2?'2nd':(r===3?'3rd':r+'th'));
@@ -4730,7 +4731,7 @@ function tcWhy(rec,snd,tid,them){
     else if(dpo<=-1||dch<=-1) no.push([2,`Fewer playoff games coming back, playoff-week games (title week): ${gl(rp)} vs ${gl(sp)}.`]); }
   // 8. form: selling or buying at the right moment
   for(const p of sp){ const t=(p.tags||[]).map(x=>x[0]), f1=v=>v!=null?v.toFixed(1):'?';
-    if(t.includes('Sell high')) yes.push([3,`Sells ${p.n} high: averaging ${f1(p.avg)}, well above his projection of ${f1(p.delco)}.`]);
+    if(t.includes('Overpriced')) yes.push([3,`Sells ${p.n} at a good price: valued like a ${tcPr(p)} point player, projected for ${f1(p.delco)}.`]);
     else if(t.includes('Overperforming')) yes.push([2,`Cashes in on ${p.n}'s hot start: averaging ${f1(p.avg)} vs a preseason projection of ${f1(p.espn)}.`]);
     if(p.avg!=null&&p.delco!=null&&(p.gp||0)>=5&&p.avg<=p.delco-5) no.push([2,`They'd be selling ${p.n} while he's cold: averaging ${f1(p.avg)} vs a projection of ${f1(p.delco)}.`]);
     else if(t.includes('Underperforming')) no.push([2,`They'd be selling ${p.n} below his preseason projection (${f1(p.avg)} vs ${f1(p.espn)}).`]);
@@ -4778,7 +4779,7 @@ function ownTeam(tid){
   const hurt=P.filter(p=>p.out&&p.lvl>=33).sort((a,b)=>b.lvl-a.lvl);
   const po=healthy.slice().sort((a,b)=>b.lvl-a.lvl).slice(0,8), poAvg=po.length?po.reduce((s,p)=>s+(p.gpo||0),0)/po.length:null, chAvg=po.length?po.reduce((s,p)=>s+(p.gch||0),0)/po.length:null;
   const crunch=wt&&wt.roster_spots&&wt.roster_spots.non_ir>=wt.roster_spots.of?(wt.roster||[]).filter(r=>r.ir&&(!r.status||r.status==='ACTIVE'||(r.back&&r.back<=etISO(7)))):[];
-  const sellers=P.filter(p=>!p.t5&&(p.tags||[]).some(t=>['Sell high','Overperforming'].includes(t[0]))).sort((a,b)=>b.lvl-a.lvl).slice(0,3);
+  const sellers=P.filter(p=>!p.t5&&(p.tags||[]).some(t=>t[0]==='Overperforming')).sort((a,b)=>b.lvl-a.lvl).slice(0,3);
   const spare=P.filter(p=>!p.t5&&!p.out&&p.lvl>=30&&(p.slots||[]).some(s=>deep.includes(s))).sort((a,b)=>b.lvl-a.lvl).slice(0,3);
   // how they build (draft and keeper habits vs the league)
   const tp=X.tp&&X.tp.teams?X.tp.teams.find(t=>t.id===tid):null, lg=X.tp?X.tp.league:null, habits=[];
@@ -4810,7 +4811,7 @@ function ownCard(t,poLg,chLg){
   const spare=[];
   if(t.deep.length) spare.push(`Deep at <b>${t.deep.join(', ')}</b> (${t.deep.map(s=>t.depth[s]).join(', ')} healthy scorers 30+).`);
   if(t.spare.length) spare.push(`Could spare: ${t.spare.map(p=>`${nm(p)} (${f1(p.lvl)})`).join(', ')}.`);
-  if(t.sellers.length) spare.push(`Running hot: ${t.sellers.map(p=>(p.tags||[]).some(x=>x[0]==='Sell high')?`${nm(p)} (${f1(p.avg)}, DELCO ${f1(p.delco)})`:`${nm(p)} (${f1(p.avg)} vs preseason ${f1(p.espn)})`).join(', ')}.`);
+  if(t.sellers.length) spare.push(`Running hot: ${t.sellers.map(p=>`${nm(p)} (${f1(p.avg)} vs preseason ${f1(p.espn)})`).join(', ')}.`);
   return `<article class="owCard" id="ow-${t.tid}"><div class="owHd"><div><b>${esc(t.ab)}</b> <span class="hint">${esc(t.name)}</span></div>
       <span class="owPost ${t.posture}">${ownPostL(t.posture)}</span></div>
     <div class="owStats"><span>Record <b>${o.wins??'—'}-${o.l??'—'}</b></span><span>Playoffs <b>${pct(o.made)}</b>${t.d7!=null&&Math.abs(t.d7)>=0.03?` <small class="${t.d7>0?'up':'down'}">${t.d7>0?'+':''}${Math.round(100*t.d7)} in 7 days</small>`:''}</span><span>Title <b>${pct(o.title)}</b></span></div>
@@ -5989,7 +5990,7 @@ async function renderCloud(){
       ${CT.slice().reverse().map(h=>`<tr><td>${new Date(h.date+'T12:00').toLocaleDateString(undefined,{month:'numeric',day:'numeric'})}</td><td>${ok(runOk(h),'✓','✗')}</td><td>${h.box&&!h.box.stale?pct(h.box.fp_exact):'–'}</td><td>${fair(h)&&h.models&&h.models.delco_season&&h.models.delco_season.n?pct(h.models.delco_season.within):'–'}</td><td>${fair(h)&&h.plan&&!h.plan.error?ok(planSame(h),'same','diff'):'–'}</td><td>${fair(h)&&h.plan&&h.plan.win_pc!=null?((h.plan.win_cloud-h.plan.win_pc)*100).toFixed(0):'–'}</td></tr>`).join('')}</table></div>`;
 }
 function renderAbout(){
-  const groups=[['Points numbers',['Tonight','Season DELCO','Proj PPG','Season avg']],['This week',['Projected','Expected','Chance to play','Cap','Starts','Win chance','Net gain','Waivers']],['Player value',['Season value','Keeper value','Keeper rank','Keeper value, best case','NBA trade odds']],['League',['PO games','Proj','Pts/wk','Opp pts/wk','All-play','Luck','Proj pts/wk','Playoff pts/wk','Starts per matchup','PPS','Inj pts/wk','Playoffs','Bye','Title','Title trend']],['Trades',['Acceptance']]];
+  const groups=[['Points numbers',['Tonight','Season DELCO','Proj PPG','Season avg']],['This week',['Projected','Expected','Chance to play','Cap','Starts','Win chance','Net gain','Waivers']],['Player value',['Season value','Keeper value','Keeper rank','Keeper value, best case','Priced like','League price','NBA trade odds']],['League',['PO games','Proj','Pts/wk','Opp pts/wk','All-play','Luck','Proj pts/wk','Playoff pts/wk','Starts per matchup','PPS','Inj pts/wk','Playoffs','Bye','Title','Title trend']],['Trades',['Acceptance']]];
   document.getElementById('aboutPane').innerHTML=`<h2>Glossary</h2>${groups.map(([g,ks])=>`<h3 class="glH">${g}</h3><dl class="gloss">${ks.map(k=>`<div><dt>${esc(k)}</dt><dd>${esc(GLOSS_MAP[k])}</dd></div>`).join('')}</dl>`).join('')}
     <h3 class="glH">Where the numbers come from</h3><dl class="gloss"><div><dt>DELCO</dt><dd>Our projection model for every player: per-stat aging curves updated against each game log, plus a pre-NBA model for rookies. Its rest-of-season numbers are averaged with ESPN's.</dd></div><div><dt>DailyFantasyFuel</dt><dd>Day-of projections that react to injury news; used for tonight's and tomorrow's games when there is no Vegas number.</dd></div></dl>`;
 }

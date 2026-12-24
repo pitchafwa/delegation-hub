@@ -46,7 +46,7 @@ for t in ids:
     for rnd in range(1, 6):
         probs = TV.pick_slot_probs(base["draft_pos"][ids.index(t)], rnd)
         e, m = TV.pick_value(probs, l2v)
-        picks[f"{ab}:{rnd}"] = {"orig": ab, "round": rnd, "owner": own.get((t, rnd), t), "slot": round(sum(s * q for s, q in probs.items()), 1), "ppg_eq": round(e, 1), "mkt": round(m), "pv": round(TV.pick_pv(probs), 1)}
+        picks[f"{ab}:{rnd}"] = {"orig": ab, "round": rnd, "owner": own.get((t, rnd), t), "slot": round(sum(s * q for s, q in probs.items()), 1), "ppg_eq": round(e, 1), "mkt": round(m), "pv": round(TV.pick_pv(probs, LP), 1)}
 res["picks"] = picks
 (DASH / "trade_context.json").write_text(json.dumps(res, separators=(",", ":")), encoding="utf-8")
 print("wrote trade_context.json and trade_market.json (%d players)" % len(market))

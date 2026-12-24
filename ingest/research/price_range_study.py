@@ -26,6 +26,7 @@ if __name__ == "__main__":
         s = PR.signals(x.price, x.espn, x.avg, x.l10, [(r.get(n) or {}).get("adp") for n in x.n], [pick.get(int((r.get(n) or {}).get("id") or 0)) for n in x.n])
         V = PR.views(s, x.delco)
         x["agree"], x["under"] = (x.delco.to_numpy()[:, None] - V >= PR.MARGIN).sum(1), (x.delco.to_numpy()[:, None] - V <= -PR.MARGIN).sum(1)
+        x["hi"] = np.sort(V, axis=1)[:, 4]
         fut = [[f for q, f in G.G.get(G.nm(n), []) if q >= dd] for n, dd in zip(x.n, x.day)]
         ok = np.array([len(f) >= 5 for f in fut])
         x["fut"] = [np.mean(f) if f else np.nan for f in fut]
@@ -48,3 +49,6 @@ if __name__ == "__main__":
     T = X[(X.agree >= 5) & (X.delco >= PR.MIN_DELCO) & ~X.out]
     show(T, "THE LABEL (5+, DELCO 28+, healthy)"); show(T.sort_values("day").drop_duplicates("n"), "  first time only"); show(T[T.price < 28], "  without stars")
     show(X[X.tag.str.contains("Buy low")], "the old Buy low label"); show(X[X.under >= 5], "5+ of 6 say overpriced")
+    O = X[(X.under >= 5) & (X.hi >= PR.MIN_DELCO) & ~X.out]
+    show(O, "OVERPRICED (5+, priced 28+, healthy)"); show(O.sort_values("day").drop_duplicates("n"), "  first time only"); show(O[O.price < 28], "  without stars"); show(O[O.delco >= 25], "  DELCO 25+")
+    show(X[X.tag.str.contains("Sell high")], "the old Sell high label")
