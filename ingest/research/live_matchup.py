@@ -15,6 +15,7 @@ import math
 import os
 import sys
 import time
+from types import SimpleNamespace
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -187,8 +188,10 @@ def main():
         return
     mine_side, opp_side = ("home", "away") if m["home"]["teamId"] == my_id else ("away", "home")
     opp_id = m[opp_side]["teamId"]
-    pts = {my_id: float(m[mine_side].get("totalPointsLive") or m[mine_side].get("totalPoints") or 0), opp_id: float(m[opp_side].get("totalPointsLive") or m[opp_side].get("totalPoints") or 0)}
-    by_sp = {my_id: m[mine_side].get("pointsByScoringPeriod") or {}, opp_id: m[opp_side].get("pointsByScoringPeriod") or {}}
+    week_games = [x for x in raw["schedule"] if x.get("matchupPeriodId") == mp and "away" in x and "home" in x]      # the whole league's matchups this week
+    _sides = [x[k] for x in week_games for k in ("home", "away")]
+    pts = {t["teamId"]: float(t.get("totalPointsLive") or t.get("totalPoints") or 0) for t in _sides}
+    by_sp = {t["teamId"]: t.get("pointsByScoringPeriod") or {} for t in _sides}
     if os.environ.get("LIVE_DATE"):                              # testing on a finished season: only count periods up to the test date
         lim = (TODAY - SEASON_START).days + 1
         for tid in pts:
@@ -209,7 +212,7 @@ def main():
 
     def box(sp):
         b = lg.espn_request.league_get(params={"view": "mBoxscore", "scoringPeriodId": sp})
-        res = {my_id: [], opp_id: []}
+        res = {tid: [] for tid in teams}
         for mm in b.get("schedule", []):
             if mm.get("matchupPeriodId") != mp:
                 continue
@@ -227,8 +230,8 @@ def main():
         return res
 
     # ---- starts so far (past days + players who already played today)
-    starts = {my_id: 0, opp_id: 0}
-    sb = {my_id: 0, opp_id: 0}                       # starts at the START of today: ESPN checks the games cap at the start of each day
+    starts = {tid: 0 for tid in teams}
+    sb = {tid: 0 for tid in teams}                       # starts at the START of today: ESPN checks the games cap at the start of each day
     today_box = None
     boxes = {}
     for d in days:
@@ -238,7 +241,7 @@ def main():
         boxes[d] = b
         if d == TODAY:
             today_box = b
-        for tid in (my_id, opp_id):
+        for tid in teams:
             n_ = sum(1 for e in b[tid] if e["slot"] is not None and e["slot"] <= 11 and e["played"])
             starts[tid] += n_
             if d < TODAY:
@@ -246,7 +249,7 @@ def main():
     # ---- history (kept on the live-data branch between runs)
     # A failed read must not count as "no history yet": that published an empty chart over the good one (2026-11-04 19:55 UTC). Retry, then skip this run and leave the last
     # published file alone; the next run is 5 minutes away. Only a matchup never published before starts from nothing.
-    hist, prev_proj, prev = [], {}, None
+    hist, prev_proj, prev_league, prev = [], {}, {}, None
     for _try in range(4):
         try:
             # GitHub's API first: the raw address serves a newly published file about 5 minutes late (measured 2026-11-05), so each run built on an old copy and lost readings
@@ -268,229 +271,278 @@ def main():
     elif prev.get("matchup") == mp and prev.get("season") == YEAR:
         hist = prev.get("history", [])
         prev_proj = prev.get("proj_by_day") or {}
+        if (prev.get("league_proj") or {}).get("date") == TODAY.isoformat():
+            prev_league = prev["league_proj"]["teams"]
     # ---- expected points still to come
     plan_team = {t["id"]: t for t in W.get("teams", [])} if plan_match else {}
     plan_roster = {tid: {p["id"]: p for p in plan_team[tid]["roster"]} for tid in plan_team}
     _ng = (W.get("matchup", {}).get("nba_games") or {}) if plan_match else {}
     games_known = TODAY.isoformat() in _ng                  # the plan lists today's NBA teams (an empty list = no games today, e.g. election day)
     nba_today = set(_ng.get(TODAY.isoformat(), []))
-    rem_today = {my_id: 0.0, opp_id: 0.0}
-    left_today = {my_id: [], opp_id: []}
-    p_start = {my_id: [], opp_id: []}                       # chance each not-yet-played starter adds a start today (for the cap lockout odds)
-    full_day = {my_id: 0.0, opp_id: 0.0}
     from espn_api.basketball.constant import PRO_TEAM_MAP
     from team_abbr import canon
     prog = game_progress() if not os.environ.get("LIVE_DATE") else {}
     from espn_api.basketball.constant import POSITION_MAP as _PM
-    lineup = {my_id: [], opp_id: []}
-    for tid in (my_id, opp_id):
-        for e in (today_box or {}).get(tid, []):
-            if e["slot"] is None or e["slot"] > 11:
-                continue
-            pr = plan_roster.get(tid, {}).get(e["id"], {})
-            tcanon = canon(PRO_TEAM_MAP.get(e["team"]) or "")
-            gi = GAME_INFO.get(tcanon)
-            started = bool(gi and gi["state"] in ("in", "post"))
-            not_dressed = bool(gi) and not e["played"] and e["id"] is not None and int(e["id"]) in ruled_out(gi.get("event"))      # ruled out on the game page
-            lvl = pr.get("tonight") or pr.get("level", 22.0)
-            boost = 0.0 if pr.get("tonight") else ((pr.get("boost") or {}).get(TODAY.isoformat(), 0.0) if isinstance(pr.get("boost"), dict) else 0.0)   # "tonight" already includes it
-            # PREGAME NUMBER STAYS PUT (2026-11-25, Tommy): once his game tips, use the projection saved before tip-off (proj_by_day), not the current plan's.
-            # A plan rebuilt mid-game (after the props come down, or after the lock) can carry a different number, which changed his "proj" partway through the game.
-            _saved = ((prev_proj.get(TODAY.isoformat()) or {}).get("me" if tid == my_id else "opp") or {}).get(str(e["id"])) if started else None
-            if _saved:
-                lvl, boost = float(_saved), 0.0
-            fin = live_final(e, gi, lvl) if (e["played"] and gi and gi["state"] == "in") else None
-            if gi is not None or not prog:
-                outp = e["status"] in ("OUT", "INJURY_RESERVE", "SUSPENSION") or not_dressed
-                stt = ("out" if outp and not e["played"] else ("final" if gi and gi["state"] == "post" else ("live" if gi and gi["state"] == "in" else "pre"))) if gi else ("final" if e["played"] else "pre")
-                lineup[tid].append({"name": e["name"], "slot": _PM.get(e["slot"], ""), "pts": round(e["pts"], 1) if e["played"] else (0.0 if started and not outp else None), "st": stt,
-                                    "clock": gi["clock"] if gi else "", "tip": gi["tip"] if gi else None, "proj": round(float(_saved or pr.get("tonight") or pr.get("level") or 0), 1), "played": bool(e["played"]),
-                                    "left": prog.get(tcanon), "final": round(fin, 1) if fin is not None else None})   # share of his game left; projected final (live_final)
-            left = prog.get(canon(PRO_TEAM_MAP.get(e["team"]) or ""), None)
-            if left is None:
-                if prog or (games_known and tcanon not in nba_today):   # his team is not on the NBA board (or, without it, not in the plan's games for today): no game today
-                    # (2026-11-03: on election day, with no games and no board, the old check needed a non-empty list, so CAST's whole lineup counted as playing:
-                    # 9.4 phantom starts, a projected cap lockout and his weekend wiped out, 1,480 -> 1,214)
-                    continue
-                left = 0.0 if e["played"] else 1.0                   # no board at all: fall back to "to play until ESPN marks him as played"
-            p_play = 0.0 if (e["status"] in ("OUT", "INJURY_RESERVE", "SUSPENSION") or not_dressed) else 0.94
-            full_day[tid] += (lvl + boost) * p_play
-            if left <= 0.0 or p_play <= 0.0:
-                continue
-            if e["played"]:
-                ef = max(0.0, fin - e["pts"]) if fin is not None else (lvl + boost) * left       # on the floor tonight: what the in-game model expects from here
-                left_today[tid].append({"name": e["name"], "ef": round(ef, 1), "live": round(e["pts"], 1)})
-            else:
-                ef = (lvl + boost) * p_play * left                   # not in yet: late in a game he is likely sitting, so scale by what is left
-                q_ = p_play * (1.0 if left >= 1.0 else left)
-                left_today[tid].append({"name": e["name"], "ef": round(ef, 1), "pre": not started, "q": round(q_, 3)})
-                p_start[tid].append(q_)
-            rem_today[tid] += ef
-    # OPPONENT'S UNSET LINEUP (2026-10-30): before his games tip, the opponent's ESPN lineup may not be set yet (in the morning it had 4 of his players with games
-    # in it; the plan expects ~8 and already scales for how well he usually sets lineups, eff). Until a game starts, his expected points and starts from games
-    # not yet started are at least the plan's. Once a game tips, its lineup is locked and the real lineup counts.
-    pre_n = {my_id: None, opp_id: None}
-    _played = {tid: {e["id"] for e in (today_box or {}).get(tid, []) if e["played"]} for tid in (my_id, opp_id)}
 
-    def not_begun(x, tid):
-        """has this planned starter's game not begun? Goes by the NBA board, not the scheduled time (2026-11-06): games tip 10-15 minutes after their listed time, and ESPN
-        marks a player as played a few minutes after that. Going by the clock dropped everyone in that game from both lists for those minutes: 100-170 points gone on the
-        hour, back 15 minutes later. Without the board (or for a planned add the roster does not list yet) the listed time plus 20 minutes stands in."""
-        if x["id"] in _played[tid]:
-            return False
-        tm_ = (plan_roster.get(tid, {}).get(x["id"]) or {}).get("team")
-        gi_ = GAME_INFO.get(canon(tm_)) if tm_ else None
-        if gi_:
-            return gi_["state"] == "pre"
-        return bool(x.get("tip")) and datetime.fromisoformat(x["tip"].replace("Z", "+00:00")) + timedelta(minutes=20) > datetime.now(timezone.utc)
-    _ot = plan_team.get(opp_id) or {}
-    _orow = next((x for x in _ot.get("days", []) if x["date"] == TODAY.isoformat()), None)
-    if _orow and sb[opp_id] < cap:
-        _pre = [x for x in _orow.get("start", []) if not_begun(x, opp_id)]
-        _plan_pts = sum(x.get("ef", 0.0) for x in _pre) * float(_ot.get("eff") or 1.0)
-        _act_pre = [x for x in left_today[opp_id] if x.get("pre")]
-        _begun = [x for x in left_today[opp_id] if "live" not in x and not x.get("pre")]      # game under way, not marked as played yet: they stay as they are
-        _act_pts = sum(x["ef"] for x in _act_pre)
-        if _plan_pts > _act_pts:
-            rem_today[opp_id] += _plan_pts - _act_pts
-            pre_n[opp_id] = max(len(_act_pre) * 0.94, sum(x.get("p", 0.94) for x in _pre)) + sum(x["q"] for x in _begun)
-            if sum(x.get("p", 0.94) for x in _pre) >= len(_act_pre) * 0.94:
-                p_start[opp_id] = [x.get("p", 0.94) for x in _pre] + [x["q"] for x in _begun]
-            print(f"opponent lineup not set yet: {len(_act_pre)} starters still to play vs {len(_pre)} in his plan; using the plan's {_plan_pts:.0f} (lineup {_act_pts:.0f})")
-    # OPPONENT OVER THE CAP BEFORE TIP-OFF (2026-11-28, Tommy: "assuming my opponent will not set his lineup by the time games tip off and thus will finish saturday
-    # over the cap"). The rule above only covered a lineup with too few starters. BLCK at 32 of 34 had 5 starters in his ESPN lineup at noon, which counted Sunday
-    # (his plan: 10 starters, ~347 points) as 100% lost and put the win chance at 94.5%. His plan starts only Shai and keeps Sunday open. Until his games tip he
-    # can still bench them, so when his lineup would lock tomorrow and his plan would not, his not-yet-started games follow the plan (as mine do below). Once
-    # a game tips, its lineup is real: starters in tipped games count, so a lockout he really sets still shows within minutes.
-    if _orow and sb[opp_id] < cap and pre_n[opp_id] is None and float(_orow.get("starts_after") or 1e9) < cap:
-        _pre = [x for x in _orow.get("start", []) if not_begun(x, opp_id)]
-        _act_pre = [x for x in left_today[opp_id] if x.get("pre")]
-        _begun = [x for x in left_today[opp_id] if "live" not in x and not x.get("pre")]
-        _done = sum(1 for e in (today_box or {}).get(opp_id, []) if e["slot"] is not None and e["slot"] <= 11 and e["played"]) + sum(x["q"] for x in _begun)
-        _n_act, _n_plan = len(_act_pre) * 0.94, sum(x.get("p", 0.94) for x in _pre)
-        if sb[opp_id] + _done + _n_act >= cap and sb[opp_id] + _done + _n_plan < cap:
-            _plan_pts = sum(x.get("ef", 0.0) for x in _pre) * float(_ot.get("eff") or 1.0)
-            rem_today[opp_id] += _plan_pts - sum(x["ef"] for x in _act_pre)
-            pre_n[opp_id] = _n_plan + sum(x["q"] for x in _begun)
-            p_start[opp_id] = [x.get("p", 0.94) for x in _pre] + [x["q"] for x in _begun]
-            print(f"opponent lineup over the cap before tip-off: {len(_act_pre)} starters still to play vs {len(_pre)} in his plan, which keeps tomorrow open; using the plan")
-    # MY UNLOCKED LINEUP (2026-10-31, Tommy): until a game tips I can still change who starts in it, and I follow the plan. My ESPN lineup at 6am had one
-    # start too many for the cap (the plan benches someone), which counted Sunday as lost (81% -> 63%) until Tommy fixed the lineup. So for my games not
-    # yet started, today's points and starts are the plan's (after its moves), not whatever ESPN shows; started games count as played.
-    _mt = plan_team.get(my_id) or {}
-    _mrow = next((x for x in (_mt.get("days_after") or _mt.get("days") or []) if x["date"] == TODAY.isoformat()), None)
-    if _mrow and sb[my_id] < cap:
-        _pre = [x for x in _mrow.get("start", []) if not_begun(x, my_id)]
-        _act_pre = [x for x in left_today[my_id] if x.get("pre")]
-        _begun = [x for x in left_today[my_id] if "live" not in x and not x.get("pre")]       # game under way, not marked as played yet: they stay as they are
-        rem_today[my_id] += sum(x.get("ef", 0.0) for x in _pre) - sum(x["ef"] for x in _act_pre)
-        pre_n[my_id] = sum(x.get("p", 0.94) for x in _pre) + sum(x["q"] for x in _begun)
-        p_start[my_id] = [x.get("p", 0.94) for x in _pre] + [x["q"] for x in _begun]
-    # GAMES CAP, for BOTH teams: a team that began today at or over the cap cannot start anyone today or later (nothing more counts), and a team projected to cross it by the end of
-    # today loses the days after. The plan assumes every team uses the cap perfectly and is only refreshed a few times a day, so without this a locked opponent still "scores" in the forecast.
-    lock_note = {}
-    cum = {}
-    for tid in (my_id, opp_id):
-        if sb[tid] >= cap:
-            rem_today[tid], left_today[tid] = 0.0, []
-            lock_note[tid] = "locked"
-        started_today = sum(1 for e in (today_box or {}).get(tid, []) if e["slot"] is not None and e["slot"] <= 11 and e["played"])
-        cum[tid] = sb[tid] + started_today + (0 if sb[tid] >= cap else (pre_n[tid] if pre_n[tid] is not None else sum(1 for x in left_today[tid] if "live" not in x) * 0.94))   # players already on the floor are counted in started_today
-    # LOCKOUT ODDS (2026-10-24): whether tomorrow is still open depends on how many of today's starters actually play. A team at 25 starts with 10 starters today and a
-    # 34 cap locks itself out of tomorrow only if all 10 play (about 54%). The day after today is weighted by that chance instead of being treated as all or nothing.
-    def p_open_tomorrow(tid):
-        base = sb[tid] + sum(1 for e in (today_box or {}).get(tid, []) if e["slot"] is not None and e["slot"] <= 11 and e["played"])
-        if sb[tid] >= cap:
-            return 0.0
-        dist = [1.0]                                            # distribution of today's remaining starts (each starter plays or not)
-        for q in p_start[tid]:
-            nd = [0.0] * (len(dist) + 1)
-            for k, v in enumerate(dist):
-                nd[k] += v * (1 - q)
-                nd[k + 1] += v * q
-            dist = nd
-        return sum(v for k, v in enumerate(dist) if base + k < cap)
-    p_open = {tid: p_open_tomorrow(tid) for tid in (my_id, opp_id)}
-    next_day = next((x for x in days if x > TODAY), None)
-    cum_end = dict(cum)                                         # expected starts at the end of today (before tomorrow's games)
-    fut = {my_id: 0.0, opp_id: 0.0}
-    fut_days = 0
-    # OPPONENT STREAMING (opponent_adds_net.py): his usual net gain from in-week adds, per day still open to him, capped at ~30 points per add he had left when the plan was built
-    # (an add made since then is not in the plan's days yet, so the estimate keeps standing in for it until the plan refreshes). MY days are the plan's days after its suggested moves.
-    _tus = (load("team_usage.json") or {}).get("stream") or {}
-    o_rate = float((_tus.get(str(opp_id)) or {}).get("r", 41.0)) / 7.0
-    o_adds = (plan_team.get(opp_id) or {}).get("adds_left")
-    o_cap = 30.0 * o_adds if o_adds is not None else 1e9
-    stream = 0.0
-    # BOTH teams re-plan (2026-10-29, Tommy): the plan's days already keep each team's last day open under the cap. Running a start or two ahead of the plan
-    # used to push the projected count over the cap and wipe out the whole last day (-200 points, win chance 73% -> 52%), when the team would simply bench
-    # one or two cheap starts earlier. So each team's plan decides which later days are open, the extra starts cost what that team's cheapest planned starts
-    # are worth, and a lockout counts only once it is real (at the cap when a day begins) or set by tonight's lineups (tomorrow's odds, p_open).
-    rows_ = {tid: ((plan_team.get(tid) or {}).get("days_after" if tid == my_id else "days") or (plan_team.get(tid) or {}).get("days") or []) for tid in (my_id, opp_id)}
-    today_ = {tid: next((x for x in rows_[tid] if x["date"] == TODAY.isoformat()), None) for tid in (my_id, opp_id)}
-    # PLAN ALREADY STARTS TOMORROW (2026-12-16, Tommy: 71% -> 25% from 12:12am to 6am). A plan rebuilt after midnight begins at the next day while this tracker still
-    # counts the night before (until 6am), so it has no row for "today". That is still a plan to follow: without this, a count of 40.04 against a cap of 40 wiped out
-    # Sunday (-379). The starts the plan expects by the end of today are then the ones it has at the start of its next day.
-    ahead_ = {tid: next((x for x in rows_[tid] if x["date"] > TODAY.isoformat()), None) for tid in (my_id, opp_id)}
-    plan_end = {tid: today_[tid]["starts_after"] if today_[tid] else (ahead_[tid] or {}).get("starts_before") for tid in (my_id, opp_id)}
-    replan = {tid: plan_end[tid] is not None and sb[tid] < cap for tid in (my_id, opp_id)}
-    extra = {tid: max(0.0, cum_end[tid] - plan_end[tid]) if replan[tid] else 0.0 for tid in (my_id, opp_id)}
-    for d in days:
-        if d <= TODAY:
-            continue
-        got = False
-        for tid in (my_id, opp_id):
-            t = plan_team.get(tid)
-            dd = next((x for x in (t or {}).get("days_after" if tid == my_id and (t or {}).get("days_after") else "days", []) if x["date"] == d.isoformat()), None)
-            w_open = p_open[tid] if d == next_day else (1.0 if cum[tid] < cap else 0.0)
-            if replan[tid] and dd and d != next_day:
-                # any later day stays open as long as tonight does not lock him: he benches starts in between, and `extra` below charges for that. Treating a big overshoot as
-                # a lost day wiped out CAST's Sunday for half an hour after his two adds filled tonight's lineup (-212, 95% -> 99.5%, 2026-11-06); the rebuilt plan kept Sunday.
-                w_open = p_open[tid]
-            if w_open <= 0.0:                                     # certainly at the cap when this day begins: the day is locked
-                lock_note.setdefault(tid, "locks after today" if d == next_day else "locked from " + d.strftime("%a"))
+    def pregame(tid):
+        """projections saved before today's tip-offs: {player id: points}"""
+        if tid in (my_id, opp_id):
+            return (prev_proj.get(TODAY.isoformat()) or {}).get("me" if tid == my_id else "opp") or {}
+        return prev_league.get(str(tid)) or {}
+
+    def project(a_id, b_id):
+        """Expected rest of the week and a_id's win chance for one matchup. My own team (always a_id) follows the plan's days after its suggested moves; every other team
+        follows its plan days scaled by its owner's habits, plus its usual gain from adds (2026-12-23: the same math for all six matchups, so they compare with mine)."""
+        mine = a_id == my_id
+        plan_id = my_id if mine else None
+        rem_today = {a_id: 0.0, b_id: 0.0}
+        left_today = {a_id: [], b_id: []}
+        p_start = {a_id: [], b_id: []}                       # chance each not-yet-played starter adds a start today (for the cap lockout odds)
+        full_day = {a_id: 0.0, b_id: 0.0}
+        lineup = {a_id: [], b_id: []}
+        for tid in (a_id, b_id):
+            for e in (today_box or {}).get(tid, []):
+                if e["slot"] is None or e["slot"] > 11:
+                    continue
+                pr = plan_roster.get(tid, {}).get(e["id"], {})
+                tcanon = canon(PRO_TEAM_MAP.get(e["team"]) or "")
+                gi = GAME_INFO.get(tcanon)
+                started = bool(gi and gi["state"] in ("in", "post"))
+                not_dressed = bool(gi) and not e["played"] and e["id"] is not None and int(e["id"]) in ruled_out(gi.get("event"))      # ruled out on the game page
+                lvl = pr.get("tonight") or pr.get("level", 22.0)
+                boost = 0.0 if pr.get("tonight") else ((pr.get("boost") or {}).get(TODAY.isoformat(), 0.0) if isinstance(pr.get("boost"), dict) else 0.0)   # "tonight" already includes it
+                # PREGAME NUMBER STAYS PUT (2026-11-25, Tommy): once his game tips, use the projection saved before tip-off (proj_by_day), not the current plan's.
+                # A plan rebuilt mid-game (after the props come down, or after the lock) can carry a different number, which changed his "proj" partway through the game.
+                _saved = pregame(tid).get(str(e["id"])) if started else None
+                if _saved:
+                    lvl, boost = float(_saved), 0.0
+                fin = live_final(e, gi, lvl) if (e["played"] and gi and gi["state"] == "in") else None
+                if gi is not None or not prog:
+                    outp = e["status"] in ("OUT", "INJURY_RESERVE", "SUSPENSION") or not_dressed
+                    stt = ("out" if outp and not e["played"] else ("final" if gi and gi["state"] == "post" else ("live" if gi and gi["state"] == "in" else "pre"))) if gi else ("final" if e["played"] else "pre")
+                    lineup[tid].append({"name": e["name"], "slot": _PM.get(e["slot"], ""), "pts": round(e["pts"], 1) if e["played"] else (0.0 if started and not outp else None), "st": stt,
+                                        "clock": gi["clock"] if gi else "", "tip": gi["tip"] if gi else None, "proj": round(float(_saved or pr.get("tonight") or pr.get("level") or 0), 1), "played": bool(e["played"]),
+                                        "left": prog.get(tcanon), "final": round(fin, 1) if fin is not None else None})   # share of his game left; projected final (live_final)
+                left = prog.get(canon(PRO_TEAM_MAP.get(e["team"]) or ""), None)
+                if left is None:
+                    if prog or (games_known and tcanon not in nba_today):   # his team is not on the NBA board (or, without it, not in the plan's games for today): no game today
+                        # (2026-11-03: on election day, with no games and no board, the old check needed a non-empty list, so CAST's whole lineup counted as playing:
+                        # 9.4 phantom starts, a projected cap lockout and his weekend wiped out, 1,480 -> 1,214)
+                        continue
+                    left = 0.0 if e["played"] else 1.0                   # no board at all: fall back to "to play until ESPN marks him as played"
+                p_play = 0.0 if (e["status"] in ("OUT", "INJURY_RESERVE", "SUSPENSION") or not_dressed) else 0.94
+                full_day[tid] += (lvl + boost) * p_play
+                if left <= 0.0 or p_play <= 0.0:
+                    continue
+                if e["played"]:
+                    ef = max(0.0, fin - e["pts"]) if fin is not None else (lvl + boost) * left       # on the floor tonight: what the in-game model expects from here
+                    left_today[tid].append({"name": e["name"], "ef": round(ef, 1), "live": round(e["pts"], 1)})
+                else:
+                    ef = (lvl + boost) * p_play * left                   # not in yet: late in a game he is likely sitting, so scale by what is left
+                    q_ = p_play * (1.0 if left >= 1.0 else left)
+                    left_today[tid].append({"name": e["name"], "ef": round(ef, 1), "pre": not started, "q": round(q_, 3)})
+                    p_start[tid].append(q_)
+                rem_today[tid] += ef
+        # OPPONENT'S UNSET LINEUP (2026-10-30): before his games tip, the opponent's ESPN lineup may not be set yet (in the morning it had 4 of his players with games
+        # in it; the plan expects ~8 and already scales for how well he usually sets lineups, eff). Until a game starts, his expected points and starts from games
+        # not yet started are at least the plan's. Once a game tips, its lineup is locked and the real lineup counts.
+        pre_n = {a_id: None, b_id: None}
+        _played = {tid: {e["id"] for e in (today_box or {}).get(tid, []) if e["played"]} for tid in (a_id, b_id)}
+
+        def not_begun(x, tid):
+            """has this planned starter's game not begun? Goes by the NBA board, not the scheduled time (2026-11-06): games tip 10-15 minutes after their listed time, and ESPN
+            marks a player as played a few minutes after that. Going by the clock dropped everyone in that game from both lists for those minutes: 100-170 points gone on the
+            hour, back 15 minutes later. Without the board (or for a planned add the roster does not list yet) the listed time plus 20 minutes stands in."""
+            if x["id"] in _played[tid]:
+                return False
+            tm_ = (plan_roster.get(tid, {}).get(x["id"]) or {}).get("team")
+            gi_ = GAME_INFO.get(canon(tm_)) if tm_ else None
+            if gi_:
+                return gi_["state"] == "pre"
+            return bool(x.get("tip")) and datetime.fromisoformat(x["tip"].replace("Z", "+00:00")) + timedelta(minutes=20) > datetime.now(timezone.utc)
+        for o_id in ([b_id] if mine else [a_id, b_id]):       # in a matchup without me both teams get the opponent rules
+            _ot = plan_team.get(o_id) or {}
+            _orow = next((x for x in _ot.get("days", []) if x["date"] == TODAY.isoformat()), None)
+            if _orow and sb[o_id] < cap:
+                _pre = [x for x in _orow.get("start", []) if not_begun(x, o_id)]
+                _plan_pts = sum(x.get("ef", 0.0) for x in _pre) * float(_ot.get("eff") or 1.0)
+                _act_pre = [x for x in left_today[o_id] if x.get("pre")]
+                _begun = [x for x in left_today[o_id] if "live" not in x and not x.get("pre")]      # game under way, not marked as played yet: they stay as they are
+                _act_pts = sum(x["ef"] for x in _act_pre)
+                if _plan_pts > _act_pts:
+                    rem_today[o_id] += _plan_pts - _act_pts
+                    pre_n[o_id] = max(len(_act_pre) * 0.94, sum(x.get("p", 0.94) for x in _pre)) + sum(x["q"] for x in _begun)
+                    if sum(x.get("p", 0.94) for x in _pre) >= len(_act_pre) * 0.94:
+                        p_start[o_id] = [x.get("p", 0.94) for x in _pre] + [x["q"] for x in _begun]
+                    print(f"{teams[o_id]} lineup not set yet: {len(_act_pre)} starters still to play vs {len(_pre)} in his plan; using the plan's {_plan_pts:.0f} (lineup {_act_pts:.0f})")
+            # OPPONENT OVER THE CAP BEFORE TIP-OFF (2026-11-28, Tommy: "assuming my opponent will not set his lineup by the time games tip off and thus will finish saturday
+            # over the cap"). The rule above only covered a lineup with too few starters. BLCK at 32 of 34 had 5 starters in his ESPN lineup at noon, which counted Sunday
+            # (his plan: 10 starters, ~347 points) as 100% lost and put the win chance at 94.5%. His plan starts only Shai and keeps Sunday open. Until his games tip he
+            # can still bench them, so when his lineup would lock tomorrow and his plan would not, his not-yet-started games follow the plan (as mine do below). Once
+            # a game tips, its lineup is real: starters in tipped games count, so a lockout he really sets still shows within minutes.
+            if _orow and sb[o_id] < cap and pre_n[o_id] is None and float(_orow.get("starts_after") or 1e9) < cap:
+                _pre = [x for x in _orow.get("start", []) if not_begun(x, o_id)]
+                _act_pre = [x for x in left_today[o_id] if x.get("pre")]
+                _begun = [x for x in left_today[o_id] if "live" not in x and not x.get("pre")]
+                _done = sum(1 for e in (today_box or {}).get(o_id, []) if e["slot"] is not None and e["slot"] <= 11 and e["played"]) + sum(x["q"] for x in _begun)
+                _n_act, _n_plan = len(_act_pre) * 0.94, sum(x.get("p", 0.94) for x in _pre)
+                if sb[o_id] + _done + _n_act >= cap and sb[o_id] + _done + _n_plan < cap:
+                    _plan_pts = sum(x.get("ef", 0.0) for x in _pre) * float(_ot.get("eff") or 1.0)
+                    rem_today[o_id] += _plan_pts - sum(x["ef"] for x in _act_pre)
+                    pre_n[o_id] = _n_plan + sum(x["q"] for x in _begun)
+                    p_start[o_id] = [x.get("p", 0.94) for x in _pre] + [x["q"] for x in _begun]
+                    print(f"{teams[o_id]} lineup over the cap before tip-off: {len(_act_pre)} starters still to play vs {len(_pre)} in his plan, which keeps tomorrow open; using the plan")
+        # MY UNLOCKED LINEUP (2026-10-31, Tommy): until a game tips I can still change who starts in it, and I follow the plan. My ESPN lineup at 6am had one
+        # start too many for the cap (the plan benches someone), which counted Sunday as lost (81% -> 63%) until Tommy fixed the lineup. So for my games not
+        # yet started, today's points and starts are the plan's (after its moves), not whatever ESPN shows; started games count as played.
+        _mt = (plan_team.get(a_id) or {}) if mine else {}
+        _mrow = next((x for x in (_mt.get("days_after") or _mt.get("days") or []) if x["date"] == TODAY.isoformat()), None)
+        if _mrow and sb[a_id] < cap:
+            _pre = [x for x in _mrow.get("start", []) if not_begun(x, a_id)]
+            _act_pre = [x for x in left_today[a_id] if x.get("pre")]
+            _begun = [x for x in left_today[a_id] if "live" not in x and not x.get("pre")]       # game under way, not marked as played yet: they stay as they are
+            rem_today[a_id] += sum(x.get("ef", 0.0) for x in _pre) - sum(x["ef"] for x in _act_pre)
+            pre_n[a_id] = sum(x.get("p", 0.94) for x in _pre) + sum(x["q"] for x in _begun)
+            p_start[a_id] = [x.get("p", 0.94) for x in _pre] + [x["q"] for x in _begun]
+        # GAMES CAP, for BOTH teams: a team that began today at or over the cap cannot start anyone today or later (nothing more counts), and a team projected to cross it by the end of
+        # today loses the days after. The plan assumes every team uses the cap perfectly and is only refreshed a few times a day, so without this a locked opponent still "scores" in the forecast.
+        lock_note = {}
+        cum = {}
+        for tid in (a_id, b_id):
+            if sb[tid] >= cap:
+                rem_today[tid], left_today[tid] = 0.0, []
+                lock_note[tid] = "locked"
+            started_today = sum(1 for e in (today_box or {}).get(tid, []) if e["slot"] is not None and e["slot"] <= 11 and e["played"])
+            cum[tid] = sb[tid] + started_today + (0 if sb[tid] >= cap else (pre_n[tid] if pre_n[tid] is not None else sum(1 for x in left_today[tid] if "live" not in x) * 0.94))   # players already on the floor are counted in started_today
+        # LOCKOUT ODDS (2026-10-24): whether tomorrow is still open depends on how many of today's starters actually play. A team at 25 starts with 10 starters today and a
+        # 34 cap locks itself out of tomorrow only if all 10 play (about 54%). The day after today is weighted by that chance instead of being treated as all or nothing.
+        def p_open_tomorrow(tid):
+            base = sb[tid] + sum(1 for e in (today_box or {}).get(tid, []) if e["slot"] is not None and e["slot"] <= 11 and e["played"])
+            if sb[tid] >= cap:
+                return 0.0
+            dist = [1.0]                                            # distribution of today's remaining starts (each starter plays or not)
+            for q in p_start[tid]:
+                nd = [0.0] * (len(dist) + 1)
+                for k, v in enumerate(dist):
+                    nd[k] += v * (1 - q)
+                    nd[k + 1] += v * q
+                dist = nd
+            return sum(v for k, v in enumerate(dist) if base + k < cap)
+        p_open = {tid: p_open_tomorrow(tid) for tid in (a_id, b_id)}
+        next_day = next((x for x in days if x > TODAY), None)
+        cum_end = dict(cum)                                         # expected starts at the end of today (before tomorrow's games)
+        fut = {a_id: 0.0, b_id: 0.0}
+        fut_days = 0
+        # OPPONENT STREAMING (opponent_adds_net.py): his usual net gain from in-week adds, per day still open to him, capped at ~30 points per add he had left when the plan was built
+        # (an add made since then is not in the plan's days yet, so the estimate keeps standing in for it until the plan refreshes). MY days are the plan's days after its suggested moves.
+        _tus = (load("team_usage.json") or {}).get("stream") or {}
+        streamers = [b_id] if mine else [a_id, b_id]
+        o_rate = {tid: float((_tus.get(str(tid)) or {}).get("r", 41.0)) / 7.0 for tid in streamers}
+        o_adds = {tid: (plan_team.get(tid) or {}).get("adds_left") for tid in streamers}
+        stream = {tid: 0.0 for tid in streamers}
+        # BOTH teams re-plan (2026-10-29, Tommy): the plan's days already keep each team's last day open under the cap. Running a start or two ahead of the plan
+        # used to push the projected count over the cap and wipe out the whole last day (-200 points, win chance 73% -> 52%), when the team would simply bench
+        # one or two cheap starts earlier. So each team's plan decides which later days are open, the extra starts cost what that team's cheapest planned starts
+        # are worth, and a lockout counts only once it is real (at the cap when a day begins) or set by tonight's lineups (tomorrow's odds, p_open).
+        rows_ = {tid: ((plan_team.get(tid) or {}).get("days_after" if tid == plan_id else "days") or (plan_team.get(tid) or {}).get("days") or []) for tid in (a_id, b_id)}
+        today_ = {tid: next((x for x in rows_[tid] if x["date"] == TODAY.isoformat()), None) for tid in (a_id, b_id)}
+        # PLAN ALREADY STARTS TOMORROW (2026-12-16, Tommy: 71% -> 25% from 12:12am to 6am). A plan rebuilt after midnight begins at the next day while this tracker still
+        # counts the night before (until 6am), so it has no row for "today". That is still a plan to follow: without this, a count of 40.04 against a cap of 40 wiped out
+        # Sunday (-379). The starts the plan expects by the end of today are then the ones it has at the start of its next day.
+        ahead_ = {tid: next((x for x in rows_[tid] if x["date"] > TODAY.isoformat()), None) for tid in (a_id, b_id)}
+        plan_end = {tid: today_[tid]["starts_after"] if today_[tid] else (ahead_[tid] or {}).get("starts_before") for tid in (a_id, b_id)}
+        replan = {tid: plan_end[tid] is not None and sb[tid] < cap for tid in (a_id, b_id)}
+        extra = {tid: max(0.0, cum_end[tid] - plan_end[tid]) if replan[tid] else 0.0 for tid in (a_id, b_id)}
+        for d in days:
+            if d <= TODAY:
                 continue
-            if d == next_day and w_open < 0.95:
-                lock_note.setdefault(tid, f"may lock after today ({1 - w_open:.0%} chance)")
-            if dd:
-                fut[tid] += w_open * dd["pts"] * (float(t.get("eff") or 1.0) if tid != my_id else 1.0)      # the plan's days assume perfect lineups: scale by the owner's real habits
-                if tid == opp_id:
-                    stream += w_open * o_rate
-                cum[tid] += w_open * max(0.0, dd.get("starts_after", 0) - dd.get("starts_before", 0))
-                got = got or dd["pts"] > 0
-            elif not plan_match:                             # crude fallback: this team's average points per day so far
-                played_days = max(1, len(by_sp[tid]))
-                fut[tid] += pts[tid] / played_days
-                got = True
-        fut_days += 1 if got else 0
-    for tid in (my_id, opp_id):                              # the starts each team now has to give up, at the value of its cheapest remaining planned starts
-        per = [x["pts"] / (x["starts_after"] - x["starts_before"]) for x in rows_[tid] if x["date"] > TODAY.isoformat() and x.get("starts_after", 0) > x.get("starts_before", 0) + 0.5]
-        if extra[tid] > 0 and per:
-            fut[tid] = max(0.0, fut[tid] - extra[tid] * 0.8 * min(per) * (float((plan_team.get(tid) or {}).get("eff") or 1.0) if tid != my_id else 1.0))
-    stream = max(0.0, min(stream, o_cap))
-    fut[opp_id] += stream
-    frac_today = 0.0
-    if full_day[my_id] + full_day[opp_id] > 0:
-        frac_today = min(1.0, (rem_today[my_id] + rem_today[opp_id]) / (full_day[my_id] + full_day[opp_id]))
-    elif TODAY in days and not (games_known and not nba_today):    # no NBA games today (2026-12-09): no phantom half day of uncertainty either
-        frac_today = 0.5
-    rem_days = frac_today + fut_days
-    exp_rem = {tid: rem_today[tid] + fut[tid] for tid in (my_id, opp_id)}
-    margin = pts[my_id] - pts[opp_id]
-    # TODAY COUNTS IN FULL (2026-11-25, Tommy: "my win prob dropped a lot during the early games even though those players were only scoring at or near their projections").
-    # The 0.72 was fit at day boundaries on a crude baseline (each team's recent points per day), and was applied to tonight's points still to come as well. Points scored
-    # count in full, so when one side's games came first, its players scoring exactly on projection moved points from 0.72 to 1.0 and the win chance slid (tonight: 61% -> 53%
-    # on schedule alone, then back up as the late games played). Measured on this season's live log (19 complete days): tonight's projected gap from the actual lineups came
-    # true at a slope of 0.96 (SE 0.14), and counting it in full fits better (miss 47.9 vs 50.8). The later days keep the 0.72 (their gap came true far less: slope 0.25, n=14).
-    mu = margin + (rem_today[my_id] - rem_today[opp_id]) + BETA * (fut[my_id] - fut[opp_id])
-    # SPREAD BY STARTS LEFT (2026-12-09, Tommy: a one-game Friday widened the spread as much as a full day: 3 -> 4 days left is 170 -> 206). The spread follows how many starts are
-    # still to come (average of the two teams), not how many calendar days: sigma^2 = c0 + c1 x starts left (win_prob_games_study.py; scored on held-out weeks a hair better than by days).
-    starts_left = sum(max(0.0, cum[tid] - starts[tid]) for tid in (my_id, opp_id)) / 2.0
-    _ss = MODEL.get("starts_sigma")
-    # The fixed part c0 (lineup/injury/day-to-day uncertainty) fades out over the last ~8 starts: with one player left it was still ~120 points of spread, so +212 with only Ingram
-    # left read 93% (2026-12-20, Tommy). By 8+ starts left nothing changes.
-    sig_now = math.sqrt(max(_ss["c0"] * min(1.0, starts_left / 8.0) + _ss["c1"] * starts_left, 400.0)) if _ss else sigma(rem_days)
-    wp = Phi(mu / sig_now) if rem_days > 0.02 or starts_left > 0.5 else (1.0 if margin > 0 else 0.0 if margin < 0 else 0.5)
+            got = False
+            for tid in (a_id, b_id):
+                t = plan_team.get(tid)
+                dd = next((x for x in (t or {}).get("days_after" if tid == plan_id and (t or {}).get("days_after") else "days", []) if x["date"] == d.isoformat()), None)
+                w_open = p_open[tid] if d == next_day else (1.0 if cum[tid] < cap else 0.0)
+                if replan[tid] and dd and d != next_day:
+                    # any later day stays open as long as tonight does not lock him: he benches starts in between, and `extra` below charges for that. Treating a big overshoot as
+                    # a lost day wiped out CAST's Sunday for half an hour after his two adds filled tonight's lineup (-212, 95% -> 99.5%, 2026-11-06); the rebuilt plan kept Sunday.
+                    w_open = p_open[tid]
+                if w_open <= 0.0:                                     # certainly at the cap when this day begins: the day is locked
+                    lock_note.setdefault(tid, "locks after today" if d == next_day else "locked from " + d.strftime("%a"))
+                    continue
+                if d == next_day and w_open < 0.95:
+                    lock_note.setdefault(tid, f"may lock after today ({1 - w_open:.0%} chance)")
+                if dd:
+                    fut[tid] += w_open * dd["pts"] * (float(t.get("eff") or 1.0) if tid != plan_id else 1.0)      # the plan's days assume perfect lineups: scale by the owner's real habits
+                    if tid in stream:
+                        stream[tid] += w_open * o_rate[tid]
+                    cum[tid] += w_open * max(0.0, dd.get("starts_after", 0) - dd.get("starts_before", 0))
+                    got = got or dd["pts"] > 0
+                elif not plan_match:                             # crude fallback: this team's average points per day so far
+                    played_days = max(1, len(by_sp[tid]))
+                    fut[tid] += pts[tid] / played_days
+                    got = True
+            fut_days += 1 if got else 0
+        for tid in (a_id, b_id):                              # the starts each team now has to give up, at the value of its cheapest remaining planned starts
+            per = [x["pts"] / (x["starts_after"] - x["starts_before"]) for x in rows_[tid] if x["date"] > TODAY.isoformat() and x.get("starts_after", 0) > x.get("starts_before", 0) + 0.5]
+            if extra[tid] > 0 and per:
+                fut[tid] = max(0.0, fut[tid] - extra[tid] * 0.8 * min(per) * (float((plan_team.get(tid) or {}).get("eff") or 1.0) if tid != plan_id else 1.0))
+        for tid in streamers:
+            stream[tid] = max(0.0, min(stream[tid], 30.0 * o_adds[tid] if o_adds[tid] is not None else 1e9))
+            fut[tid] += stream[tid]
+        frac_today = 0.0
+        if full_day[a_id] + full_day[b_id] > 0:
+            frac_today = min(1.0, (rem_today[a_id] + rem_today[b_id]) / (full_day[a_id] + full_day[b_id]))
+        elif TODAY in days and not (games_known and not nba_today):    # no NBA games today (2026-12-09): no phantom half day of uncertainty either
+            frac_today = 0.5
+        rem_days = frac_today + fut_days
+        exp_rem = {tid: rem_today[tid] + fut[tid] for tid in (a_id, b_id)}
+        margin = pts[a_id] - pts[b_id]
+        # TODAY COUNTS IN FULL (2026-11-25, Tommy: "my win prob dropped a lot during the early games even though those players were only scoring at or near their projections").
+        # The 0.72 was fit at day boundaries on a crude baseline (each team's recent points per day), and was applied to tonight's points still to come as well. Points scored
+        # count in full, so when one side's games came first, its players scoring exactly on projection moved points from 0.72 to 1.0 and the win chance slid (tonight: 61% -> 53%
+        # on schedule alone, then back up as the late games played). Measured on this season's live log (19 complete days): tonight's projected gap from the actual lineups came
+        # true at a slope of 0.96 (SE 0.14), and counting it in full fits better (miss 47.9 vs 50.8). The later days keep the 0.72 (their gap came true far less: slope 0.25, n=14).
+        mu = margin + (rem_today[a_id] - rem_today[b_id]) + BETA * (fut[a_id] - fut[b_id])
+        # SPREAD BY STARTS LEFT (2026-12-09, Tommy: a one-game Friday widened the spread as much as a full day: 3 -> 4 days left is 170 -> 206). The spread follows how many starts are
+        # still to come (average of the two teams), not how many calendar days: sigma^2 = c0 + c1 x starts left (win_prob_games_study.py; scored on held-out weeks a hair better than by days).
+        starts_left = sum(max(0.0, cum[tid] - starts[tid]) for tid in (a_id, b_id)) / 2.0
+        _ss = MODEL.get("starts_sigma")
+        # The fixed part c0 (lineup/injury/day-to-day uncertainty) fades out over the last ~8 starts: with one player left it was still ~120 points of spread, so +212 with only Ingram
+        # left read 93% (2026-12-20, Tommy). By 8+ starts left nothing changes.
+        sig_now = math.sqrt(max(_ss["c0"] * min(1.0, starts_left / 8.0) + _ss["c1"] * starts_left, 400.0)) if _ss else sigma(rem_days)
+        wp = Phi(mu / sig_now) if rem_days > 0.02 or starts_left > 0.5 else (1.0 if margin > 0 else 0.0 if margin < 0 else 0.5)
+        return SimpleNamespace(rem_today=rem_today, left_today=left_today, lineup=lineup, lock_note=lock_note, cum_end=cum_end, fut=fut, stream=stream, extra=extra, p_open=p_open, rem_days=rem_days, exp_rem=exp_rem, margin=margin, mu=mu, wp=wp)
+
+    R = project(my_id, opp_id)
+    rem_today = R.rem_today
+    left_today = R.left_today
+    lineup = R.lineup
+    lock_note = R.lock_note
+    cum_end = R.cum_end
+    fut = R.fut
+    extra = R.extra
+    p_open = R.p_open
+    rem_days = R.rem_days
+    exp_rem = R.exp_rem
+    margin = R.margin
+    mu = R.mu
+    wp = R.wp
+    stream = R.stream[opp_id]
+    # ---- every matchup's score, projected final and win chance, for League > Matchups and Standings (2026-12-23, Tommy)
+    def today_pts(tid):
+        return round(sum(e["pts"] for e in (today_box or {}).get(tid, []) if e["slot"] is not None and e["slot"] <= 11 and e["played"]), 1) if sb[tid] < cap else 0.0
+    league = []
+    for g in week_games:
+        a_id, b_id = g["away"]["teamId"], g["home"]["teamId"]
+        if my_id in (a_id, b_id):
+            a_id, b_id, r_ = my_id, opp_id, R
+        else:
+            try:
+                r_ = project(a_id, b_id)
+            except Exception as ex:                          # another matchup's trouble must never stop mine
+                print(f"{teams[a_id]} vs {teams[b_id]}: no live projection:", repr(ex)[:120])
+                continue
+        league.append({"wp": round(r_.wp, 3), "teams": [{"id": tid, "pts": round(pts[tid], 1), "exp_final": round(pts[tid] + r_.exp_rem[tid], 1), "starts": starts[tid],
+                                                         "today": today_pts(tid)} for tid in (a_id, b_id)]})
     try:                                                     # points put back after that wipe, merged in every run
         _rs = json.load(open(Path(__file__).resolve().parent / "data" / "live_history_restore.json", encoding="utf-8")).get(str(YEAR), {}).get(str(mp), [])
         if _rs:
@@ -520,6 +572,16 @@ def main():
                 if gi and gi["state"] != "pre":
                     continue                                 # tipped: keep the pregame number already saved
                 pr = plan_roster.get(tid, {}).get(e["id"])
+                if pr and (pr.get("tonight") or pr.get("level")):
+                    _ps[str(e["id"])] = round(float(pr.get("tonight") or pr.get("level")), 1)
+    league_proj = {str(tid): dict(prev_league.get(str(tid)) or {}) for tid in pts if tid not in (my_id, opp_id)}      # the other teams: today only
+    if plan_match and (W["matchup"].get("planned_days") or [None])[0] == TODAY.isoformat():
+        for tid_, _ps in league_proj.items():
+            for e in (today_box or {}).get(int(tid_), []):
+                _tc = canon(PRO_TEAM_MAP.get(e["team"]) or "")
+                if e["id"] is None or (games_known and _tc not in nba_today) or (GAME_INFO.get(_tc) or {}).get("state", "pre") != "pre":
+                    continue
+                pr = plan_roster.get(int(tid_), {}).get(e["id"])
                 if pr and (pr.get("tonight") or pr.get("level")):
                     _ps[str(e["id"])] = round(float(pr.get("tonight") or pr.get("level")), 1)
     past = {}
@@ -617,6 +679,7 @@ def main():
            "opp": {"abbrev": teams[opp_id], "name": names[opp_id], "pts": round(pts[opp_id], 1), "exp_rem": round(exp_rem[opp_id], 1), "exp_final": round(pts[opp_id] + exp_rem[opp_id], 1), "starts": starts[opp_id], "left_today": sorted(left_today[opp_id], key=lambda x: -x["ef"])[:8], "lineup": lineup[opp_id], "starts_before_today": sb[opp_id], "starts_end_today": round(cum_end[opp_id], 1), "exp_stream": round(stream, 1)},
            "cap": cap, "days_left": round(rem_days, 2), "win_prob": round(wp, 3), "expected_margin": round(mu, 1), "advice": advice, "history": hist,
            "past": past, "proj_by_day": proj_by_day,
+           "league": league, "league_proj": {"date": TODAY.isoformat(), "teams": league_proj},
            # MY TEAM (2026-12-18): where ESPN has every player slotted today, bench and IR included, for the Today tab's roster table (player id -> PG..UT / BE / IR)
            "slots": {side: {str(e["id"]): _PM.get(e["slot"], "") for e in (today_box or {}).get(tid, []) if e["id"] is not None}
                      for side, tid in (("me", my_id), ("opp", opp_id))}}

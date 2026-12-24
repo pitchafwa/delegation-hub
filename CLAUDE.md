@@ -15,4 +15,4 @@ Tommy's personal dynasty/keeper hub for the Delegation League (12-team ESPN poin
 - Design system rules are in `README.md` (no `alert`/`confirm`/`prompt`; use `hubConfirm`).
 - Local preview: launch.json entry `rookie-board` (port 4178).
 - Uncommitted on purpose: `ingest/research/fa_bias_study.py` is edited, waiting on Tommy's decision. Don't commit or revert it unasked.
-- Repo: private `pitchafwa/delegation-hub`; the bots commit too, so pull before pushing (see README).
+- Repo: `pitchafwa/delegation-hub` is PUBLIC (see DECISIONS.md: raw, private and third-party data stay out of git); the bots commit too, so pull before pushing (see README).

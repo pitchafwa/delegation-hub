@@ -1923,7 +1923,7 @@ function renderTeams(){
   setHash('teams',cur.t.abbrev,true);
   const wp=cur.wp, oppT=wp&&wp.opp!=null?L.teams.find(x=>x.id==wp.opp):null;
   const postChip=post?`<span class="comp" title="from the playoff simulation: ${pctf(post.made)} to make the playoffs, ${pctf(post.title)} for the title">${{contend:'Contending',rebuild:'Rebuilding',balanced:'Balanced'}[post.posture]||post.posture}</span>`:'';
-  const nextLine=wp&&oppT?`This week vs <b>${esc(oppT.abbrev)}</b>: ${wpOf(wp)!=null?`<b>${(wpOf(wp)*100).toFixed(0)}%</b> to win`:''}${wp.expected_total?` · projected ${Math.round(wp.proj_final??wp.expected_total)} to ${Math.round(wp.opp_expected||0)}`:''}`:'';
+  const nextLine=wp&&oppT?`This week vs <b>${esc(oppT.abbrev)}</b>: ${wpOf(wp)!=null?`<b>${(wpOf(wp)*100).toFixed(0)}%</b> to win`:''}${wp.expected_total?` · projected ${Math.round(projOf(wp)??wp.expected_total)} to ${Math.round((liveFor(wp.opp)||{}).proj??wp.opp_expected??0)}`:''}`:'';
   const header=`<div class="profCard" style="margin-top:.4rem"><div style="display:flex;flex-wrap:wrap;gap:.6rem;align-items:baseline;justify-content:space-between"><div><span style="font-size:1.125rem;font-weight:700">${esc(cur.t.name)}</span> <span class="hint">${esc(cur.t.abbrev)}</span></div><div class="comps" style="padding:0">${postChip}${cur.wins!=null&&cur.losses!=null?`<span class="comp">${cur.wins}-${cur.losses}</span>`:''}${cur.made!=null?`<span class="comp">Playoffs ${pctf(cur.made)}</span><span class="comp">Title ${pctf(cur.title)}</span>`:''}</div></div>
     ${nextLine?`<div class="note" style="margin-top:.35rem">${nextLine}</div>`:''}</div>`;
   // ---- tiles
@@ -2347,7 +2347,7 @@ function renderWeek(){
   const dayRow=(T.days||[]).find(d=>d.date===todayIso);
   // scoreboard: live numbers when the alerts job has them, the plan's otherwise
   const sb=liveOk?{me:LIVE.me.pts,meP:LIVE.me.exp_final,op:LIVE.opp.pts,opP:LIVE.opp.exp_final,oa:LIVE.opp.abbrev,wp:LIVE.win_prob,st:LIVE.me.starts,cap:LIVE.cap,au:LIVE.me.adds_used!=null?LIVE.me.adds_used:T.adds_used,dl:LIVE.days_left}
-    :{me:T.pts_so_far||0,meP:T.proj_final??T.expected_total,op:O?(O.pts_so_far||0):null,opP:O?(T.opp_expected??O.expected_total):null,oa:O?O.abbrev:'',wp:T.win_prob,st:T.starts_so_far,cap:M.cap,au:T.adds_used,dl:M.planned_days.length};
+    :{me:ptsOf(T)||0,meP:projOf(T)??T.expected_total,op:O?(ptsOf(O)||0):null,opP:O?((liveFor(O.id)||{}).proj??T.opp_expected??O.expected_total):null,oa:O?O.abbrev:'',wp:wpOf(T),st:(liveFor(T.id)||{}).starts??T.starts_so_far,cap:M.cap,au:T.adds_used,dl:M.planned_days.length};
   const wpN=sb.wp!=null?Math.round(sb.wp*100):null, wpCol=wpN==null?'var(--ink)':(wpN>=60?'var(--good)':(wpN<=40?'var(--warn)':'var(--ink)'));
   const dlTxt=sb.dl<0.05?'final':(liveOk?sb.dl.toFixed(1):String(sb.dl));
   let spark='';
@@ -3809,16 +3809,20 @@ function gamesHtml(T){
 
 
 /* ONE WIN CHANCE (2026-12-18, design review F3): when the live tracker covers this week's DRNK matchup, every page (Today card,
-   Road ahead, Standings, team pages) shows its number for DRNK and the opponent, not the morning plan's. */
+   Road ahead, Standings, team pages) shows its number for DRNK and the opponent, not the morning plan's. Every other matchup too since 2026-12-23
+   (LIVE.league: score, projected final and win chance for all six, from the same live_matchup.py run). */
 function liveFor(tid){
   if(!LIVE||!LIVE.me||!LIVE.opp||!W||!W.matchup||!W.teams) return null;
   if(LIVE.season!==W.season||LIVE.matchup!==W.matchup.id) return null;
   const me=W.teams.find(t=>t.abbrev===W.my_abbrev), t=W.teams.find(x=>x.id==tid); if(!me||!t) return null;
-  if(t.id===me.id) return {wp:LIVE.win_prob,pts:LIVE.me.pts};
-  if(t.abbrev===LIVE.opp.abbrev) return {wp:LIVE.win_prob!=null?1-LIVE.win_prob:null,pts:LIVE.opp.pts};
+  const g=(LIVE.league||[]).find(x=>x.teams.some(y=>y.id===t.id)), i=g?g.teams.findIndex(y=>y.id===t.id):-1, today=g?g.teams[i].today:null;
+  if(t.id===me.id) return {wp:LIVE.win_prob,pts:LIVE.me.pts,proj:LIVE.me.exp_final,starts:LIVE.me.starts,today};
+  if(t.abbrev===LIVE.opp.abbrev) return {wp:LIVE.win_prob!=null?1-LIVE.win_prob:null,pts:LIVE.opp.pts,proj:LIVE.opp.exp_final,starts:LIVE.opp.starts,today};
+  if(g) return {wp:i===0?g.wp:1-g.wp,pts:g.teams[i].pts,proj:g.teams[i].exp_final,starts:g.teams[i].starts,today};
   return null;
 }
 const wpOf=t=>{ if(!t) return null; const l=liveFor(t.id); return l&&l.wp!=null?l.wp:t.win_prob; };
+const projOf=t=>{ if(!t) return null; const l=liveFor(t.id); return l&&l.proj!=null?l.proj:t.proj_final; };
 const ptsOf=t=>{ if(!t) return null; const l=liveFor(t.id); return l&&l.pts!=null?l.pts:t.pts_so_far; };
 
 /* ROAD AHEAD (2026-11-25, Tommy): this week's win chance next to the coming matchups (playoff_odds.json road), so a safe or lost week can be traded for a close one.
@@ -3934,7 +3938,7 @@ function renderFit(){
 }
 
 /* League > Matchups: every matchup of any week. Finished weeks: final scores and each player's counted points (scoreboard.json + scoreboard/w<N>.json);
-   this week: score so far, projected final and win chance (live tracker for my matchup, the plan for the rest); later weeks: projected totals and win chance
+   this week: score so far, projected final and win chance (live tracker for every matchup, the plan when it has none); later weeks: projected totals and win chance
    (playoff_odds.json schedule). Tap a matchup for the head-to-head: daily totals and both rosters. */
 let SB, SBW={}, MX={week:null,open:null};
 function mxLoadWeek(w){
@@ -3957,14 +3961,13 @@ function renderMatchups(){
   if(state==='final'&&SB) pairs=SB.matchups.filter(m=>m.week===wk).map(m=>[m.teams[0].id,m.teams[1].id]);
   else pairs=(ODDS.schedule||[]).filter(g=>g.week===wk).map(g=>[g.a,g.b]);
   if(state==='now'&&!pairs.length) pairs=W.teams.filter(t=>t.opp!=null&&t.id<t.opp).map(t=>[t.id,t.opp]);
-  const liveMine=LIVE&&LIVE.matchup===cur&&LIVE.me?LIVE:null;
   // one side of a matchup: {pts, proj, p (win chance), sub}
   const side=(id,oid)=>{
     if(state==='final'){ const m=SB.matchups.find(x=>x.week===wk&&x.teams.some(t=>t.id===id)), t=m.teams.find(t=>t.id===id), o=m.teams.find(t=>t.id===oid);
       const won=m.winner==='TIE'?null:((m.winner==='HOME')===(t.side==='home'));
       return {pts:t.total,won,sub:`${t.starts} starts`}; }
     if(state==='now'){ const t=W.teams.find(x=>x.id===id)||{};
-      if(liveMine&&(id===meId||oid===meId)){ const me=id===meId, s=me?liveMine.me:liveMine.opp; return {pts:s.pts,proj:s.exp_final,p:me?liveMine.win_prob:1-liveMine.win_prob,sub:`${s.starts??'—'} of ${liveMine.cap} starts`,live:true}; }
+      const l=liveFor(id); if(l) return {pts:l.pts,proj:l.proj,p:l.wp,sub:`${l.starts??'—'} of ${LIVE.cap} starts`,live:true};
       return {pts:t.pts_so_far??0,proj:t.proj_final,p:t.win_prob,sub:`${t.starts_so_far??0} of ${W.matchup.cap} starts`}; }
     const g=(ODDS.schedule||[]).find(x=>x.week===wk&&(x.a===id||x.b===id)); if(!g) return {};
     const a=g.a===id; return {proj:a?g.pa:g.pb,p:g.p_a!=null?(a?g.p_a:1-g.p_a):null};
@@ -3988,7 +3991,7 @@ function renderMatchups(){
     const st=id=>m?m.teams.find(t=>t.id===id):null, pn=id=>det&&det.players[id]?det.players[id][0]:String(id);
     // daily totals: real for days played, plan for the rest of this week
     const wt=id=>W.teams.find(x=>x.id===id);
-    const dayv=(id,i,iso)=>{ const s=st(id); if(s&&(state==='final'||iso<today)) return [s.by_day[i],0];
+    const dayv=(id,i,iso)=>{ const s=st(id), l=state==='now'&&LIVE&&LIVE.date===iso?liveFor(id):null; if(l&&l.today) return [l.today,0]; if(s&&(state==='final'||iso<today)) return [s.by_day[i],0];
       if(state==='now'){ const d=(wt(id)||{days:[]}).days.find(x=>x.date===iso); if(iso===today&&s&&s.by_day[i]) return [s.by_day[i],0]; return d?[d.pts,1]:[null,1]; } return [null,1]; };
     let strip='';
     if(days.length&&state!=='next') strip=`<div class="mxDays" style="grid-template-columns:44px repeat(${days.length},minmax(0,1fr))"><div></div>${days.map(iso=>`<div class="mxDh">${dname(iso)}<br>${iso.slice(8)}</div>`).join('')}
@@ -4044,7 +4047,7 @@ function renderMatchups(){
     const go=e.target.closest('.mxGo'); if(go){ weekTeam=+go.dataset.team; setView('week'); window.scrollTo(0,0); return; }
     if(e.target.closest('a,.pName')||e.target.closest('.mxDet')) return;
     const c=e.target.closest('.mxCard'); if(!c) return; MX.open=MX.open===c.dataset.k?null:c.dataset.k; renderMatchups(); });
-  const on=pane.querySelector('.mxWk.on'); if(on) on.scrollIntoView({block:'nearest',inline:'center'});
+  const on=pane.querySelector('.mxWk.on'); if(on){ const bx=pane.querySelector('#mxWks'); bx.scrollLeft+=on.getBoundingClientRect().left-bx.getBoundingClientRect().left-(bx.clientWidth-on.offsetWidth)/2; }   // the strip only: live refreshes must not move the page
 }
 
 /* ===================== TRADES COMMAND CENTER (2026-11-09) =====================
@@ -6072,7 +6075,7 @@ if('serviceWorker' in navigator){ window.addEventListener('load',()=>{ navigator
 const LIVE_URL='https://raw.githubusercontent.com/pitchafwa/delegation-hub/live-data/live_matchup.json';
 async function loadLive(){
   for(const u of [LIVE_URL+'?t='+Date.now(),'live_matchup.json?t='+Date.now()]){
-    try{ const r=await fetch(u,{cache:'no-store'}); if(!r.ok) continue; const j=await r.json(); if(j&&j.matchup){ const changed=!LIVE||LIVE.generated!==j.generated; LIVE=j; if(changed&&activeView()==='week'&&W) renderWeek(); return; } }catch(e){}
+    try{ const r=await fetch(u,{cache:'no-store'}); if(!r.ok) continue; const j=await r.json(); if(j&&j.matchup){ const changed=!LIVE||LIVE.generated!==j.generated; LIVE=j; if(changed&&W){ const v=activeView(); if(v==='week') renderWeek(); else if(v==='sched') renderMatchups(); else if(v==='standings') renderStandings(); } return; } }catch(e){}
   }
 }
 loadLive(); setInterval(loadLive,120000);
