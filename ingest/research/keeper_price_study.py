@@ -144,6 +144,8 @@ if __name__ == "__main__":
         c = Q.gap.quantile([.15, .35, .65, .85]).to_list()
         for lo, hi, t in ((c[3], 99, "forecast far above price (top 15%)"), (c[2], c[3], "above"), (c[1], c[2], "about even"), (c[0], c[1], "below"), (-99, c[0], "far below price (bottom 15%)")):
             show(Q[Q.gap.between(lo, hi)], t)
+        usual = Q.fc - Q.gap                                       # THE LABELS (price_range.py): top / bottom 15% gap and at least 20% away from the usual
+        show(Q[(Q.gap >= c[3]) & (Q.fc >= 1.2 * usual)], "KEEPER BARGAIN"); show(Q[(Q.gap <= c[0]) & (Q.fc <= 0.8 * usual)], "KEEPER TRAP")
         A = Q.copy()
         A["ageonly"] = A.beat - A.groupby(pd.cut(A.age, [0, 23, 26, 29, 32, 60])).beat.transform("mean")
         print("  after taking age out: rank corr", round(A.gap.corr(A.ageonly, method="spearman"), 2))

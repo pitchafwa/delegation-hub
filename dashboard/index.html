@@ -2468,7 +2468,12 @@ function renderWeek(){
     if(S&&S.out_now) bits.push(`${esc(S.injury||'out')}${S.back_date?', back about '+dfmt(S.back_date):''}`);
     if(S) bits.push(S.to_ir?'add, then move to a free IR slot':(S.drop?'drop '+esc(S.drop):'open roster spot'));
     return faRow(x.name,x.team,x.status&&x.status!=='ACTIVE'?` <span class="liveStatus">${esc(x.status)}</span>`:'',bits.join(' · '),fmtTitle(e.pr.tv)??('+'+e.pr.ros)); }).join('');
-  const faPanels=[['tonight','Tonight',faTonight,'Points each adds to tonight alone','No pickup adds to tonight: your best lineup is already full.'],['week','This week',faWeek,'Best single move for each, judged one at a time (they overlap)','Nobody beyond the plan is worth an add this week.'],['season','Season',faSeason,'What each adds to your title odds over the rest of the season (playoff weeks weighted by how much they decide titles)','No free agent beats streaming over the rest of the season.']];
+  // next month (2026-12-24, next_month_study.py): of the 15 free agents with the best season DELCO, those under 25 became 32+ scorers 3-7 weeks later about twice as often (18% vs 9%);
+  // hot streaks, minutes, starts and watch-list signs did not separate them, so nothing else is used
+  const faMonth=(()=>{ const ppg=new Map(((RD&&RD.players)||[]).map(q=>[String(q.id),q.ppg]));
+    return (W.fa_pool||[]).filter(p=>!['OUT','INJURY_RESERVE','SUSPENSION'].includes(p.status)).map(p=>({p,v:ppg.get(String(p.id))??p.level_raw??p.level})).sort((a,b)=>b.v-a.v).slice(0,15).filter(x=>x.p.age!=null&&x.p.age<25)
+      .map(({p,v})=>faRow(p.name,p.team,(p.status&&p.status!=='ACTIVE'?` <span class="liveStatus">${esc(p.status.replace(/_/g,' '))}</span>`:'')+(p.waiver?wvTag(p.waiver):''),`age ${Math.floor(p.age)} · ${(p.slots||[]).filter(q=>!['UT','G','F'].includes(q)).join('/')}${inPlan.has(p.id)?' · in your plan':''}`,v.toFixed(1))).join(''); })();
+  const faPanels=[['tonight','Tonight',faTonight,'Points each adds to tonight alone','No pickup adds to tonight: your best lineup is already full.'],['week','This week',faWeek,'Best single move for each, judged one at a time (they overlap)','Nobody beyond the plan is worth an add this week.'],['season','Season',faSeason,'What each adds to your title odds over the rest of the season (playoff weeks weighted by how much they decide titles)','No free agent beats streaming over the rest of the season.'],['month','Next month',faMonth,'Under 25 and among the 15 best available by season DELCO. About 1 in 6 like this reach 32 a game within a month or so.','No young free agent is among the 15 best available.']];
   const faFirst=Math.max(0,faPanels.findIndex(x=>x[2]));   // open on the first horizon that has someone in it
   const faTabsHtml=isMe?`<div class="faTabs" role="tablist">${faPanels.map((x,i)=>`<button type="button" role="tab" data-fat="${x[0]}" aria-selected="${i===faFirst}">${x[1]}</button>`).join('')}</div>${faPanels.map((x,i)=>`<div class="faPanel" data-fap="${x[0]}" ${i===faFirst?'':'hidden'}><div class="hint" style="margin:0 0 .4rem">${x[3]}</div>${x[2]||`<div class="hint" style="padding:.6rem 0">${x[4]}</div>`}</div>`).join('')}`:'';
   // MY TEAM (2026-12-18, Tommy: "a screen that looks like the ESPN roster page"): every player where ESPN has him slotted right now (live_matchup.json "slots",
@@ -2700,6 +2705,7 @@ const GLOSS=[
   ['Title trend','Title chances over the last four weeks; the number is the change over the last 7 days.'],
   ['League price','How many points a game above a replacement player the league seems to value him at. Young players count a little extra.'],
   ['Priced like','The scoring level owners seem to value him at. Underpriced: DELCO is above it. Overpriced: DELCO is below it.'],
+  ['Keeper bargain','His keeper value is well above the usual for players at his league price. Keeper trap: well below it. Neither says anything about this season.'],
   ['Acceptance','The trade finder\'s estimate of how likely the other owner is to say yes, fitted to this league\'s past trades and declined offers.'],
 ];
 const GLOSS_MAP=Object.fromEntries(GLOSS);
@@ -4091,9 +4097,9 @@ function renderMatchups(){
    (trade_proxy_study.py: playoff-weighted points, re-fit every morning against the full analyzer) and the league acceptance model; "Run full check" sends one to trade-analyze.yml. */
 let TB=null;
 const TCC={view:'targets',tags:new Set(),sort:'score',team:'all',pos:'all',gettable:true,q:'',sel:null,sell:false,second:null,mode:{},shape:'All',limit:50,checks:{},running:null};
-const TC_TAGS=['Underpriced','Overpriced','Playoff target','Title-week target','Title-week value','Injury target','Rising role','Keeper asset','Underperforming','Overperforming','Their keeper','Seller'];
+const TC_TAGS=['Underpriced','Overpriced','Keeper bargain','Keeper trap','Playoff target','Title-week target','Title-week value','Injury target','Rising role','Keeper asset','Underperforming','Overperforming','Their keeper','Seller'];
 const tcPr=p=>p.pr?(Math.round(p.pr[0])===Math.round(p.pr[1])?String(Math.round(p.pr[1])):`${Math.round(p.pr[0])}–${Math.round(p.pr[1])}`):'—';      // his price in points a game (price_range.py)
-const TC_CLS={'Underpriced':'buy','Overpriced':'sell','Underperforming':'under','Overperforming':'over','Playoff target':'po','Title-week target':'ch','Title-week value':'ch','Injury target':'inj','Rising role':'role','Keeper asset':'kp','Their keeper':'tk','Seller':'seller'};
+const TC_CLS={'Underpriced':'buy','Overpriced':'sell','Keeper bargain':'buy','Keeper trap':'sell','Underperforming':'under','Overperforming':'over','Playoff target':'po','Title-week target':'ch','Title-week value':'ch','Injury target':'inj','Rising role':'role','Keeper asset':'kp','Their keeper':'tk','Seller':'seller'};
 const tcTag=t=>`<span class="tcTag ${TC_CLS[t]||''}">${esc(t)}</span>`;
 const tcSg=(x,d=1)=>(x>=0?'+':'')+x.toFixed(d);
 const tcRnd=r=>r===1?'1st':(r===2?'2nd':(r===3?'3rd':r+'th'));
@@ -5990,7 +5996,7 @@ async function renderCloud(){
       ${CT.slice().reverse().map(h=>`<tr><td>${new Date(h.date+'T12:00').toLocaleDateString(undefined,{month:'numeric',day:'numeric'})}</td><td>${ok(runOk(h),'✓','✗')}</td><td>${h.box&&!h.box.stale?pct(h.box.fp_exact):'–'}</td><td>${fair(h)&&h.models&&h.models.delco_season&&h.models.delco_season.n?pct(h.models.delco_season.within):'–'}</td><td>${fair(h)&&h.plan&&!h.plan.error?ok(planSame(h),'same','diff'):'–'}</td><td>${fair(h)&&h.plan&&h.plan.win_pc!=null?((h.plan.win_cloud-h.plan.win_pc)*100).toFixed(0):'–'}</td></tr>`).join('')}</table></div>`;
 }
 function renderAbout(){
-  const groups=[['Points numbers',['Tonight','Season DELCO','Proj PPG','Season avg']],['This week',['Projected','Expected','Chance to play','Cap','Starts','Win chance','Net gain','Waivers']],['Player value',['Season value','Keeper value','Keeper rank','Keeper value, best case','Priced like','League price','NBA trade odds']],['League',['PO games','Proj','Pts/wk','Opp pts/wk','All-play','Luck','Proj pts/wk','Playoff pts/wk','Starts per matchup','PPS','Inj pts/wk','Playoffs','Bye','Title','Title trend']],['Trades',['Acceptance']]];
+  const groups=[['Points numbers',['Tonight','Season DELCO','Proj PPG','Season avg']],['This week',['Projected','Expected','Chance to play','Cap','Starts','Win chance','Net gain','Waivers']],['Player value',['Season value','Keeper value','Keeper rank','Keeper value, best case','Priced like','League price','Keeper bargain','NBA trade odds']],['League',['PO games','Proj','Pts/wk','Opp pts/wk','All-play','Luck','Proj pts/wk','Playoff pts/wk','Starts per matchup','PPS','Inj pts/wk','Playoffs','Bye','Title','Title trend']],['Trades',['Acceptance']]];
   document.getElementById('aboutPane').innerHTML=`<h2>Glossary</h2>${groups.map(([g,ks])=>`<h3 class="glH">${g}</h3><dl class="gloss">${ks.map(k=>`<div><dt>${esc(k)}</dt><dd>${esc(GLOSS_MAP[k])}</dd></div>`).join('')}</dl>`).join('')}
     <h3 class="glH">Where the numbers come from</h3><dl class="gloss"><div><dt>DELCO</dt><dd>Our projection model for every player: per-stat aging curves updated against each game log, plus a pre-NBA model for rookies. Its rest-of-season numbers are averaged with ESPN's.</dd></div><div><dt>DailyFantasyFuel</dt><dd>Day-of projections that react to injury news; used for tonight's and tomorrow's games when there is no Vegas number.</dd></div></dl>`;
 }

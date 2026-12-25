@@ -66,30 +66,41 @@ def price(rows):
 
 
 def add(players, rows, keep, down=()):
-    """trade_board players: sets pr (the range) and the Underpriced / Overpriced tags. rows: price()'s rows by id; keep: keeper asset by id; down: names trending down (watch signs)"""
+    """trade_board players: sets pr (the range) and the Underpriced / Overpriced and Keeper bargain / trap tags. rows: price()'s rows by id; keep: keeper asset by id; down: names trending down (watch signs)"""
     ok = [p for p in players if (rows.get(p["id"]) or {}).get("V") is not None]
     for p in players:
         r = rows.get(p["id"]) or {}
         p["pr"] = None if r.get("lo") is None else [round(r["lo"], 1), round(r["hi"], 1)]
-        p["tags"] = [t for t in p["tags"] if t[0] not in ("Underpriced", "Overpriced")]
+        p["tags"] = [t for t in p["tags"] if t[0] not in ("Underpriced", "Overpriced", "Keeper bargain", "Keeper trap")]
     if len(ok) < 60:
-        return 0, 0
-    R = [rows[p["id"]] for p in ok]
-    af = np.array([keep[p["id"]] for p in ok], float)
-    K = np.sort(views(signals(*([r[k] for r in R] for k in ("old", "espn", "avg", "l10", "adp", "pick"))), af), axis=1)
+        return 0, 0, 0, 0
     n = m = 0
-    for i, (p, r) in enumerate(zip(ok, R)):
+    for p in ok:
+        r = rows[p["id"]]
         lo, hi, d = r["lo"], r["hi"], r["delco"]
         if p["out"]:
             continue
         like = f"priced like a {lo:.0f} to {hi:.0f} point player." if round(lo) != round(hi) else f"priced like a {hi:.0f} point player."
         if d >= hi + MARGIN and d >= MIN_DELCO:
             why = f"DELCO {d:.1f}, {like}"
-            if af[i] > K[i, 4] * 1.1 + 1:
-                why += " Worth more than his price as a keeper too."
             if p["n"] in down:
                 why += " Trending down lately."
             p["tags"].insert(0, ["Underpriced", why]); n += 1
         elif d <= lo - MARGIN and hi >= MIN_DELCO:
-            p["tags"].insert(0, ["Overpriced", f"DELCO {d:.1f}, {like}" + (" Worth more than his price as a keeper, though." if af[i] > K[i, 4] * 1.1 + 1 else "")]); m += 1
-    return n, m
+            p["tags"].insert(0, ["Overpriced", f"DELCO {d:.1f}, {like}"]); m += 1
+    # KEEPER BARGAIN / TRAP (keeper_price_study.py, same rule on past drafts): keeper value (seasons after this one) against what players at his league price usually have:
+    # the 15% furthest above or below, and at least 20% away from the usual. Hurt players count: they are priced too, and keepers outlast an injury.
+    A = [p for p in players if (rows.get(p["id"]) or {}).get("mid") is not None]
+    a = np.array([keep[p["id"]] for p in A], float)
+    usual = curve([rows[p["id"]]["mid"] for p in A], a)
+    lo15, hi15 = np.quantile(a - usual, [.15, .85])
+    kb = kt = 0
+    for p, v, u in zip(A, a, usual):
+        if u <= 0:
+            continue
+        x = v / u
+        if v - u >= hi15 and x >= 1.2:
+            p["tags"].insert(1 if p["tags"] and p["tags"][0][0] in ("Underpriced", "Overpriced") else 0, ["Keeper bargain", f"Keeper value about {x:.1f} times the usual for his price." if x >= 1.95 else f"Keeper value {100 * (x - 1):.0f}% above the usual for his price."]); kb += 1
+        elif v - u <= lo15 and x <= 0.8 and rows[p["id"]]["mid"] >= MIN_DELCO:
+            p["tags"].insert(1 if p["tags"] and p["tags"][0][0] in ("Underpriced", "Overpriced") else 0, ["Keeper trap", f"Keeper value {100 * (1 - x):.0f}% below the usual for his price."]); kt += 1
+    return n, m, kb, kt

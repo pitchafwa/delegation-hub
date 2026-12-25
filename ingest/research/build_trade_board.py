@@ -467,7 +467,7 @@ def main():
         down = {q["n"] for q in ws["players"].values() if q["sc"] and q["sc"][-1] is not None and q["sc"][-1] <= -0.5}
     except (OSError, ValueError, KeyError):
         down = set()
-    print(f"underpriced, overpriced: {PR.add(players, LP.price, {i: P[i]["asset_f"] for i in P}, down)}", flush=True)
+    print(f"underpriced, overpriced, keeper bargain, keeper trap: {PR.add(players, LP.price, {i: P[i]["asset_f"] for i in P}, down)}", flush=True)
     players.sort(key=lambda x: -((x["best"] or {}).get("v") or -99))
 
     def inj_row(p):
