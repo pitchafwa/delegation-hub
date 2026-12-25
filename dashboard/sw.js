@@ -5,7 +5,24 @@ const CACHE = "delegation-v1";
 
 self.addEventListener("install", e => { self.skipWaiting(); });
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== "delegation-push").map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+
+// phone alerts (web push): show it; a tap opens the app, which reads the tapped alert and offers its buttons (push.js)
+self.addEventListener("push", e => {
+  let m = {};
+  try { m = e.data.json(); } catch (err) {}
+  e.waitUntil(self.registration.showNotification(m.title || "Delegation", { body: m.body || "", icon: "icon-192.png", data: m }));
+});
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  e.waitUntil((async () => {
+    const cache = await caches.open("delegation-push");
+    await cache.put("/push-tapped", new Response(JSON.stringify(e.notification.data || {})));
+    const open = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    if (open.length) { await open[0].focus().catch(() => {}); open[0].postMessage("push-tapped"); }
+    else await self.clients.openWindow("./#week");
+  })());
 });
 
 self.addEventListener("fetch", e => {

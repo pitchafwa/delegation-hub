@@ -14,7 +14,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<link rel="manifest" href="manifest.webmanifest" />
+<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials" />
+<script defer src="push.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600;700&display=swap" />
@@ -5991,8 +5992,10 @@ async function renderAlerts(){
   const okc=c.ok!==false&&!late;
   const days=[]; for(const a of (ALOG.alerts||[])){ const d=dy(a.ts); let g=days.find(x=>x.d===d); if(!g){ g={d,items:[]}; days.push(g); } g.items.push(a); }
   pn.innerHTML=`<h2>Alerts</h2>
+    <div id="pushBox"></div>
     <div class="alChk ${okc?'ok':'bad'}">${ic(okc?'check':'x')}<div><b>${okc?'Alerts are running':'Alert check needs a look'}</b><small>Last check ${c.at?ago(c.at):'unknown'}${c.ok===false?' · it failed':''}${late?' · checks normally run every 5 minutes':''}</small></div></div>
     ${days.length?days.map(g=>`<div class="alDay">${esc(g.d)}</div>${g.items.map(a=>`<div class="alRow${a.ok===false?' fail':''}"><span class="alT">${tm(a.ts)}</span><div><b>${esc(a.title)}</b>${a.body?`<small>${esc(a.body)}</small>`:''}${a.ok===false?'<small class="alF">Not delivered</small>':''}</div></div>`).join('')}`).join(''):'<div class="hint">No alerts in the last 30 days.</div>'}`;
+  if(window.pushUI) window.pushUI(pn.querySelector('#pushBox'));
 }
 // Laptop-free trial scorecard (2026-11-01): the cloud copy of the daily refresh vs the laptop's, one record a day on the cloud-test branch (cloud_test.py)
 let CT=null, CTL=null;

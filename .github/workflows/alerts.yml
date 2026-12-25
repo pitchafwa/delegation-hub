@@ -38,13 +38,22 @@ jobs:
           cache-dependency-path: .github/workflows/alerts.yml
 
       - name: Install dependencies
-        run: pip install --quiet espn-api pandas python-dotenv requests pdfplumber
+        run: pip install --quiet espn-api pandas python-dotenv requests pdfplumber pywebpush
+
+      # devices signed up for notifications from the app (private; gitignored)
+      - name: Notification devices
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+        run: aws s3 cp s3://delegation-hub-data/private/push_subs.json ingest/push_subs.json --endpoint-url https://1f00ed93c4886579cdff70413c48ead4.r2.cloudflarestorage.com --only-show-errors || echo "no devices signed up"
 
       - name: Run
         id: run
         working-directory: ingest
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
           ESPN_S2: ${{ secrets.ESPN_S2 }}
           SWID: ${{ secrets.SWID }}
         run: |

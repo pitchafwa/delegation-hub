@@ -112,12 +112,34 @@ def btn(label, url):
     return {"action": "view", "label": label, "url": url, "clear": True}
 
 
+def app_push(title, body, priority, actions):
+    """the same alert as a notification from the home screen app (web push). Devices: ingest/push_subs.json, fetched from R2 by alerts.yml.
+    Never print a device address: the repo's run logs are public."""
+    key, f = os.environ.get("VAPID_PRIVATE_KEY"), ROOT / "ingest" / "push_subs.json"
+    if not key or not f.exists():
+        return False
+    sent = False
+    try:
+        from pywebpush import webpush
+        data = json.dumps({"title": title, "body": body[:900], "actions": [{"label": a["label"], "url": a["url"]} for a in (actions or [])[:3]]})
+        for sub in json.loads(f.read_text(encoding="utf-8")):
+            try:
+                webpush(sub, data, vapid_private_key=key, vapid_claims={"sub": SITE.rstrip("/")}, ttl=6 * 3600, headers={"Urgency": "high" if priority >= 4 else "normal"}, timeout=30)
+                sent = True
+            except Exception as ex:
+                print("app notification failed:", type(ex).__name__, getattr(getattr(ex, "response", None), "status_code", ""))
+    except Exception as ex:
+        print("app notifications unavailable:", type(ex).__name__)
+    return sent
+
+
 def push(title, body, priority=3, tags=None, actions=None):
     """phone alert. Keep the title under ~35 characters and the body to 2-3 short lines: iPhone shows about that much without expanding.
     actions: ntfy buttons. Only point at ESPN when there is something to do there NOW; a heads-up for later gets 'Open plan' only."""
     print(f"--- {title} (priority {priority})\n{body}" + (f"\n[buttons: {', '.join(a['label'] for a in actions)}]" if actions else "") + "\n")
     if DRY:
         return True
+    app_ok = app_push(title, body, priority, actions)
     if not TOPIC:
         print("NTFY_TOPIC is not set: cannot send")
         ok = False
@@ -132,7 +154,7 @@ def push(title, body, priority=3, tags=None, actions=None):
             ok = False
     if title != "Fantasy Hub test":
         _ledger("alert", title=title, body=body[:600], priority=priority, ok=ok)       # ok: ntfy took it (More > Alerts shows the ones that did not)
-    return ok
+    return ok or app_ok
 
 
 STATUS_WORD = {"ACTIVE": "healthy", "DAY_TO_DAY": "day-to-day", "OUT": "out", "INJURY_RESERVE": "on injured reserve", "SUSPENSION": "suspended"}

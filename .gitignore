@@ -48,6 +48,7 @@ ingest/research/data/form/
 ingest/research/data/market/
 ingest/research/data/gamelevel/
 ingest/rebuild_request.txt
+ingest/push_subs.json
 dashboard/week_plan_test.json
 .wrangler/
 ingest/research/data/*.parquet

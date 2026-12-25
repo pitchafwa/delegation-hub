@@ -6,6 +6,10 @@
    The topic name is the only secret: anyone who knows it can read and send to it, so do not share it.
 3. In iOS Settings > Notifications > ntfy, turn on Time Sensitive Notifications if you want lineup alerts to break through Focus.
 
+## 1b. Notifications from the app itself (since 2026-12-25, running alongside ntfy)
+Open Delegation from the Home Screen > More > Alerts > Turn on > Allow. Sign-ups are in R2 `private/push_subs.json`; the sending key is the GitHub secret
+`VAPID_PRIVATE_KEY` and its public half is in `dashboard/push.js`. Key lost: make a new pair, replace both, and turn notifications off and on again on the phone.
+
 ## 2. GitHub secret
 Repo > Settings > Secrets and variables > Actions > New repository secret: name `NTFY_TOPIC`, value the topic name. (`ESPN_S2` and `SWID` are already there.)
 

@@ -238,6 +238,29 @@ async function watchRead(req, env) {
   }
 }
 
+// Phone alerts from the app itself (web push, 2026-12-25): the devices that signed up, private in R2. POST {sub} adds one, DELETE {endpoint} removes it.
+// alerts.py reads the file and sends. Only the phone makers' own push services are accepted as addresses.
+const PUSH_KEY = 'private/push_subs.json';
+const PUSH_HOST = /(^|\.)(push\.apple\.com|fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)$/;
+async function pushSubs(req, env) {
+  if (req.method !== 'POST' && req.method !== 'DELETE') return json({ error: 'Use POST or DELETE' }, 405);
+  if (!env.DATA) return json({ error: 'Storage isn’t set up' }, 503);
+  const raw = await req.text(); let b;
+  if (raw.length > 4000) return json({ error: 'Too much data' }, 413);
+  try { b = JSON.parse(raw); } catch { return json({ error: 'Bad data' }, 400); }
+  const o = await env.DATA.get(PUSH_KEY);
+  let subs = o ? await o.json() : [];
+  if (req.method === 'DELETE') subs = subs.filter(s => s.endpoint !== b.endpoint);
+  else {
+    const s = b.sub || {};
+    let u; try { u = new URL(s.endpoint); } catch { return json({ error: 'Bad data' }, 400); }
+    if (u.protocol !== 'https:' || !PUSH_HOST.test(u.hostname) || !s.keys || typeof s.keys.p256dh !== 'string' || typeof s.keys.auth !== 'string') return json({ error: 'Bad data' }, 400);
+    subs = [...subs.filter(x => x.endpoint !== s.endpoint), { endpoint: s.endpoint, keys: { p256dh: s.keys.p256dh, auth: s.keys.auth } }].slice(-5);
+  }
+  await env.DATA.put(PUSH_KEY, JSON.stringify(subs), { httpMetadata: { contentType: 'application/json' } });
+  return json({ ok: true, devices: subs.length });
+}
+
 // GET /api/trade-odds (2026-12-23): Kalshi's NBA trade odds, written daily by refresh-model.yml. Private like the talks: only through this login-protected site.
 async function tradeOdds(req, env) {
   if (req.method !== 'GET') return json({ error: 'Use GET' }, 405);
@@ -248,6 +271,7 @@ async function tradeOdds(req, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === '/api/push') return pushSubs(request, env);
     if (url.pathname === '/api/ask') return ask(request, env);
     if (url.pathname === '/api/talks') return talks(request, env);
     if (url.pathname === '/api/watch') return watch(request, env);
