@@ -2883,13 +2883,15 @@ function rdChart(p,W2=620,H2=250){
   return s+'</svg>';
 }
 function rdOwner(p){ return RD._own?RD._own.get(p.id)||null:null; }
+/* his price: the range shown, sorted by its middle; free agents have none. Green = Underpriced, amber = Overpriced */
+const rdPrice=p=>{ const x=PRICES&&PRICES.get(p.id); return x?{t:tcPr(x),mid:(x.pr[0]+x.pr[1])/2,tag:['Underpriced','Overpriced'].find(k=>(x.tags||[]).some(g=>g[0]===k))||''}:null; };
 function rdRows(){
   let r=RD.players.map(p=>({...p,_o:rdOwner(p)}));
   if(rdQ) r=r.filter(p=>p.name.toLowerCase().includes(rdQ.toLowerCase()));
   if(rdPos!=='all') r=r.filter(p=>(p.pos||'').split('/').includes(rdPos));
   const me=(W&&W.my_abbrev)||'DRNK';
   if(rdFilter==='fa') r=r.filter(p=>!p._o); else if(rdFilter==='mine') r=r.filter(p=>p._o&&p._o.abbrev===me); else if(rdFilter==='rostered') r=r.filter(p=>p._o);
-  const key={player:p=>p.name,pos:p=>p.pos,age:p=>p.age,rank:p=>-p.rank,pts:p=>p.pts,ppg:p=>p.ppg,exp_gp:p=>p.exp_gp,po:p=>poG(p.team),vor:p=>{ const v=titleValRD(p); return v!=null?v:p.vor*1e-5; },mkt:p=>p.mkt==null?null:-p.mkt,pts90:p=>p.pts90,l10:p=>p.l10,traj:p=>p.l10!=null?p.l10-p.ppg:null,owner:p=>p._o?p._o.abbrev:null}[rdSort.k]||(p=>p.vor);
+  const key={player:p=>p.name,pos:p=>p.pos,age:p=>p.age,rank:p=>-p.rank,pts:p=>p.pts,ppg:p=>p.ppg,price:p=>{ const x=rdPrice(p); return x?x.mid:(rdSort.asc?Infinity:-Infinity); },exp_gp:p=>p.exp_gp,po:p=>poG(p.team),vor:p=>{ const v=titleValRD(p); return v!=null?v:p.vor*1e-5; },mkt:p=>p.mkt==null?null:-p.mkt,pts90:p=>p.pts90,l10:p=>p.l10,traj:p=>p.l10!=null?p.l10-p.ppg:null,owner:p=>p._o?p._o.abbrev:null}[rdSort.k]||(p=>p.vor);
   r.sort((a,b)=>{ let av=key(a),bv=key(b); if(av==null) av=-Infinity; if(bv==null) bv=-Infinity; if(typeof av==='string'&&typeof bv==='string') return rdSort.asc?av.localeCompare(bv):bv.localeCompare(av); return rdSort.asc?av-bv:bv-av; });
   return r;
 }
@@ -3054,18 +3056,18 @@ function renderRedraft(){
   if(!RD){ pane.innerHTML='<div class="hint" style="padding:1rem">Loading the redraft board…</div>'; return; }
   if(L&&!RD._own){ RD._own=new Map(); for(const t of L.teams) for(const x of t.roster) if(x.espn_id) RD._own.set(x.espn_id,{abbrev:t.abbrev,name:t.name}); }
   const rows=RD.players.length?rdRows():[], shown=isMobile()?rows.slice(0,rdLimit):rows;
-  const cols=[['player','Player'],['pos','Pos'],['team','Team',0],['age','Age'],['rank','#'],['pts','Projected pts'],['ppg','Proj PPG'],['exp_gp','GP left'],['po','PO games'],['vor','Season value'],['mkt','MKT'],['pts90','90PCT PTS'],['l10','L10'],['traj','Last 10 + next 3',1],['owner','Owner']];
+  const cols=[['player','Player'],['pos','Pos'],['team','Team',0],['age','Age'],['rank','#'],['pts','Projected pts'],['ppg','Proj PPG'],['price','Priced like'],['exp_gp','GP left'],['po','PO games'],['vor','Season value'],['mkt','MKT'],['pts90','90PCT PTS'],['l10','L10'],['traj','Last 10 + next 3',1],['owner','Owner']];
   const th=cols.map(c=>`<th data-k="${c[0]}" class="${rdSort.k===c[0]?'sorted '+(rdSort.asc?'asc':''):''}" ${c[2]===0?'data-sortable="false"':''}>${c[1]}</th>`).join('');
   const seg=(v,t)=>`<button data-v="${v}" aria-pressed="${rdFilter===v}">${t}</button>`;
   const pre=RD.preseason;
   const body=shown.map(p=>{
-    const open=rdOpen.has(p.id), o=p._o;
+    const open=rdOpen.has(p.id), o=p._o, px=rdPrice(p), pxc=px?({Underpriced:'up',Overpriced:'down'}[px.tag]||''):'';
     const st=p.status&&p.status!=='ACTIVE'?` <span class="liveStatus">${esc(stTxt(p.status))}</span>`:'';
     const injTierTip=p.inj_tier!=null?`Injury risk vs other regulars (24+ min a game): ${['Low','Below typical','Typical','Elevated','High'][p.inj_tier]}${p.inj_hmissed!=null?' · about '+p.inj_hmissed+' games listed out with an injury or illness next season':''}`:'';
     const inj=p.inj_tier!=null?`<span class="injDot t${p.inj_tier}" role="img" aria-label="${esc(injTierTip)}" title="${esc(injTierTip)}"></span>`:'';
     const gap=p.mkt!=null?p.mkt-p.rank:null;
     let row=`<tr data-id="${p.id}"><td data-label="Player">${pc(p.name)}${inj}${st}</td><td data-label="Pos">${esc(p.pos)}</td><td data-label="Team"><div class="teamCell">${esc(p.team)}</div></td><td class="num" data-label="Age">${p.age!=null?p.age.toFixed(1):'—'}</td>
-      <td class="num" data-label="Rank">#${p.rank}</td><td class="num" data-label="Proj PTS"><b>${p.pts.toLocaleString()}</b></td><td class="num" data-label="PPG"><b>${p.ppg.toFixed(1)}</b> <span class="hint" title="DARKO's projection">${p.darko!=null?p.darko.toFixed(1):'n/a'}</span></td>
+      <td class="num" data-label="Rank">#${p.rank}</td><td class="num" data-label="Proj PTS"><b>${p.pts.toLocaleString()}</b></td><td class="num" data-label="PPG"><b>${p.ppg.toFixed(1)}</b> <span class="hint" title="DARKO's projection">${p.darko!=null?p.darko.toFixed(1):'n/a'}</span></td><td class="num" data-label="Priced like" style="white-space:nowrap">${px?`<b${px.tag?` title="${px.tag}" style="color:var(--${pxc==='up'?'good':'warn'})"`:''}>${px.t}</b>`:'<span class="hint">—</span>'}</td>
       <td class="num" data-label="GP left">${p.exp_gp.toFixed(0)}<span class="hint">/${p.g_rem}</span></td><td class="num" data-label="PO games">${poG(p.team)??'—'}</td><td class="num" data-label="Season value"><b style="color:${p.vor<0?'var(--warn)':'inherit'}">${fmtTitle(titleValRD(p))??p.vor.toLocaleString()}</b></td>
       <td class="num" data-label="MKT">${p.mkt!=null?`<b>#${p.mkt}</b>${p.mkt_src==='blend'?` <span title="FantasyPros ranks him #${p.mkt_diff[0]} and ESPN (rankings + ADP) #${p.mkt_diff[1]}: they disagree, so the market rank is their average" style="color:var(--warn)">⚠</span>`:''} <span class="hint" title="market rank minus our rank; + means we rank him higher than the market does">${gap>0?'+':''}${gap}</span>`:'<span class="hint">—</span>'}</td><td class="num" data-label="90PCT PTS">${p.pts90.toLocaleString()}</td>
       <td class="num" data-label="L10">${p.l10!=null?`<b style="color:${p.l10>=p.ppg*1.07?'var(--good)':(p.l10<=p.ppg*0.93?'var(--warn)':'inherit')}">${p.l10.toFixed(1)}</b> <span class="hint">${p.m10}m</span>`:'<span class="hint">—</span>'}</td>
@@ -3074,11 +3076,11 @@ function renderRedraft(){
     if(isMobile()){
       const l10c=p.l10==null?'':(p.l10>=p.ppg*1.07?'up':(p.l10<=p.ppg*0.93?'down':''));
       const sv=fmtTitle(titleValRD(p))??p.vor.toLocaleString();
-      const KEY={pts:[p.pts.toLocaleString(),'Proj pts'],ppg:[p.ppg.toFixed(1),'Proj PPG'],exp_gp:[p.exp_gp.toFixed(0),'Games left'],po:[poG(p.team)??'—','PO games'],mkt:[p.mkt!=null?'#'+p.mkt:'—','Market'],
+      const KEY={pts:[p.pts.toLocaleString(),'Proj pts'],ppg:[p.ppg.toFixed(1),'Proj PPG'],price:[px?px.t:'—','Priced like',pxc],exp_gp:[p.exp_gp.toFixed(0),'Games left'],po:[poG(p.team)??'—','PO games'],mkt:[p.mkt!=null?'#'+p.mkt:'—','Market'],
         pts90:[p.pts90.toLocaleString(),'90th pct pts'],l10:[p.l10!=null?p.l10.toFixed(1):'—','Last 10'],age:[p.age!=null?p.age.toFixed(1):'—','Age'],rank:['#'+p.rank,'Rank']}[rdSort.k]||[sv,'Season value'];
       row=`<tr class="plTr" data-id="${p.id}"><td colspan="${cols.length}">${plRow({name:p.name,espn:p.id,team:p.team,pos:p.pos,age:p.age,meta:['#'+p.rank],own:L?(o?o.abbrev:null):undefined,mine:!!(o&&W&&o.abbrev===W.my_abbrev),
-        chips:[inj,stCls(p.status)],stats:[[p.ppg.toFixed(1),'Proj PPG'],[p.l10!=null?p.l10.toFixed(1):null,'L10',l10c],[p.exp_gp.toFixed(0),'GP left']],
-        key:{v:KEY[0],l:KEY[1],cls:KEY[1]==='Season value'&&p.vor<0?'down':''}})}</td></tr>`;
+        chips:[inj,stCls(p.status)],stats:[[p.ppg.toFixed(1),px&&rdSort.k!=='price'?'Proj':'Proj PPG'],[p.l10!=null?p.l10.toFixed(1):null,'L10',l10c],px&&rdSort.k!=='price'?[px.t,'Price',pxc]:[p.exp_gp.toFixed(0),'GP left']],
+        key:{v:KEY[0],l:KEY[1],cls:KEY[2]?KEY[2]:KEY[1]==='Season value'&&p.vor<0?'down':''}})}</td></tr>`;
     }
     if(open){
       const f=p.form, dm=p.s_min!=null&&p.m10!=null?p.m10-p.s_min:null, mob=isMobile();
@@ -3108,10 +3110,10 @@ function renderRedraft(){
     return fa?`Best free agent for the rest of the season: <b>${esc(fa.name)}</b>${sv(fa)}.${low?` Your lowest: <b>${esc(low.name)}</b>${sv(low)}.`:''}`:''; })();
   pane.innerHTML=`${drnkLine(rdLine)}
     ${fbHtml({p:'rd',q:rdQ,open:rdFOpen,n:rows.length,active:[...(rdFilter!=='all'?[[{fa:'Free agents',mine:'My team',rostered:'Rostered'}[rdFilter],'who']]:[]),...(rdPos!=='all'?[[rdPos,'pos']]:[])],
-      sort:sortMenu('rdSortSel',[['vor','Season value'],['ppg','Proj PPG'],['l10','Last 10'],['pts','Projected pts'],['exp_gp','Games left'],['po','Playoff games'],['mkt','Market rank'],['pts90','90th pct pts'],['age','Age'],['player','Name']],rdSort.k,rdSort.asc),
+      sort:sortMenu('rdSortSel',[['vor','Season value'],['ppg','Proj PPG'],['price','Priced like'],['l10','Last 10'],['pts','Projected pts'],['exp_gp','Games left'],['po','Playoff games'],['mkt','Market rank'],['pts90','90th pct pts'],['age','Age'],['player','Name']],rdSort.k,rdSort.asc),
       groups:[['Players',[['all','All'],['fa','Free agents'],['mine','My team'],['rostered','Rostered']].map(([v,l])=>[v,l,rdFilter===v]),'who'],['Position',['all','PG','SG','SF','PF','C'].map(x=>[x,x==='all'?'All':x,rdPos===x]),'pos']]})}
     ${pre?`<div class="note" style="margin-bottom:.6rem">Preseason: the last-10 chart shows each player's final ${RD.season_now} games until the new season starts.</div>`:''}
-    <div class="tablewrap"><table id="rdTbl"><thead><tr>${th}</tr></thead><tbody>${body||'<tr><td colspan="14" style="text-align:center;padding:2rem;color:var(--ink-faint)">no matches</td></tr>'}${more}</tbody></table></div>
+    <div class="tablewrap"><table id="rdTbl"><thead><tr>${th}</tr></thead><tbody>${body||'<tr><td colspan="16" style="text-align:center;padding:2rem;color:var(--ink-faint)">no matches</td></tr>'}${more}</tbody></table></div>
     <div class="legend" style="margin:1rem 0 0"><b>How to read the Redraft board.</b> Everything here covers only the rest of this fantasy season (through ${RD.season_end.slice(5)}, playoffs included), not future years. <b>PPG</b> is DELCO's projection for this season (small grey number: DARKO's, in this league's scoring). <b>GP left</b> = team games remaining x how often he plays, minus games he is expected to miss right now (the injury advisor's estimate). <b>Proj PTS</b> = PPG x expected games. <b>VOR</b> = points above a replacement-level free agent (${RD.repl_ppg} a game, about the #${RD.repl_rank} player) over those games. <b>MKT</b> = the market's rank of him: ESPN's points-league rankings averaged with ESPN's ADP (FantasyPros' consensus fills in only for players ESPN does not rank, and it will replace ESPN here once its injury and rookie rankings catch up). Players in none of those lists show a dash. The number beside it is the gap to our rank (+ = we like him more than the market does). <b>90PCT PTS</b> = the total if he plays at the 90th-percentile level of his season (projection + 1.28 x the typical forecast error of about ${RD.sigma.late.toFixed(1)}–${RD.sigma.pre.toFixed(1)} a game, measured on 2010-2026). <b>L10</b> = last 10 games' average and minutes (green/red when 7% above/below projection). The small line is the last 10 games (solid), then the projection for the next 3 (dashed) inside the shaded 80% range; click a row for the full chart, the reason for his form, schedule and health. Values change every day as games are played and injuries are reported. Unlike the Dynasty view there is no asset value or keeper count here.</div>`;
   fillXpNews(pane);
   const q=document.getElementById('rdQ'); if(q){ q.addEventListener('input',e=>{rdQ=e.target.value; rdRefocus=true; renderRedraft();}); if(rdRefocus){ q.focus(); q.setSelectionRange(rdQ.length,rdQ.length); rdRefocus=false; } }
@@ -3160,10 +3162,10 @@ function findPlayer(name){
   if(!out.hub&&!out.week&&!out.redraft&&!out.draft&&!out.sched&&!out.dynAdd&&!out.stash) return null;
   return out;
 }
-let NEWS=null, NEWS_P=null, MT_OPEN=new Set(), MY_TAGS=null;
+let NEWS=null, NEWS_P=null, MT_OPEN=new Set(), MY_TAGS=null, PRICES=null;   // PRICES: id -> trade board player (his price range), for the Redraft table
 // My team (2026-12-18): news lines and price tags arrive after the first draw, so redraw Today when they land
 setTimeout(()=>{ loadNews().then(()=>{ if(activeView()==='week'&&W) renderWeek(); });
-  fetch('trade_board.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(x=>{ MY_TAGS=x&&x.players?Object.fromEntries(x.players.filter(p=>p.tid===x.me_id).map(p=>[String(p.id),p.tags||[]])):null; if(MY_TAGS&&activeView()==='week'&&W) renderWeek(); }).catch(()=>{}); },0);
+  fetch('trade_board.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(x=>{ MY_TAGS=x&&x.players?Object.fromEntries(x.players.filter(p=>p.tid===x.me_id).map(p=>[String(p.id),p.tags||[]])):null; if(x&&x.players){ PRICES=new Map(x.players.filter(p=>p.pr).map(p=>[p.id,p])); if(activeView()==='redraft'&&RD) renderRedraft(); } if(MY_TAGS&&activeView()==='week'&&W) renderWeek(); }).catch(()=>{}); },0);
 function loadNews(){ if(!NEWS_P) NEWS_P=fetch('player_news.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{ NEWS=j; return j; }); return NEWS_P; }
 function newsAgo(t){ const d=(Date.now()-new Date(t).getTime())/864e5; return d<1?'today':d<2?'yesterday':d<30?Math.floor(d)+' days ago':new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric',year:d>300?'numeric':undefined}); }
 function fillNews(panel){ const el=panel.querySelector('#pcNews'); if(!el) return;
