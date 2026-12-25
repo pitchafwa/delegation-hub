@@ -109,6 +109,9 @@ def p_back_by(ret, today, target):
 
 
 # =============================================================== world
+FADE = [1.0, 0.5, 0.4, 0.25, 0.15, 0.1, 0.1, 0.0]          # by weeks ahead; the same numbers as build_schedule_plan.FADE
+
+
 class World:
     def __init__(self):
         L = lambda n: json.load(open(HUB / n, encoding="utf-8"))
@@ -167,7 +170,7 @@ class World:
         trj = (hp or {}).get("trajectory_kalman") or (hp or {}).get("trajectory") or []
         v1 = max(0.0, float(trj[1]) - cut5) if len(trj) > 1 and trj[1] is not None else 0.0          # next season, points a game above the 5-keeper cutoff
         pl = {"id": p["id"], "name": p["name"], "team": canon(p.get("team") or ""), "slots": [s for s in p.get("slots", []) if s in set(SLOTS)] or ["UT"], "status": p.get("status", "ACTIVE"),
-              "level": float(p.get("level") or 0.0), "ir": bool(p.get("ir")), "hub_id": hid, "asset": float(asset or 0.0), "asset_f": asset_f, "v1": v1, "age": (hp or {}).get("age"), "advice": advice,
+              "level": float(p.get("ll") or p.get("level") or 0.0), "lv0": float(p.get("level") or 0.0), "ir": bool(p.get("ir")), "hub_id": hid, "asset": float(asset or 0.0), "asset_f": asset_f, "v1": v1, "age": (hp or {}).get("age"), "advice": advice,
               "out": p.get("status") in OUT_STATUS or bool(p.get("ir"))}
         pl["avail"] = self.availability(pl)
         return pl
@@ -216,6 +219,10 @@ class World:
             p *= 0.89 / 0.94
         return p
 
+    def lvl(self, pl, w):
+        """points a game in week w: his level these days fades to his season level, as in the season forecast (2026-12-25: trades used today's level through March)"""
+        return pl["level"] + (pl["lv0"] - pl["level"]) * FADE[min(max(w - self.first, 0), len(FADE) - 1)]
+
     @staticmethod
     def slot_matcher(cands):
         match = {}
@@ -238,7 +245,7 @@ class World:
         days, cap = self.wk_days(w), pr["cap"]
         opts = []
         for d in days:
-            cands = sorted(((self.p_play(pl, d, w) * pl["level"], pl, self.p_play(pl, d, w)) for pl in roster if self.p_play(pl, d, w) > 0), key=lambda x: -x[0])
+            cands = sorted(((self.p_play(pl, d, w) * self.lvl(pl, w), pl, self.p_play(pl, d, w)) for pl in roster if self.p_play(pl, d, w) > 0), key=lambda x: -x[0])
             acc = self.slot_matcher(cands)
             vals, cnt = [0.0], [0.0]
             for ci in acc:

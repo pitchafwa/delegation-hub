@@ -69,7 +69,7 @@ def models(pc, cloud):
         P = {p["id"]: p for p in bp["players"]}
         C = {p["id"]: p for p in bc["players"]}
         nm = {k: v["n"] for k, v in P.items()}
-        sc = lambda d: {i: (p.get("best") or {}).get("v") for i, p in d.items()}
+        sc = lambda d: {i: (p.get("score") or {}).get("x") for i, p in d.items()}
         tg = lambda p: {t[0] for t in p.get("tags") or []}
         both = [i for i in P if i in C]
         diff = [i for i in both if tg(P[i]) != tg(C[i])]

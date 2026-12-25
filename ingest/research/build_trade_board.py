@@ -10,7 +10,7 @@
                 future = w_future x lambda x 3.4 x league slope x (change in keeper strength + picks' value)   keeper strength as trade_value.keeper_strength with a shared
                                                                                                                  seeded random generator (mulberry32) so the page gets the same numbers
             a and b are re-fit EVERY MORNING against the full analyzer (about 150 packages, title-odds simulation), because they move with the standings; fit quality is stored.
-  targets   for each other-team player, the best package by the quick estimate that his owner would at least consider (bands as the analyzer) = his Target score.
+  targets   for each other-team player: `score` (how much to go after him: the best deal for him alone x how likely it is) and `best` (the best deal of any shape).
   ideas     the best few packages across the league, each run through the full analyzer.
 Tag cutoffs from trade_tag_study.py (15 seasons, data/trade_tag_study.log).
   python research/build_trade_board.py [--fit 150] [--ideas 12]        (from ingest/)
@@ -37,6 +37,7 @@ import trade_value as TV  # noqa: E402
 ARGS = sys.argv[1:]
 N_FIT = int(ARGS[ARGS.index("--fit") + 1]) if "--fit" in ARGS else 150
 N_IDEAS = int(ARGS[ARGS.index("--ideas") + 1]) if "--ideas" in ARGS else 12
+SCORE_SCALE = 3.0        # Target score on the page = 100 x (1 - exp(-score / this)): 1 is 28, 2 is 49, 5 is 81; nothing to gain = 0
 T0 = time.time()
 random.seed(5)
 DRAWS = 300
@@ -143,7 +144,7 @@ def main():
         r = q = 0.0
         for w in weeks:
             for d in W.wk_days(w):
-                v = W.p_play(pl, d, w) * pl["level"]
+                v = W.p_play(pl, d, w) * W.lvl(pl, w)
                 if w in po_set:
                     q += v
                 else:
@@ -343,7 +344,30 @@ def main():
     targets += [p for p in inj if p["id"] not in have]
 
     # ---------------- target scores
-    best, alts = {}, {}
+    # HOW MUCH TO TARGET HIM (2026-12-25, Tommy: title chances, keeper value, price, fit on both rosters, how likely he is to be traded). The score is about HIM: the best deal
+    # that brings back only him, fully checked (title odds and keeper value to you, lineup fit and what he costs at league prices are all inside that number), times how
+    # likely the deal is: the owner's gain at league prices, what our own math says it does to his team, and a small nudge when his roster has cover for the player. The three
+    # sizes are judgment calls (only 24 answered offers to learn from). `best` below stays the best deal of any shape (Ideas and the trade sheet use it).
+    def chance(ratio):
+        return 1.0 if ratio is None else 0.65 + 0.35 * min(1.0, max(0.0, (ratio - 1.0) / 0.3))
+
+    def their_side(v):
+        return min(1.0, max(0.6, 1 + 0.06 * v))
+    use = {}                       # share of his points his own lineup would lose, and share yours would gain
+    for tid, ro in rosters.items():
+        if tid != me_id:
+            v0 = sum(W.weekly(ro).values())
+            for p in ro:
+                e = p["er"] + p["ep"]
+                if e > 1:
+                    use[p["id"]] = ((v0 - sum(W.weekly([x for x in ro if x is not p]).values())) / e, (sum(W.weekly(R_ME + [p]).values()) - sum(V0)) / e)
+    _u = [i for i in use if P[i]["level"] >= 25]
+    _ln = np.polyfit([P[i]["level"] for i in _u], [use[i][0] for i in _u], 1)
+    _sd = float(np.std([use[i][0] - np.polyval(_ln, P[i]["level"]) for i in _u])) or 1.0
+
+    def spare(pid):                # above 1: his team would miss him less than teams usually miss a player this good
+        return 1.0 if pid not in use else 1 - 0.1 * max(-1.0, min(1.0, float(use[pid][0] - np.polyval(_ln, P[pid]["level"])) / (1.5 * _sd)))
+    best, alts, solo = {}, {}, {}
     for T in targets:
         found = []
         for G, R in packages(T):
@@ -352,6 +376,8 @@ def main():
                 continue
             v, drops = value(G, R)
             found.append((v, G, R, acc["band"], drops))
+            if len(R) == 1:
+                solo.setdefault(T["id"], []).append((v * chance(acc["ratio"]) if v > 0 else v, G))
         if found:
             found.sort(key=lambda f: -f[0])
             top = found[0]
@@ -362,7 +388,7 @@ def main():
     # ---------------- lineup check (2026-11-09, Tommy approved): the quick estimate ignores positions (Amen + Peterson + Clingan for Jokic: quick +18, full +8), so each
     # target's best CHECK_TOP different packages go through the full analyzer and his Target score is the best FULL value. The page shows that check on the trade sheet.
     CHECK_TOP = 2
-    full_res = {}
+    full_res, kept = {}, {}
     for pid in list(best):
         tried, seen_core = [], set()
         for v, g, r in alts[pid]:
@@ -377,6 +403,7 @@ def main():
             except SystemExit:
                 continue
             tried.append((res["me"]["value"]["total"], v, g, r, res))
+        kept[pid] = tried
         if not tried:
             continue
         def compact(res):
@@ -388,6 +415,31 @@ def main():
                      "checked": [{"give": g_, "get": r_, "full": compact(x_)} for _, _, g_, r_, x_ in tried]}
         full_res[pid] = res
     print(f"lineup-checked: {len(full_res)}  ({time.time() - T0:.0f}s)", flush=True)
+
+    score = {}
+    for pid, rows in solo.items():
+        rows.sort(key=lambda x: -x[0])
+        tried, cores = [], set()
+        for _, G in rows:
+            if len(tried) >= CHECK_TOP:
+                break
+            core = tuple(sorted(x["id"] for x in G if not x.get("pick")))
+            if core in cores:
+                continue
+            cores.add(core)
+            g = [label(x) for x in G]
+            res = next((x_ for _, _, g_, r_, x_ in kept.get(pid, []) if g_ == g and r_ == [P[pid]["name"]]), None)
+            try:
+                res = res or TV.evaluate(me_ab, W.abbrev_of[P[pid]["tid"]], g, [P[pid]["name"]], n=10000, world=W, inp=inp)
+            except SystemExit:
+                continue
+            m, t = res["me"], res["them"]
+            v, c, ts_, sp = m["value"]["total"], chance(res["market"]["ratio"]), their_side(t["value"]["total"]), spare(pid)
+            tried.append({"x": round(v * c * ts_ * sp if v > 0 else v, 2), "v": v, "give": g, "title": m["d_title_pp"], "fut": m["value"]["future"], "them": t["value"]["total"], "band": res["market"]["band"],
+                          "ratio": res["market"]["ratio"], "c": round(c, 2), "ts": round(ts_, 2), "sp": round(sp, 2), "use": [round(float(u), 2) for u in use.get(pid, (0, 0))]})
+        if tried:
+            score[pid] = max(tried, key=lambda t: t["x"])
+    print(f"target scores: {len(score)}  ({time.time() - T0:.0f}s)", flush=True)
 
     # ---------------- ideas: the best checked packages across the league
     ideas, used, seen = [], {}, set()
@@ -461,14 +513,14 @@ def main():
         players.append({"id": pid, "n": p["name"], "tid": p["tid"], "t": W.abbrev_of[p["tid"]], "nba": p["team"], "pos": r.get("pos") or "/".join(s for s in p["slots"] if s in ("PG", "SG", "SF", "PF", "C")),
                         "slots": p["slots"], "lvl": round(p["level"], 1), "er": round(p["er"], 1), "ep": round(p["ep"], 1), "af": round(p["asset_f"], 2), "v1": round(p.get("v1", 0.0), 2), "out": p["out"], "ir": p["ir"],
                         "pv": round(p["pv"], 2), "pv0": round(LP.old(pid), 2), "t5": pid in t5.get(p["tid"], set()), "delco": r.get("ppg"), "avg": r.get("s_avg"), "gp": r.get("n_season"), "espn": r.get("espn_ppg"),
-                        "gpo": r.get("gpo"), "gch": r.get("gch"), "age": p.get("age"), "back": r.get("back"), "tags": tags(p), "best": best.get(pid), "cost": my_cost.get(pid)})
+                        "gpo": r.get("gpo"), "gch": r.get("gch"), "age": p.get("age"), "back": r.get("back"), "tags": tags(p), "best": best.get(pid), "score": score.get(pid), "cost": my_cost.get(pid)})
     try:                                     # his price as a range, and who is worth more than it
         ws = json.load(open(TV.HUB / "watch_signs.json", encoding="utf-8"))
         down = {q["n"] for q in ws["players"].values() if q["sc"] and q["sc"][-1] is not None and q["sc"][-1] <= -0.5}
     except (OSError, ValueError, KeyError):
         down = set()
     print(f"underpriced, overpriced, keeper bargain, keeper trap: {PR.add(players, LP.price, {i: P[i]["asset_f"] for i in P}, down)}", flush=True)
-    players.sort(key=lambda x: -((x["best"] or {}).get("v") or -99))
+    players.sort(key=lambda x: -(x["score"]["x"] if x["score"] else -99))
 
     def inj_row(p):
         a = p["advice"]
@@ -479,7 +531,7 @@ def main():
                "sell": [r_ for r_ in (inj_row(p) for p in R_ME if hurt(p)) if r_["pb"] is not None and r_["pb"] < 0.5]}      # your own who probably miss the playoffs
     out = {"generated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "me": me_ab, "me_id": me_id, "posture": post,
            "params": {"a": ab[0], "b": ab[1], "c_fut": c_fut, "c_next": c_next, "f_reg": F_REG, "f_po": F_PO, "fa_level": fa_level, "fa_er": fa_e[0], "fa_ep": fa_e[1], "reg_wk": reg_wk, "po_wk": po_wk,
-                      "spots": TV.ROSTER_SPOTS, "ir": TV.IR_SLOTS, "stream7": TV.STREAM_SPOT_7, "asset_noise": TV.ASSET_NOISE, "chip": TV.CHIP_WEIGHT, "draws": DRAWS,
+                      "spots": TV.ROSTER_SPOTS, "score_scale": SCORE_SCALE, "ir": TV.IR_SLOTS, "stream7": TV.STREAM_SPOT_7, "asset_noise": TV.ASSET_NOISE, "chip": TV.CHIP_WEIGHT, "draws": DRAWS,
                       "lp": TV.LEAGUE_PV, "give_pool": GIVE_POOL, "other_pool": OTHER_POOL},
            "fit": fit, "order": {str(tid): [p["id"] for p in ro] for tid, ro in rosters.items()}, "picks": list(picks.values()), "players": players, "ideas": ideas, "injured": injured, "seconds": round(time.time() - T0)}
     for k in out["picks"]:
