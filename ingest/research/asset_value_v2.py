@@ -389,9 +389,9 @@ _RISER_ON = os.environ.get("RISER", "1") != "0" and bool(_RA)
 # AGE-AWARE UPDATE (2026-12-27, Tommy re Cooper Flagg; next_season_path_validate.py / _validate2.py, forward-only 2014-26). This season and next move toward CORRECTED DELCO
 # plus an age term (up under 25, down past 29); the season after is half this, half the old rule; four seasons on and later keep the old rule (the fix failed there).
 # The target includes his triple-double bonus this season; productive stars 35+ keep the old rule for later seasons (the age term cut them ~3 too far, _validate3.py).
-# Not used for players re-anchored after a missed season or for deep-bench levels (both untested). YOUNG_FIX=1 turns it on.
+# Not used for players re-anchored after a missed season or for deep-bench levels (both untested). YOUNG_FIX=0 turns it off.
 _YF = {}
-if os.environ.get("YOUNG_FIX", "0") == "1" and _RISER_ON:
+if os.environ.get("YOUNG_FIX", "1") != "0" and _RISER_ON:
     _YF = {int(h): v for h, v in json.loads((D / "career_age_fix.json").read_text(encoding="utf-8"))["h"].items()}
     _tq = pd.read_csv(D / "kalman_input.csv", usecols=["PLAYER_ID", "SEASON", "MIN", "TD3"])
     _TD = (3 * _tq[(_tq["MIN"] > 0) & (_tq["SEASON"] == f"{ROOKIE_CLASS}-{str(ROOKIE_CLASS + 1)[2:]}")].groupby("PLAYER_ID")["TD3"].mean()).to_dict()
