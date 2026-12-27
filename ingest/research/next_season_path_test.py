@@ -1,5 +1,5 @@
 """Do later seasons on the career path react enough to THIS season? (2026-12-27, Tommy re Cooper Flagg: 65 this season, then 61, 62, 62, 63.)
-Replays seasons 2016-17 on: held-out preseason path (data/_engine_blend_rows.pkl) + the live in-season rule after N games, judged on points per game
+Replays seasons 2020-21 to 2024-25: held-out preseason path (data/_engine_blend_rows.pkl) + the live in-season rule after N games, judged on points per game
 in the next season (h=2) and the one after (h=3). Riser coefficients: F3_train (fit on 2011-21).
 Run from ingest/:  .venv/Scripts/python research/next_season_path_test.py
 """
