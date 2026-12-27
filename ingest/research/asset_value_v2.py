@@ -386,6 +386,16 @@ try:
 except Exception:
     _RA = {}
 _RISER_ON = os.environ.get("RISER", "1") != "0" and bool(_RA)
+# AGE-AWARE UPDATE (2026-12-27, Tommy re Cooper Flagg; next_season_path_validate.py / _validate2.py, forward-only 2014-26). This season and next move toward CORRECTED DELCO
+# plus an age term (up under 25, down past 29); the season after is half this, half the old rule; four seasons on and later keep the old rule (the fix failed there).
+# The target includes his triple-double bonus this season; productive stars 35+ keep the old rule for later seasons (the age term cut them ~3 too far, _validate3.py).
+# Not used for players re-anchored after a missed season or for deep-bench levels (both untested). YOUNG_FIX=1 turns it on.
+_YF = {}
+if os.environ.get("YOUNG_FIX", "0") == "1" and _RISER_ON:
+    _YF = {int(h): v for h, v in json.loads((D / "career_age_fix.json").read_text(encoding="utf-8"))["h"].items()}
+    _tq = pd.read_csv(D / "kalman_input.csv", usecols=["PLAYER_ID", "SEASON", "MIN", "TD3"])
+    _TD = (3 * _tq[(_tq["MIN"] > 0) & (_tq["SEASON"] == f"{ROOKIE_CLASS}-{str(ROOKIE_CLASS + 1)[2:]}")].groupby("PLAYER_ID")["TD3"].mean()).to_dict()
+_stale_gap = live["stale_gap"].fillna(0).to_numpy() if "stale_gap" in live.columns else np.zeros(len(live))
 for i, pid in enumerate(live["PLAYER_ID"]):
     pid = int(pid)
     if pid not in _dl.index or int(_dl.loc[pid, "count"]) < VET_IN_N or np.isnan(E_v[i, 0]):
@@ -401,7 +411,17 @@ for i, pid in enumerate(live["PLAYER_ID"]):
         if h == 1 and _RISER_ON:
             wh, tgt_ = 0.7, max(0.0, s_ + float(_RA.get(pid, 0.0)))
         if not np.isnan(E_v[i, h - 1]):
-            E_v[i, h - 1] = max(E_v[i, h - 1] + wh * (tgt_ - E_v[i, h - 1]), 0.0)
+            _p = float(E_v[i, h - 1])
+            _new = _p + wh * (tgt_ - _p)
+            _sc = max(0.0, s_ + float(_RA.get(pid, 0.0)))
+            if h in _YF and not _stale_gap[i] and max(_p, _sc) >= 18:
+                _sc += float(_TD.get(pid, 0.0))
+                _c, _st, _ag = _YF[h]["coef"], _YF[h]["strength"], float(live_age_next[i])
+                _alt = _p + (_sc - _p) * (_c[0] + _c[1] * n / (n + 25)) + _c[2] * min(max(25 - _ag, 0), 6) + _c[3] * min(max(_ag - 29, 0), 8)
+                if h > 1:
+                    _st *= 1 - min(max((_sc - 34) / 4, 0.0), 1.0) * min(max(_ag - 34, 0.0), 1.0)
+                _new = _st * _alt + (1 - _st) * _new
+            E_v[i, h - 1] = max(_new, 0.0)
     if abs(d0) >= 8:
         print(f"  vet in-season: {live.loc[i, 'player'] if 'player' in live.columns else pid} {n} games, season DELCO {s_:5.1f}: path {before} -> {E_v[i, :3].round(1).tolist()}")
 elite_p = (pr_pick <= 5) & (pr_age <= 21.5)
