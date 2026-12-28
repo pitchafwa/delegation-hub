@@ -157,6 +157,7 @@ try:
         run("trade_odds", "pull_trade_odds.py")           # Kalshi's NBA trade markets (2026-12-23): private, data/trade_odds/ only; refresh-model.yml copies it to R2; non-critical
         run("trade_marks", "pull_trade_marks.py")         # "on the block" / "untouchable" marks managers set on ESPN (2026-12-28): private, same route; non-critical
         run("trade_offers", "pull_trade_offers.py")       # offers other owners made (2026-12-28): private, same route; non-critical
+        run("watch_counts", "pull_watch_counts.py")       # how many teams watch each player on ESPN (2026-12-28): private data/watch_counts/, log only; non-critical
     else:
         finish(False, "model chain failed; nothing published")
         sys.exit(1)
