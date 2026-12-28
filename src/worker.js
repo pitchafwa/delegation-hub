@@ -278,6 +278,7 @@ export default {
     if (url.pathname === '/api/watch') return watch(request, env);
     if (url.pathname === '/api/watch/read') return watchRead(request, env);
     if (url.pathname === '/api/trade-odds') return privateFile(request, env, 'private/trade_odds.json');
+    if (url.pathname === '/api/trade-offers') return privateFile(request, env, 'private/trade_offers.json');
     if (url.pathname === '/api/trade-marks') return privateFile(request, env, 'private/trade_marks.json');
     if (url.pathname === '/api/talks/read') return talksRead(request, env);
     if (url.pathname.startsWith('/api/')) return json({ error: 'not found' }, 404);
