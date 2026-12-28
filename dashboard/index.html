@@ -2614,7 +2614,7 @@ function renderWeek(){
   { const dl=pane.querySelector('details.doLater'); if(dl) dl.addEventListener('toggle',()=>{ DO_LATER_OPEN=dl.open; }); }
   pane.querySelectorAll('.muChip').forEach(b=>b.addEventListener('click',()=>{ MU_DAY=b.dataset.mud; MU_PICKED=true; const y=window.scrollY; renderWeek(); window.scrollTo(0,y); }));
   pane.querySelectorAll('.faTabs button').forEach(b=>b.addEventListener('click',()=>{ pane.querySelectorAll('.faTabs button').forEach(x=>x.setAttribute('aria-selected',String(x===b))); pane.querySelectorAll('.faPanel').forEach(pn=>pn.hidden=pn.dataset.fap!==b.dataset.fat); }));
-  clLoad().then(()=>fillDrops(pane));
+  Promise.all([clLoad(),wtLoad()]).then(()=>{ fillDrops(pane); wtRows(pane); });
   fillSetLineup();
   document.getElementById('weekSel').addEventListener('change',e=>{weekTeam=+e.target.value; renderWeek();});
   const wa=document.getElementById('weekAfterCb'); if(wa) wa.addEventListener('change',e=>{weekAfter=e.target.checked; renderWeek();});
@@ -3207,6 +3207,7 @@ function openPlayerCard(name,pushHistory=true){
   if(!NTO) ntoLoad().then(()=>{ if(PC_OPEN===name&&ntoFor(P?P.name:name)) openPlayerCard(name,false); });
   fillNews(panel);
   if(P) wlCard(panel,P.name);
+  if(P) wtLoad().then(()=>{ if(PC_OPEN===name) wtCard(panel,P); });
   const ta=panel.querySelector('.tgNoteIn'); if(ta) ta.addEventListener('change',tgChange);
   panel.querySelectorAll('.tgcb').forEach(cb=>cb.addEventListener('change',tgChange));
   if(pushHistory) panel.scrollTop=0;
@@ -3852,6 +3853,15 @@ function slRender(pv,isExample){
         <div class="hint" style="margin-top:.4rem">The token can only start GitHub workflows in this repository. Your ESPN login is never in the page or the token: it stays in GitHub's repository secrets.</div></div></details>
 `;
 }
+/* WATCH LISTS (2026-12-28, Tommy): how many OTHER teams in our league have a player on their ESPN watch list (/api/watch-counts, private, once a day; ESPN never says which teams).
+   Filled in after the page draws: player card, free agent rows on Today, trade sheet. */
+let WT={}, WT_P=null;
+function wtLoad(){ return WT_P||(WT_P=fetch('/api/watch-counts',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{ if(j&&j.n&&Date.now()-Date.parse(j.generated)<3*864e5) WT=j.n; })); }
+const wtTxt=id=>{ const n=WT[id]; return n?`On ${n} watch list${n===1?'':'s'}`:''; };
+function wtRows(pane){ pane.querySelectorAll('.faPanel .faRow').forEach(r=>{ const s=r.querySelector('.pName'), P=s&&!r.querySelector('.wtN')&&findPlayer(s.dataset.pc), t=P&&wtTxt(P.espnId); if(!t) return;
+  let b=r.querySelector('.faSub'); if(!b){ b=document.createElement('span'); b.className='faSub'; r.querySelector('.faName').appendChild(b); }
+  const w=document.createElement('span'); w.className='wtN'; w.textContent=(b.textContent?' · ':'')+t; b.appendChild(w); }); }
+function wtCard(panel,P){ const s=panel.querySelector('.pc2Meta'), t=wtTxt(P.espnId); if(!s||!t||panel.querySelector('.pc2 .wtN')) return; const w=document.createElement('div'); w.className='pc2Meta wtN'; w.textContent=t; s.after(w); }
 /* LIKELY DROPS (2026-12-28, Tommy): the player an owner named as his drop in a claim that was lost or canceled in the last two weeks, while he is still on that roster in the
    plan's own rosters (they refresh through the day). named_drop_study.py: 36 of 44 were dropped within 14 days. */
 function fillDrops(pane){
@@ -4360,7 +4370,7 @@ async function renderTrades(){
   if(TB===null){ pane.innerHTML='<div class="hint" style="padding:1rem">Loading trades...</div>';
     try{ TB=await (await fetch('trade_board.json',{cache:'no-cache'})).json(); }catch(e){ TB=false; } }
   if(!TB){ pane.innerHTML='<div class="hint" style="padding:1rem">Trade data is not built yet.</div>'; return; }
-  await Promise.all([tkLoad(),ntoLoad(),mkLoad(),ofLoad()]);
+  await Promise.all([tkLoad(),ntoLoad(),mkLoad(),ofLoad(),wtLoad()]);
   const tabs=[['targets','Targets'],['windows','Windows'],['owners','Owners'],['offers','Offers'],['ideas','Ideas'],['mine','My roster'],['analyzer','Analyzer']];
   if(activeView()==='trades') setHash('trades',TCC.view,location.hash==='#trades'||!location.hash.startsWith('#trades'));
   pane.innerHTML=`<div class="tcTabs" role="tablist">${tabs.map(([k,l])=>`<button type="button" role="tab" data-tcv="${k}" aria-selected="${TCC.view===k?'true':'false'}">${l}</button>`).join('')}</div><div id="tcBody"></div><div id="taBox" ${TCC.view==='analyzer'?'':'hidden'}></div>`;
@@ -5130,7 +5140,7 @@ function tcSheet(body){
   const myItems=tcMyPool().filter(x=>!mine||x.id!==T.id);
   const md=x=>TCC.mode[x.k||x.id]||'open';
   document.querySelector('#tcPanel .tcH').textContent=T.n+(S?' + '+S.n:'');
-  body.innerHTML=`<div class="hint" style="font-size:.875rem">${esc([T.pos,T.nba,mine?'your team':'on '+T.t].filter(Boolean).join(' · '))}${T.out?' · out':''}</div>
+  body.innerHTML=`<div class="hint" style="font-size:.875rem">${esc([T.pos,T.nba,mine?'your team':'on '+T.t,wtTxt(T.id)].filter(Boolean).join(' · '))}${T.out?' · out':''}</div>
     ${tcTagsOf(T).length||(!mine&&tkTagFor(T))?`<div class="tcTags" style="margin:.4rem 0">${mine?'':tkTagFor(T)}${tcTagsOf(T).map(t=>tcTag(t[0])).join('')}</div>`:''}
     <div class="tcTiles">${tiles.map(([l,v])=>`<div><span>${l}</span><b>${v}</b></div>`).join('')}</div>
     ${tcTagsOf(T).length?`<ul class="tcWhy">${tcTagsOf(T).map(t=>`<li><b>${esc(t[0])}:</b> ${esc(t[1])}</li>`).join('')}</ul>`:''}

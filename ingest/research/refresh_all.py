@@ -158,7 +158,7 @@ try:
         run("trade_marks", "pull_trade_marks.py")         # "on the block" / "untouchable" marks managers set on ESPN (2026-12-28): private, same route; non-critical
         run("trade_offers", "pull_trade_offers.py")       # offers other owners made (2026-12-28): private, same route; non-critical
         run("claims", "pull_claims.py")                   # claims other owners lost or canceled, and who they'd have dropped (2026-12-28): private, same route; non-critical
-        run("watch_counts", "pull_watch_counts.py")       # how many teams watch each player on ESPN (2026-12-28): private data/watch_counts/, log only; non-critical
+        run("watch_counts", "pull_watch_counts.py")       # how many teams watch each player on ESPN (2026-12-28): private data/watch_counts/, same route; non-critical
     else:
         finish(False, "model chain failed; nothing published")
         sys.exit(1)

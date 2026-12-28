@@ -1,18 +1,20 @@
 """How many teams in our league have each player on their ESPN watch list, once a day (2026-12-28, Tommy: save it now, past days cannot be recovered).
 
 ESPN's player card carries the count (`tradeBlock.teamsWatching`) for every player, free agents and waivers included; which teams is not sent. Many watches are old, so the
-CHANGES are the signal. LOG ONLY: nothing on the site uses it yet.
-PRIVATE like the trade marks: data/watch_counts/ (git-ignored) travels with the cloud's stored model data. Print counts only.
+CHANGES are the signal. The page shows today's count without Tommy's own watch (player card, free agent lists, trade sheet).
+PRIVATE like the trade marks: data/watch_counts/ (git-ignored) travels with the cloud's stored model data;
+latest.json -> refresh-model.yml -> R2 private/watch_counts.json -> /api/watch-counts. Print counts only.
 
   data/watch_counts/log.csv   date, pid, n (teams watching, Tommy's included), mine (1 = on Tommy's own list), tid (team he is on, 0 = none), status.
                               Only players with n > 0: a player missing on a day that is in the log had nobody watching.
+  data/watch_counts/latest.json   {generated, n: {player id: other teams watching}}, only those above 0
 Non-critical step in refresh_all.py.   python research/pull_watch_counts.py   (from ingest/)
 """
 import csv
 import json
 import sys
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -54,6 +56,8 @@ def main():
         w.writeheader()
         w.writerows(log)
     tmp.replace(f)
+    others = {str(r["pid"]): r["n"] - r["mine"] for r in rows if r["n"] > r["mine"]}
+    (OUT / "latest.json").write_text(json.dumps({"generated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "n": others}), encoding="utf-8")
     print(f"{len(n)} players read, {len(rows)} watched; {len({r['date'] for r in log})} days logged")       # counts only: workflow logs are public
 
 

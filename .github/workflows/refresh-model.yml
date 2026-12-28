@@ -105,7 +105,7 @@ jobs:
         if: steps.refresh.outcome == 'success'
         continue-on-error: true
         run: |
-          for n in trade_marks trade_offers claims; do
+          for n in trade_marks trade_offers claims watch_counts; do
             f=ingest/research/data/$n/latest.json
             if [ -f "$f" ]; then aws s3 cp "$f" "s3://$BUCKET/private/$n.json" --content-type application/json --endpoint-url "$R2" --only-show-errors; fi
           done
