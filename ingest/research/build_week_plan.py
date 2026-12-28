@@ -152,6 +152,7 @@ today = datetime.now(ET).date()
 if os.environ.get("PLAN_TODAY"):                       # TEST HOOK: pretend today is this date (e.g. a Sunday) to exercise the lookahead; never set in production
     today = date.fromisoformat(os.environ["PLAN_TODAY"])
 # KEEP / PASS (2026-11-09, Tommy; plan_choice.py, the Do now card's buttons): a kept player of mine can't be suggested as a drop and a passed free agent can't be suggested as an add, until the matchup ends
+import pending_trades as PT
 import plan_choice as PC
 PLAN_CHOICES, _chosen = PC.active(today)
 KEPT, PASSED = set(_chosen["keep"]), set(_chosen["pass"])
@@ -913,21 +914,16 @@ except Exception as ex:
     print("roster bridge skipped:", repr(ex)[:160])
 
 # ---------- PENDING TRADES (2026-12-02, Tommy: "I accepted a trade offer but it doesn't process until Friday ... take it into account in plan, win prob, lineups,
-# title chance"). A trade both teams have accepted sits in ESPN's league review (tradeSettings.revisionHours, 48 here) and executes at the proposal's expirationDate
-# unless the league vetoes it (5 votes). Taken as going through: from its first day (the expiry day, or the day after when it executes after that day's first tip,
+# title chance"). A trade both teams have accepted sits in ESPN's league review (tradeSettings.revisionHours, 48 here) and executes that long after the yes
+# unless the league vetoes it (5 votes); pending_trades.py tells it from an open offer. Taken as going through: from its first day (the execution day, or the day after when it executes after that day's first tip,
 # since rosters lock at the first tip) each player counts for his new team; the day before is his last day on the old one; a DROP in the trade leaves the day
 # before too. Applies to every team, so the opponent's projection, the lineups, the live win chance (it reads this plan) and the season forecast behind the
 # title odds (build_schedule_plan.py reads "from"/"until" on week_plan.json roster rows) all see the trade. PENDING_TRADES=0 turns it off.
 PENDING_TRADES = []
 if os.environ.get("PENDING_TRADES", "1") != "0":
     try:
-        _pt2 = lg.espn_request.league_get(params={"view": ["mPendingTransactions", "mTransactions2"]})
         _tm_by_id = {t.team_id: t for t in lg.teams}
-        for tx in _pt2.get("transactions") or []:
-            acts = tx.get("teamActions") or {}
-            if tx.get("type") != "TRADE_PROPOSAL" or tx.get("status") != "PENDING" or not tx.get("expirationDate") or not acts or any(v != "ACCEPTED" for v in acts.values()):
-                continue
-            exe = datetime.fromtimestamp(tx["expirationDate"] / 1000, timezone.utc)
+        for tx, exe in PT.fetch(lg):                           # accepted ones only: an open offer changes nothing
             eff = exe.astimezone(ET).date()
             _tips = [datetime.fromisoformat(v.replace("Z", "+00:00")) for v in games.get(eff, {}).values()]
             if _tips and min(_tips) <= exe:
@@ -951,7 +947,7 @@ if os.environ.get("PENDING_TRADES", "1") != "0":
                     src["until"], src["_trade_out"] = min(src.get("until") or eff, eff - timedelta(days=1)), True
                     words.append(f"{src['name']} dropped by {_tm_by_id[ft].team_abbrev}")
             if words:
-                PENDING_TRADES.append({"from": eff.isoformat(), "executes": exe.isoformat(timespec="minutes"), "teams": sorted(_tm_by_id[int(k)].team_abbrev for k in acts if int(k) in _tm_by_id),
+                PENDING_TRADES.append({"from": eff.isoformat(), "executes": exe.isoformat(timespec="minutes"), "teams": sorted({_tm_by_id[k].team_abbrev for i in tx.get("items", []) for k in (i.get("fromTeamId"), i.get("toTeamId")) if k in _tm_by_id}),
                                        "moves": words})
                 print(f"pending trade (counted from {eff}): " + "; ".join(words))
     except Exception as ex:
