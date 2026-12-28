@@ -1,5 +1,10 @@
 {
- "avail_prev": {},
+ "avail_prev": {
+  "2566769": "FREEAGENT",
+  "4898371": "FREEAGENT",
+  "5041951": "FREEAGENT",
+  "5203685": "FREEAGENT"
+ },
  "benef_sent": {
   "2026-10-23:3032979": 1
  },
@@ -27,6 +32,11 @@
   "3907497": {
    "date": "2026-12-28",
    "espn": "ACTIVE",
+   "official": null
+  },
+  "3978": {
+   "date": "2026-12-28",
+   "espn": "OUT",
    "official": null
   },
   "4065648": {
@@ -79,11 +89,6 @@
    "espn": "OUT",
    "official": "Out"
   },
-  "4683678": {
-   "date": "2026-12-28",
-   "espn": "ACTIVE",
-   "official": null
-  },
   "4997536": {
    "date": "2026-12-28",
    "espn": "ACTIVE",
@@ -112,7 +117,9 @@
  },
  "league_req": "2026-12-19",
  "lu": {},
- "my_drops": {},
+ "my_drops": {
+  "4683678": "2026-12-28"
+ },
  "pickup_sent": {},
  "plan_announced": {
   "4066757:2026-12-28:demar derozan": "2026-12-28",
@@ -121,9 +128,9 @@
   "4431679:2026-12-27:kenrich williams:today": "2026-12-27"
  },
  "plan_rebuild": {
-  "at": "2026-12-28T19:16:05+00:00",
+  "at": "2026-12-28T19:23:46+00:00",
   "sig": "3978,6430,3133626,3135045,3907497,4065648,4065733,4066328,4277905,4395724,4397040,4431680,4432194,4433083,4433134,4997536,5041939,5041955,5144091",
-  "why": "roster changed: +DeMar DeRozan, -Scoot Henderson"
+  "why": "new free agent(s) to evaluate: Malcolm Brogdon"
  },
  "report_rebuild_sig": "2026-12-27:Darryn Peterson not listed to Out",
  "rosterfix_sent": {},
