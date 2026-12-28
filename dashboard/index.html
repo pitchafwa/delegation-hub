@@ -554,6 +554,8 @@ select{background:var(--surface);color:var(--ink);border:1px solid var(--line-st
   .wnHead{font-weight:700;margin:.4rem 0 .15rem}
   .owCard.wn .tcBtns{margin-top:.6rem} .injH{font-size:1rem;margin:1rem 0 .5rem} .injH:first-child{margin-top:.2rem} .injNm{font-size:1rem}
   .ofAll summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--ink-soft);font-weight:600} .ofAll .tcDeal{padding:.5rem 0;border-top:1px solid var(--line);font-size:.875rem} .ofParts small{font-size:.8rem}
+  .ofCtl{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:space-between;margin:0 0 .8rem} .ofCtl select{min-height:44px;max-width:100%}
+  .ofCard .tcDeal{margin-top:.4rem;font-size:.875rem} .wnKind.ofSt.s-accepted{--tt:var(--good)} .wnKind.ofSt.s-declined{--tt:var(--warn)} .wnKind.ofSt.s-withdrawn,.wnKind.ofSt.s-expired{--tt:var(--ink-soft)}
   .injRest{margin-top:.8rem} .injRest summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--ink-soft);font-weight:600}
   .wnBody{color:var(--ink-soft)}
   .tcTabs button{border:0;min-height:44px;background:var(--surface);color:var(--ink-soft);font:inherit;font-size:.875rem;cursor:pointer}
@@ -2784,7 +2786,7 @@ function setHash(v,extra,replace){   // every tab has its own address (#teams, #
   if(location.hash===h||(!extra&&location.hash.startsWith('#'+v+'/'))) return;
   try{ (replace?history.replaceState:history.pushState).call(history,null,'',h); }catch(e){}
 }
-const TC_VIEWS=['targets','windows','owners','ideas','mine','analyzer'];
+const TC_VIEWS=['targets','windows','owners','offers','ideas','mine','analyzer'];
 function applyHash(){
   const m=location.hash.replace(/^#/,'').split('/'); let v=m[0];
   // a group's name (#players, #league, #today) opens its first page instead of doing nothing (design review F11)
@@ -4216,6 +4218,22 @@ function ofOwner(tid){
   return `${w.length?`<div class="owH">Wants</div><div class="tcParts ofParts">${w.map(li).join('')}</div>`:''}${s.length?`<div class="owH">Has offered</div><div class="tcParts ofParts">${s.map(li).join('')}</div>`:''}
     ${!L.length?'':`<details class="ofAll"><summary>Offers they’ve made · ${L.length}</summary>${L.map(o=>`<div class="tcDeal"><span class="lbl">${tkDay(o.d)}</span><span>to ${esc(ofTm(o.to))}${o.how==='declined'?' · declined':''}</span><span class="lbl">Gave</span><span>${o.give.map(i=>esc(nm(i))).join(' + ')||'nothing'}</span><span class="lbl">Asked for</span><span>${o.get.map(i=>esc(nm(i))).join(' + ')||'nothing'}</span></div>`).join('')}</details>`}`;
 }
+/* Trades > Offers (2026-12-28, Tommy): every offer whose players we know, his own and completed trades too, open ones first. OF.list comes ready from the Worker. */
+const OF_ST=[['open','Open'],['accepted','Accepted'],['declined','Declined'],['withdrawn','Withdrawn'],['expired','Expired']], OFV={st:'all',tm:'all'};
+function ofView(body){
+  const all=OF.list||[]; if(!all.length){ body.innerHTML='<div class="hint" style="padding:1rem;text-align:center">No offers to show.</div>'; return; }
+  const at=new Map(TB.players.map(p=>[p.id,p])), me=TB.me_id, nmT=t=>t===me?'You':tkAb(t), has=o=>OFV.tm==='all'||o.by===+OFV.tm||o.to===+OFV.tm;
+  const T=[...new Set(all.flatMap(o=>[o.by,o.to]))].sort((a,b)=>(b===me)-(a===me)||String(tkAb(a)).localeCompare(tkAb(b)));
+  const inT=all.filter(has), n=k=>inT.filter(o=>k==='all'||o.how===k).length; if(OFV.st!=='all'&&!n(OFV.st)) OFV.st='all';
+  const pl=l=>l.map(i=>{ const p=at.get(i); return p?`<span class="pName" data-pc="${esc(p.n)}" tabindex="0" role="button">${esc(p.n)}</span>`:esc(OF.names[i]||'a player no longer listed'); }).join(' + ')||'no players';
+  const L=inT.filter(o=>OFV.st==='all'||o.how===OFV.st), lab=Object.fromEntries(OF_ST);
+  body.innerHTML=`<div class="ofCtl"><div class="tcChips">${[['all','All'],...OF_ST].filter(([k])=>k==='all'||n(k)).map(([k,l])=>`<button type="button" class="tcF" data-ofst="${k}" aria-pressed="${OFV.st===k}">${l} ${n(k)}</button>`).join('')}</div>
+      <select id="ofTm" aria-label="Team"><option value="all">All teams</option>${T.map(t=>`<option value="${t}"${String(t)===OFV.tm?' selected':''}>${esc(nmT(t))}</option>`).join('')}</select></div>
+    <div class="owList">${L.map(o=>`<article class="owCard ofCard"><div class="owHd"><b>${esc(nmT(o.by))} ${o.unk?'and':'to'} ${esc(o.to===me&&!o.unk?'you':nmT(o.to))}</b><span><span class="wnKind ofSt s-${o.how}">${lab[o.how]||esc(o.how)}</span> <span class="hint">${o.how==='open'?'since ':''}${tkDay(o.how==='open'?o.d:o.end||o.d)}</span></span></div>
+      <div class="tcDeal"><span class="lbl">${o.unk?esc(nmT(o.by)):'Gave'}</span><span>${pl(o.give)}</span><span class="lbl">${o.unk?esc(nmT(o.to)):'Asked for'}</span><span>${pl(o.get)}</span></div></article>`).join('')}</div>`;
+  body.querySelectorAll('[data-ofst]').forEach(b=>b.addEventListener('click',()=>{ OFV.st=b.dataset.ofst; ofView(body); const f=body.querySelector(`[data-ofst="${OFV.st}"]`); if(f) f.focus(); }));
+  body.querySelector('#ofTm').addEventListener('change',e=>{ OFV.tm=e.target.value; ofView(body); body.querySelector('#ofTm').focus(); });
+}
 /* reasons for a deal on screen */
 function ofWhy(give,get,tid){ const X=ofIx(), yes=[], of=(l,f)=>l.filter(x=>!x.pick&&f(x)).map(x=>x.n);
   const w=of(give,x=>X.want.some(e=>e.by===tid&&e.id===x.id)), s=of(get,x=>{ const e=X.shop.get(x.id); return e&&e.by===tid; });
@@ -4343,7 +4361,7 @@ async function renderTrades(){
     try{ TB=await (await fetch('trade_board.json',{cache:'no-cache'})).json(); }catch(e){ TB=false; } }
   if(!TB){ pane.innerHTML='<div class="hint" style="padding:1rem">Trade data is not built yet.</div>'; return; }
   await Promise.all([tkLoad(),ntoLoad(),mkLoad(),ofLoad()]);
-  const tabs=[['targets','Targets'],['windows','Windows'],['owners','Owners'],['ideas','Ideas'],['mine','My roster'],['analyzer','Analyzer']];
+  const tabs=[['targets','Targets'],['windows','Windows'],['owners','Owners'],['offers','Offers'],['ideas','Ideas'],['mine','My roster'],['analyzer','Analyzer']];
   if(activeView()==='trades') setHash('trades',TCC.view,location.hash==='#trades'||!location.hash.startsWith('#trades'));
   pane.innerHTML=`<div class="tcTabs" role="tablist">${tabs.map(([k,l])=>`<button type="button" role="tab" data-tcv="${k}" aria-selected="${TCC.view===k?'true':'false'}">${l}</button>`).join('')}</div><div id="tcBody"></div><div id="taBox" ${TCC.view==='analyzer'?'':'hidden'}></div>`;
   pane.querySelectorAll('[data-tcv]').forEach(b=>b.addEventListener('click',()=>{ TCC.view=b.dataset.tcv; TCC.sel=null; renderTrades(); }));
@@ -4352,6 +4370,7 @@ async function renderTrades(){
   else if(TCC.view==='mine') tcBoard(body,true);
   else if(TCC.view==='ideas') tcIdeasView(body);
   else if(TCC.view==='owners') ownView(body);
+  else if(TCC.view==='offers') ofView(body);
   else if(TCC.view==='windows') winView(body);
   else { body.innerHTML=''; taInit(); }
   tcDraw();
@@ -5013,8 +5032,8 @@ function winList(){
     out.push({s:14+(p.lvl>=35?4:0),kind:'On the block',t,head:`${t.ab} put ${p.n} on the block on ${tkDay(m.since)}`,body:`DELCO ${f1(p.delco)}, averaging ${f1(p.avg)}.`,pid:p.id}); }
   // the declined-offer watcher's first real catch between two other teams (2026-12-28, Tommy asked to be told)
   const pf=OF.proof||{};
-  if(pf.caught&&tkAge(pf.caught)<=MK_NEW) out.push({s:40,kind:'Offers',t:null,head:'First declined offer between two other teams caught',body:`Caught ${tkDay(pf.caught)}. It’s under Owners, marked declined.`});
-  else if(pf.open&&!pf.caught&&tkAge(pf.open)<=MK_NEW) out.push({s:40,kind:'Offers',t:null,head:'First open offer between two other teams spotted',body:`Seen ${tkDay(pf.open)}. If it’s declined, the players will show under Owners.`});
+  if(pf.caught&&tkAge(pf.caught)<=MK_NEW) out.push({s:40,kind:'Offers',t:null,head:'First declined offer between two other teams caught',body:`Caught ${tkDay(pf.caught)}. It’s under Offers.`});
+  else if(pf.open&&!pf.caught&&tkAge(pf.open)<=MK_NEW) out.push({s:40,kind:'Offers',t:null,head:'First open offer between two other teams spotted',body:`Seen ${tkDay(pf.open)}. It’s under Offers.`});
   // falling keeper prices on other teams (same horizon, last ~7 days)
   if(X.kh&&X.kh.v&&X.kh.dates&&D&&D.players){ const ds=X.kh.dates, n=ds.length-1, ago=new Date(Date.parse(ds[n])-7*864e5).toISOString().slice(0,10);
     let i0=-1; for(let i=0;i<n;i++) if(ds[i]<=ago&&(X.kh.hz||[])[i]===(X.kh.hz||[])[n]) i0=i;
