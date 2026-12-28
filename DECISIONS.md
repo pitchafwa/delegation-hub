@@ -54,6 +54,7 @@ Standing rules. BACKLOG.md has the build history and study results; add to this 
 - The AI only sorts a pasted conversation into tags, which Tommy confirms before saving; it gives no numbers or advice. The page finds the player names and the owner itself first. Model: gpt-oss-120b on Workers AI (free tier), because Ask's llama-3.3-70b mixed up who said what.
 - The morning board, Target scores and Ideas are still built without talks; the page marks ideas an owner has ruled out. Since 2026-12-25 the page also lowers or raises a player's Target score for what his owner has said.
 - Target score (2026-12-25) is about the player himself: the best one-for-him deal, times how likely it is. Trade math uses season DELCO with recent form fading over the coming weeks, never today's level through March.
+- **ESPN trade marks (2026-12-28, Tommy).** On the block raises interest a little; untouchable is a higher price, never a no, because owners do offer players they marked. Anything the owner told Tommy about the player replaces the mark. No mark means nothing (most owners never use them), and a mark stops counting when the player changes teams (ESPN leaves it behind). Private like the trade odds: never in the repo, page files or logs. No phone alert.
 
 ## Alerts, controls, UI
 - Phone alerts only when there is something to do; everything else quietly rebuilds the plan (10-23). One alert per problem, units "pts", deadlines are the day's first tip for adds, drops and IR.

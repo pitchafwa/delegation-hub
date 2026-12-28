@@ -97,6 +97,14 @@ jobs:
           f=ingest/research/data/trade_odds/latest.json
           if [ -f "$f" ]; then aws s3 cp "$f" "s3://$BUCKET/private/trade_odds.json" --content-type application/json --endpoint-url "$R2"; fi
 
+      - name: ESPN trade marks for the site (private)
+        # "on the block" / "untouchable" (2026-12-28): same rule as the trade odds, served at /api/trade-marks. Never committed or printed.
+        if: steps.refresh.outcome == 'success'
+        continue-on-error: true
+        run: |
+          f=ingest/research/data/trade_marks/latest.json
+          if [ -f "$f" ]; then aws s3 cp "$f" "s3://$BUCKET/private/trade_marks.json" --content-type application/json --endpoint-url "$R2" --only-show-errors; fi
+
       - name: Run log
         if: always()
         uses: actions/upload-artifact@v4
