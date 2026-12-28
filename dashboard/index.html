@@ -4142,14 +4142,14 @@ function mkLoad(){
 }
 const mkFor=p=>{ const m=MK.get(p.id); return m&&m.tid===p.tid?m:null; };      // a mark dies when he changes teams
 const tcTagsOf=p=>{ const m=mkFor(p), o=ofTags(p); return m||o.length?[...(m?[[MK_L[m.m],`Marked on ESPN by ${p.tid===TB.me_id?'you':p.t}${m.since?`, ${tkDay(m.since)}`:''}.`]]:[]),...o,...p.tags]:p.tags; };
-/* OFFERS (2026-12-28, Tommy): what other owners tried and did not get done, from the hub's Worker (/api/trade-offers, private). Three 0-100 scores, shown only: they do not
-   change the Target score, prices or suggestions.   wants (owner, player) · shopping (owner, his own player) · demand (player, all owners but Tommy).
+/* OFFERS (2026-12-28, Tommy): what other owners tried and did not get done, from the hub's Worker (/api/trade-offers, private). Three 0-100 scores; they move what ONE owner
+   thinks a player is worth (opFill), never the league price.   wants (owner, player) · shopping (owner, his own player) · demand (player, all owners but Tommy).
    One try = one partner on one day, worth half after OF_HALF days; a player asked for beside a pricier one counts half. In demand, an owner's repeat tries add little: more
    owners matter more. ESPN hides declined and open offers between others, so no score means nothing seen, not nothing there. */
 let OF={offers:[],names:{}}, OF_P=null, OF_IX=null;
 const OF_HALF=45, OF_TAG=50, ofPct=w=>Math.round(100*(1-Math.exp(-w/2)));
 function ofLoad(){
-  return OF_P||(OF_P=fetch('/api/trade-offers',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{ if(j&&Array.isArray(j.offers)&&Date.now()-Date.parse(j.generated)<3*864e5) OF=j; OF_IX=null; }));
+  return OF_P||(OF_P=fetch('/api/trade-offers',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{ if(j&&Array.isArray(j.offers)&&Date.now()-Date.parse(j.generated)<3*864e5) OF=j; OF_IX=null; TK_IX.clear(); }));
 }
 function ofIx(){
   if(OF_IX) return OF_IX;
@@ -4165,7 +4165,22 @@ function ofIx(){
   const want=fin(T.want), shop=fin(T.shop), dem=new Map();
   for(const e of want){ let d=dem.get(e.id); if(!d) dem.set(e.id,d={w:0,by:[]}); d.w+=Math.min(e.w,1)+0.25*Math.max(e.w-1,0); d.by.push(e); }
   for(const d of dem.values()) d.s=ofPct(d.w);
-  return OF_IX={want,shop:new Map(shop.map(e=>[e.id,e])),shops:shop,dem};
+  const held=new Map();      // tries the current owner turned down or let lapse, by how many teams
+  for(const e of want){ const p=at.get(e.id); let w=0; for(const [t,x] of e.tries) if(+t.split('|')[0]===p.tid) w+=x; if(w){ const h=held.get(e.id)||{n:0,w:0}; h.n++; h.w+=Math.min(w,1); held.set(e.id,h); } }
+  return OF_IX={held,want,shop:new Map(shop.map(e=>[e.id,e])),shops:shop,dem};
+}
+/* ONE OWNER'S PRICES (2026-12-28, Tommy: offers and marks say how THAT owner sees a player, not what the league thinks). On top of the league price, used only in trade
+   likelihood and the Target score. Judgment calls: his own player on the block 10% less, or up to 10% less the more he has offered him (the lower of the two, never both);
+   up to 8% more when two or more teams tried to get the player from him and failed; Tommy's player up to 15% more the harder this owner has chased him.
+   Whatever the owner said himself about a player replaces all of it. */
+const OP={move:0.10,held:0.08,want:0.15};
+function opFill(x,tid){
+  const X=ofIx(); x.sell=new Map(); x.buy=new Map();
+  for(const p of TB.players){ if(p.tid!==tid||x.no.has(p.id)||x.later.has(p.id)||x.open.has(p.id)) continue;
+    const s=X.shop.get(p.id), h=X.held.get(p.id), m=(1-OP.move*Math.max(x.block.has(p.id)?1:0,s?s.s/100:0))*(h&&h.n>1?1+OP.held*ofPct(h.w)/100:1);
+    if(Math.abs(m-1)>=0.005) x.sell.set(p.id,m); }
+  for(const e of X.want) if(e.by===tid&&!x.want.has(e.id)&&!x.pass.has(e.id)) x.buy.set(e.id,1+OP.want*e.s/100);
+  if(x.sell.size||x.buy.size) x.any=true;
 }
 const ofShop=p=>ofIx().shop.get(p.id)||null, ofDem=p=>ofIx().dem.get(p.id)||null;
 const ofX=n=>n===1?'once':n===2?'twice':n+' times', ofTm=t=>t===TB.me_id?'you':tkAb(t), ofAnd=a=>a.length<3?a.join(' and '):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
@@ -4357,9 +4372,16 @@ function tcToAnalyzer(i){
   renderTrades().then(()=>{ const p=document.getElementById('tradesPane'); if(p) p.scrollIntoView({block:'start'}); });
 }
 /* TARGET SCORE, 0-100 (2026-12-25): how much to go after him. `score` is built each morning (build_trade_board.py): the best deal for him alone, fully checked, times how likely it is.
-   What his owner has told Tommy (private) is applied here: won't move = 0, not now = less, open to it = a little more. Without that, his ESPN mark: untouchable = less, on the block = a little more. */
-const tcScoreRaw=p=>{ if(!p.score) return null; const k=tkIx(p.tid), x=p.score.x; return k.no.has(p.id)?Math.min(0,x):x*(x>0?(k.later.has(p.id)||k.unt.has(p.id)?0.6:(k.open.has(p.id)?1.15:(k.block.has(p.id)?1.1:1))):1); };
+   What his owner has told Tommy (private) is applied here: won't move = 0, not now = less, open to it = a little more. An untouchable mark on ESPN = less.
+   Offers and the on-the-block mark work through this owner's own prices (tcOwn). */
+const tcChance=r=>Math.min(1,Math.max(0.3,0.65+0.35*(r-1)/0.3));      // build_trade_board.py chance(), carried on below an even deal
+/* the scored deal at this owner's own prices instead of the league's: how much likelier or less likely that makes it */
+function tcOwn(p){ const k=tkIx(p.tid), L=TB.params.lp, same={fit:1,band:p.score.band}; if(!k.any||!(p.pv>0)) return same; const g=p.score.give.map(n=>/^PICK:/.test(n)?TB.picks.find(x=>x.k===n):TB.players.find(q=>q.n===n&&q.tid===TB.me_id)); if(!g.every(Boolean)) return same;
+  const e=1+TB.params.lp.keeper_endow, r0=tcSide(g.map(x=>x.pv))/(p.pv*(p.t5?e:1)), r1=tcSide(g.map(x=>x.pv*tkMult(k,x)))/(p.pv*(p.t5&&!k.block.has(p.id)?e:1)*(k.sell.get(p.id)||1));
+  return Math.abs(r1/r0-1)<0.001?same:{fit:tcChance(r1)/tcChance(r0),band:r1>=L.likely?'likely':r1>=L.possible?'possible':'unlikely'}; }
+const tcScoreRaw=p=>{ if(!p.score) return null; const k=tkIx(p.tid), x=p.score.x; return k.no.has(p.id)?Math.min(0,x):x*(x>0?tcOwn(p).fit*(k.later.has(p.id)||k.unt.has(p.id)?0.6:(k.open.has(p.id)?1.15:1)):1); };
 const tcScore=p=>{ const x=tcScoreRaw(p); return x==null?null:(x<=0?0:Math.round(100*(1-Math.exp(-x/TB.params.score_scale)))); };
+const opRow=(p,k)=>{ const m=k.sell.get(p.id); if(!m||Math.abs(m-1)<0.01) return ''; const d=Math.round(100*(m-1)); return `<div><span>${esc(p.t)} likely sees his price</span><b class="${d<0?'up':'down'}">${Math.abs(d)}% ${d<0?'lower':'higher'}</b></div>`; };
 function tcScoreHtml(p){
   const s=p.score; if(!s) return '';
   const k=tkIx(p.tid), said=k.no.has(p.id)?['Owner has said no','down']:k.later.has(p.id)?['Owner said not now','down']:k.open.has(p.id)?['Owner is open to moving him','up']:null;
@@ -4370,7 +4392,7 @@ function tcScoreHtml(p){
     ${gap!=null?row('DELCO vs price',sg(gap,' a game'),gap>=1?'up':gap<=-1?'down':''):''}
     ${row(`${esc(p.t)} without him`,s.sp>=1.03?'Has cover':s.sp<=0.97?'Would be short':'About usual',s.sp>=1.03?'up':s.sp<=0.97?'down':'')}
     ${row(`Deal for ${esc(p.t)}`,s.them>=-0.5?'Fair or better':s.them>=-2?'Slightly worse off':'Clearly worse off',s.them>=-0.5?'up':s.them>=-2?'':'down')}
-    ${row('Owner says yes',s.band==='likely'?'Likely':'Possible',s.band==='likely'?'up':'')}${said?row('From your talks',said[0],said[1]):k.unt.has(p.id)?row('On ESPN','Untouchable','down'):k.block.has(p.id)?row('On ESPN','On the block','up'):''}</div>
+    ${(b=>row('Owner says yes',b==='likely'?'Likely':b==='possible'?'Possible':'Unlikely',b==='likely'?'up':b==='unlikely'?'down':''))(tcOwn(p).band)}${said?row('From your talks',said[0],said[1]):k.unt.has(p.id)?row('On ESPN','Untouchable','down'):k.block.has(p.id)?row('On ESPN','On the block','up'):''}${opRow(p,k)}</div>
     <div class="hint" style="margin:.3rem 0 .5rem">Based on ${esc(s.give.map(n=>/^PICK:/.test(n)?tcPickName(n,false):n).join(' + '))} for ${esc(p.n)}</div>`;
 }
 function tcRow(p,mine){
@@ -4473,14 +4495,14 @@ function tkIx(tid){
     refused:of.filter(o=>o.by==='me'&&o.res==='passed'),theirs:of.filter(o=>o.by==='them'&&o.res!=='passed')};
   x.unt=new Set(); x.block=new Set();      // ESPN marks, only where the owner has said nothing himself
   for(const m of MK.values()) if(m.tid===tid&&!x.no.has(m.id)&&!x.later.has(m.id)&&!x.open.has(m.id)){ const p=tcBase().byId.get(m.id); if(p&&p.tid===tid){ x[m.m].add(m.id); x.any=true; } }
-  TK_IX.set(tid,x); return x;
+  opFill(x,tid); TK_IX.set(tid,x); return x;
 }
 const tkKey=x=>x.pick?x.k:x.id, tkSame=(a,b)=>a.length===b.length&&a.every(k=>b.includes(k));
-const tkMult=(k,x)=>{ const i=tkKey(x); if(k.pass.has(i)) return TK_W.pass; if(k.want.has(i)) return TK_W.want; return !x.pick&&(x.slots||[]).some(s=>k.wantpos.has(s))?TK_W.wantpos:1; };
+const tkMult=(k,x)=>{ const i=tkKey(x); if(k.pass.has(i)) return TK_W.pass; if(k.want.has(i)) return TK_W.want; return Math.max(k.buy.get(i)||1,!x.pick&&(x.slots||[]).some(s=>k.wantpos.has(s))?TK_W.wantpos:1); };
 const tkPosTxt=p=>{ const s=p.join(); return {'SF,PF':'forwards','PG,SG':'guards','PF,C':'bigs','C':'centers'}[s]||p.join('/'); };
 /* what a player costs from this owner today: league price, up by half on a "not now", and always above anything already turned down for him alone */
 const tkWas=(k,o)=>tcSide(o.give.map(tkItem).filter(Boolean).map(x=>x.pv*tkMult(k,x)));
-function tkPrice(k,x){ if(x.pick) return x.pv; const i=tkKey(x); let v=x.pv*(x.t5&&!k.open.has(i)&&!k.block.has(i)?1+TB.params.lp.keeper_endow:1)*(k.later.has(i)||k.unt.has(i)?TK_W.later:1);
+function tkPrice(k,x){ if(x.pick) return x.pv; const i=tkKey(x); let v=x.pv*(x.t5&&!k.open.has(i)&&!k.block.has(i)?1+TB.params.lp.keeper_endow:1)*(k.later.has(i)||k.unt.has(i)?TK_W.later:1)*(k.sell.get(i)||1);
   for(const o of k.refused) if(o.get.length===1&&o.get[0]===i) v=Math.max(v,TK_W.refused*tkWas(k,o)); return v; }
 /* a reason this owner has already ruled the deal out, or null. skip = players Tommy is asking about on purpose (a trade sheet's own target) */
 function tkBlock(give,get,tid,recv,skip){
