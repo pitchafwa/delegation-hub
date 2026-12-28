@@ -4,6 +4,7 @@
 // Ask anything (2026-11-19, Tommy): a language model (Workers AI) only works out WHICH question the hub knows how to answer
 // and fills in its settings. The page then answers from the hub's own numbers (trade engine, daily board, player cards).
 // The model never produces numbers or advice itself. ctx is sent by the page: today's date, my team, my roster, league teams.
+import { tradeOffers, watchOffers } from './offer_watch.js';
 const ASK_LLM = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 const recent = new Map();   // per visitor, this instance only: a light brake on runaway use
 
@@ -269,7 +270,18 @@ async function privateFile(req, env, key) {
   return o ? json(await o.json()) : json({ error: 'not found' }, 404);
 }
 
+// GET /api/trade-offers (2026-12-28): the daily list (pull_trade_offers.py) plus the declined offers this Worker's own timer caught (offer_watch.js). Same rule.
+async function offers(req, env) {
+  if (req.method !== 'GET') return json({ error: 'Use GET' }, 405);
+  const o = env.DATA && await tradeOffers(env);
+  return o ? json(o) : json({ error: 'not found' }, 404);
+}
+
 export default {
+  // every 2 minutes (wrangler.jsonc): look for open trade offers between other teams. Counts only in the log.
+  async scheduled(event, env) {
+    try { console.log('offer watch', JSON.stringify(await watchOffers(env))); } catch (e) { console.error('offer watch failed:', e.message); }
+  },
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === '/api/push') return pushSubs(request, env);
@@ -278,7 +290,7 @@ export default {
     if (url.pathname === '/api/watch') return watch(request, env);
     if (url.pathname === '/api/watch/read') return watchRead(request, env);
     if (url.pathname === '/api/trade-odds') return privateFile(request, env, 'private/trade_odds.json');
-    if (url.pathname === '/api/trade-offers') return privateFile(request, env, 'private/trade_offers.json');
+    if (url.pathname === '/api/trade-offers') return offers(request, env);
     if (url.pathname === '/api/claims') return privateFile(request, env, 'private/claims.json');
     if (url.pathname === '/api/trade-marks') return privateFile(request, env, 'private/trade_marks.json');
     if (url.pathname === '/api/talks/read') return talksRead(request, env);

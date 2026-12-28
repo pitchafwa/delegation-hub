@@ -13,7 +13,7 @@ preseason prediction ledger.
 - Trade talks (what owners told Tommy) live only in R2 `private/talks.json`, behind the site login: never copy them into the repo, logs or a public page.
 - The watch list (players Tommy tagged, notes, graded calls) lives only in R2 `private/watch.json`: same rule. `dashboard/watch_signs.json` is public and covers every player, so it never shows who is tagged; the two meet only in the browser (`WL`/`wl*` code in `index.html`).
 - NBA trade odds (Kalshi) follow the same rule: `pull_trade_odds.py` -> R2 `private/trade_odds.json` -> `/api/trade-odds`. The GitHub Pages backup shows none.
-- ESPN trade marks too: `pull_trade_marks.py` -> R2 `private/trade_marks.json` -> `/api/trade-marks`; other owners' offers: `pull_trade_offers.py` -> `private/trade_offers.json` -> `/api/trade-offers`; their lost and canceled waiver claims: `pull_claims.py` -> `private/claims.json` -> `/api/claims`.
+- ESPN trade marks too: `pull_trade_marks.py` -> R2 `private/trade_marks.json` -> `/api/trade-marks`; other owners' offers: `pull_trade_offers.py` -> `private/trade_offers.json` -> `/api/trade-offers`, which adds the declined ones caught by the Worker's own 2-minute timer (`src/offer_watch.js`; test: `node ingest/research/test_offer_watch.mjs [live]`); their lost and canceled waiver claims: `pull_claims.py` -> `private/claims.json` -> `/api/claims`.
 - `cloudflare/timer/` - the timer Worker that starts the GitHub workflows (schedule in `index.js`).
 - `ingest/research/` - all model and pipeline code. `ledger/` - what the plan projected and suggested.
 - `.github/workflows/` - refreshes, alerts, site buttons, deploy.
@@ -21,6 +21,7 @@ preseason prediction ledger.
 
 ## Not in this repo (by design)
 Raw and third-party data (`ingest/research/data/*`, apart from a few model files listed in `.gitignore`) and secrets (`.env` with `LEAGUE_ID`, `ESPN_S2`, `SWID`; see `ingest/config.py`).
+`pages.yml` copies `ESPN_S2` and `SWID` into the `delegation-hub` Worker at each deploy, so after changing them run that workflow.
 GitHub Actions secrets: `ESPN_S2`, `SWID`, `NTFY_TOPIC`, `CLOUDFLARE_API_TOKEN`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (`ODDS_API_KEY` is referenced but unused). Alerts setup: `alerts/SETUP.md`.
 
 ## What refreshes itself (all in the cloud; times New York)

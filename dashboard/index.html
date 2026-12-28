@@ -4154,7 +4154,8 @@ const tcTagsOf=p=>{ const m=mkFor(p), o=ofTags(p); return m||o.length?[...(m?[[M
 /* OFFERS (2026-12-28, Tommy): what other owners tried and did not get done, from the hub's Worker (/api/trade-offers, private). Three 0-100 scores; they move what ONE owner
    thinks a player is worth (opFill), never the league price.   wants (owner, player) · shopping (owner, his own player) · demand (player, all owners but Tommy).
    One try = one partner on one day, worth half after OF_HALF days; a player asked for beside a pricier one counts half. In demand, an owner's repeat tries add little: more
-   owners matter more. ESPN hides declined and open offers between others, so no score means nothing seen, not nothing there.
+   owners matter more. ESPN hides declined offers between others: the Worker's watcher (src/offer_watch.js) catches the ones left open a
+   few minutes (how:'declined'), so no score means nothing seen, not nothing there. OF.proof = the first days it worked, shown for 10 days as a Windows card.
    A waiver claim he lost or canceled (CL, /api/claims) is a try too, worth half: it costs a roster spot, not a player. */
 let OF={offers:[],names:{}}, OF_P=null, OF_IX=null, CL={claims:[],drops:[],names:{}}, CL_P=null;
 const OF_HALF=45, OF_TAG=50, ofPct=w=>Math.round(100*(1-Math.exp(-w/2)));
@@ -4213,7 +4214,7 @@ function ofOwner(tid){
   const nm=i=>(TB.players.find(p=>p.id===i)||{}).n||OF.names[i]||'a player no longer listed';
   const li=e=>{ const p=TB.players.find(q=>q.id===e.id); return `<div><span><span class="pName" data-pc="${esc(p.n)}" tabindex="0" role="button">${esc(p.n)}</span> <small class="hint">${p.tid===tid?'':(p.tid===TB.me_id?'yours':esc(p.t))+' · '}${e.cl?ofTry(e):ofX(e.n)} · last ${tkDay(e.last)}</small></span><b>${e.s}</b></div>`; };
   return `${w.length?`<div class="owH">Wants</div><div class="tcParts ofParts">${w.map(li).join('')}</div>`:''}${s.length?`<div class="owH">Has offered</div><div class="tcParts ofParts">${s.map(li).join('')}</div>`:''}
-    ${!L.length?'':`<details class="ofAll"><summary>Offers they’ve made · ${L.length}</summary>${L.map(o=>`<div class="tcDeal"><span class="lbl">${tkDay(o.d)}</span><span>to ${esc(ofTm(o.to))}</span><span class="lbl">Gave</span><span>${o.give.map(i=>esc(nm(i))).join(' + ')||'nothing'}</span><span class="lbl">Asked for</span><span>${o.get.map(i=>esc(nm(i))).join(' + ')||'nothing'}</span></div>`).join('')}</details>`}`;
+    ${!L.length?'':`<details class="ofAll"><summary>Offers they’ve made · ${L.length}</summary>${L.map(o=>`<div class="tcDeal"><span class="lbl">${tkDay(o.d)}</span><span>to ${esc(ofTm(o.to))}${o.how==='declined'?' · declined':''}</span><span class="lbl">Gave</span><span>${o.give.map(i=>esc(nm(i))).join(' + ')||'nothing'}</span><span class="lbl">Asked for</span><span>${o.get.map(i=>esc(nm(i))).join(' + ')||'nothing'}</span></div>`).join('')}</details>`}`;
 }
 /* reasons for a deal on screen */
 function ofWhy(give,get,tid){ const X=ofIx(), yes=[], of=(l,f)=>l.filter(x=>!x.pick&&f(x)).map(x=>x.n);
@@ -5010,6 +5011,10 @@ function winList(){
   // newly on the block on ESPN (2026-12-28)
   for(const p of TB.players){ const m=mkFor(p), t=T.get(p.tid); if(!t||!m||m.m!=='block'||!m.since||tkAge(m.since)>MK_NEW) continue;
     out.push({s:14+(p.lvl>=35?4:0),kind:'On the block',t,head:`${t.ab} put ${p.n} on the block on ${tkDay(m.since)}`,body:`DELCO ${f1(p.delco)}, averaging ${f1(p.avg)}.`,pid:p.id}); }
+  // the declined-offer watcher's first real catch between two other teams (2026-12-28, Tommy asked to be told)
+  const pf=OF.proof||{};
+  if(pf.caught&&tkAge(pf.caught)<=MK_NEW) out.push({s:40,kind:'Offers',t:null,head:'First declined offer between two other teams caught',body:`Caught ${tkDay(pf.caught)}. It’s under Owners, marked declined.`});
+  else if(pf.open&&!pf.caught&&tkAge(pf.open)<=MK_NEW) out.push({s:40,kind:'Offers',t:null,head:'First open offer between two other teams spotted',body:`Seen ${tkDay(pf.open)}. If it’s declined, the players will show under Owners.`});
   // falling keeper prices on other teams (same horizon, last ~7 days)
   if(X.kh&&X.kh.v&&X.kh.dates&&D&&D.players){ const ds=X.kh.dates, n=ds.length-1, ago=new Date(Date.parse(ds[n])-7*864e5).toISOString().slice(0,10);
     let i0=-1; for(let i=0;i<n;i++) if(ds[i]<=ago&&(X.kh.hz||[])[i]===(X.kh.hz||[])[n]) i0=i;

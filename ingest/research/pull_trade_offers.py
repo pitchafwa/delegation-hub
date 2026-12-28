@@ -1,6 +1,6 @@
 """Trade offers other owners made this season, once a day (2026-12-28, Tommy): what each owner chases and shops.
 
-ESPN shows both sides of an offer between two other teams once it is withdrawn or expires (a declined one shows only that somebody declined; an open one, nothing), plus
+ESPN shows both sides of an offer between two other teams once it is withdrawn or expires (a declined one shows only that somebody declined: src/offer_watch.js catches those; an open one, nothing), plus
 every offer made to Tommy. Offers that went through are left out. Tommy's own offers are left out: they say nothing about the others.
 PRIVATE like the trade odds and marks: data/trade_offers/ (git-ignored) -> refresh-model.yml -> R2 private/trade_offers.json -> /api/trade-offers. Print counts only.
 
