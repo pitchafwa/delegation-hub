@@ -2479,7 +2479,7 @@ function renderWeek(){
   const faMonth=(()=>{ const ppg=new Map(((RD&&RD.players)||[]).map(q=>[String(q.id),q.ppg]));
     return (W.fa_pool||[]).filter(p=>!['OUT','INJURY_RESERVE','SUSPENSION'].includes(p.status)).map(p=>({p,v:ppg.get(String(p.id))??p.level_raw??p.level})).sort((a,b)=>b.v-a.v).slice(0,15).filter(x=>x.p.age!=null&&x.p.age<25)
       .map(({p,v})=>faRow(p.name,p.team,(p.status&&p.status!=='ACTIVE'?` <span class="liveStatus">${esc(p.status.replace(/_/g,' '))}</span>`:'')+(p.waiver?wvTag(p.waiver):''),`age ${Math.floor(p.age)} · ${(p.slots||[]).filter(q=>!['UT','G','F'].includes(q)).join('/')}${inPlan.has(p.id)?' · in your plan':''}`,v.toFixed(1))).join(''); })();
-  const faPanels=[['tonight','Tonight',faTonight,'Points each adds to tonight alone','No pickup adds to tonight: your best lineup is already full.'],['week','This week',faWeek,'Best single move for each, judged one at a time (they overlap)','Nobody beyond the plan is worth an add this week.'],['season','Season',faSeason,'What each adds to your title odds over the rest of the season (playoff weeks weighted by how much they decide titles)','No free agent beats streaming over the rest of the season.'],['month','Next month',faMonth,'Under 25 and among the 15 best available by season DELCO. About 1 in 6 like this reach 32 a game within a month or so.','No young free agent is among the 15 best available.']];
+  const faPanels=[['tonight','Tonight',faTonight,'Points each adds to tonight alone','No pickup adds to tonight: your best lineup is already full.'],['week','This week',faWeek,'Best single move for each, judged one at a time (they overlap)','Nobody beyond the plan is worth an add this week.'],['season','Season',faSeason,'What each adds to your title odds over the rest of the season (playoff weeks weighted by how much they decide titles)','No free agent beats streaming over the rest of the season.'],['month','Next month',faMonth,'Under 25 and among the 15 best available by season DELCO. About 1 in 6 like this reach 32 a game within a month or so.','No young free agent is among the 15 best available.'],['drops','Likely drops','','Named as the drop in a claim another owner lost or canceled in the last two weeks','Nobody right now.']];
   const faFirst=Math.max(0,faPanels.findIndex(x=>x[2]));   // open on the first horizon that has someone in it
   const faTabsHtml=isMe?`<div class="faTabs" role="tablist">${faPanels.map((x,i)=>`<button type="button" role="tab" data-fat="${x[0]}" aria-selected="${i===faFirst}">${x[1]}</button>`).join('')}</div>${faPanels.map((x,i)=>`<div class="faPanel" data-fap="${x[0]}" ${i===faFirst?'':'hidden'}><div class="hint" style="margin:0 0 .4rem">${x[3]}</div>${x[2]||`<div class="hint" style="padding:.6rem 0">${x[4]}</div>`}</div>`).join('')}`:'';
   // MY TEAM (2026-12-18, Tommy: "a screen that looks like the ESPN roster page"): every player where ESPN has him slotted right now (live_matchup.json "slots",
@@ -2612,6 +2612,7 @@ function renderWeek(){
   { const dl=pane.querySelector('details.doLater'); if(dl) dl.addEventListener('toggle',()=>{ DO_LATER_OPEN=dl.open; }); }
   pane.querySelectorAll('.muChip').forEach(b=>b.addEventListener('click',()=>{ MU_DAY=b.dataset.mud; MU_PICKED=true; const y=window.scrollY; renderWeek(); window.scrollTo(0,y); }));
   pane.querySelectorAll('.faTabs button').forEach(b=>b.addEventListener('click',()=>{ pane.querySelectorAll('.faTabs button').forEach(x=>x.setAttribute('aria-selected',String(x===b))); pane.querySelectorAll('.faPanel').forEach(pn=>pn.hidden=pn.dataset.fap!==b.dataset.fat); }));
+  clLoad().then(()=>fillDrops(pane));
   fillSetLineup();
   document.getElementById('weekSel').addEventListener('change',e=>{weekTeam=+e.target.value; renderWeek();});
   const wa=document.getElementById('weekAfterCb'); if(wa) wa.addEventListener('change',e=>{weekAfter=e.target.checked; renderWeek();});
@@ -3849,6 +3850,14 @@ function slRender(pv,isExample){
         <div class="hint" style="margin-top:.4rem">The token can only start GitHub workflows in this repository. Your ESPN login is never in the page or the token: it stays in GitHub's repository secrets.</div></div></details>
 `;
 }
+/* LIKELY DROPS (2026-12-28, Tommy): the player an owner named as his drop in a claim that was lost or canceled in the last two weeks, while he is still on that roster in the
+   plan's own rosters (they refresh through the day). named_drop_study.py: 36 of 44 were dropped within 14 days. */
+function fillDrops(pane){
+  const el=pane.querySelector('.faPanel[data-fap="drops"]'); if(!el||!W) return; const day=d=>new Date(d+'T12:00:00').toLocaleDateString([],{month:'short',day:'numeric'});
+  const rows=CL.drops.map(x=>{ const t=(W.teams||[]).find(q=>q.id===x.tid), p=t&&(t.roster||[]).find(q=>q.id===x.id); return p&&{x,t,p}; }).filter(Boolean);
+  if(!rows.length) return;
+  el.innerHTML=el.firstElementChild.outerHTML+rows.map(({x,t,p})=>`<div class="faRow"><span class="faName"><span><span class="pName" data-pc="${esc(p.name)}" tabindex="0" role="button">${esc(p.name)}</span> <span class="hint">${esc(p.team||'')}</span>${p.status&&p.status!=='ACTIVE'?` <span class="liveStatus">${esc(p.status.replace(/_/g,' '))}</span>`:''}</span><span class="faSub">${esc(t.abbrev)} would have dropped him for ${esc(x.for.map(i=>CL.names[i]).filter(Boolean).join(' + ')||'someone else')} · ${x.s==='lost'?'lost':'canceled'} ${day(x.d)}</span></span><span class="faGain num">${p.level!=null?p.level.toFixed(1):''}</span></div>`).join('');
+}
 async function fillSetLineup(force){
   const box=document.getElementById('slBox'); if(!box) return;
   const pv=await slFetch(SL_EXAMPLE?'lineup_preview_example.json':'lineup_preview.json');
@@ -4145,11 +4154,15 @@ const tcTagsOf=p=>{ const m=mkFor(p), o=ofTags(p); return m||o.length?[...(m?[[M
 /* OFFERS (2026-12-28, Tommy): what other owners tried and did not get done, from the hub's Worker (/api/trade-offers, private). Three 0-100 scores; they move what ONE owner
    thinks a player is worth (opFill), never the league price.   wants (owner, player) · shopping (owner, his own player) · demand (player, all owners but Tommy).
    One try = one partner on one day, worth half after OF_HALF days; a player asked for beside a pricier one counts half. In demand, an owner's repeat tries add little: more
-   owners matter more. ESPN hides declined and open offers between others, so no score means nothing seen, not nothing there. */
-let OF={offers:[],names:{}}, OF_P=null, OF_IX=null;
+   owners matter more. ESPN hides declined and open offers between others, so no score means nothing seen, not nothing there.
+   A waiver claim he lost or canceled (CL, /api/claims) is a try too, worth half: it costs a roster spot, not a player. */
+let OF={offers:[],names:{}}, OF_P=null, OF_IX=null, CL={claims:[],drops:[],names:{}}, CL_P=null;
 const OF_HALF=45, OF_TAG=50, ofPct=w=>Math.round(100*(1-Math.exp(-w/2)));
 function ofLoad(){
-  return OF_P||(OF_P=fetch('/api/trade-offers',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{ if(j&&Array.isArray(j.offers)&&Date.now()-Date.parse(j.generated)<3*864e5) OF=j; OF_IX=null; TK_IX.clear(); }));
+  return OF_P||(OF_P=Promise.all([clLoad(),fetch('/api/trade-offers',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{ if(j&&Array.isArray(j.offers)&&Date.now()-Date.parse(j.generated)<3*864e5) OF=j; })]).then(()=>{ OF_IX=null; TK_IX.clear(); }));
+}
+function clLoad(){
+  return CL_P||(CL_P=fetch('/api/claims',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{ if(j&&Array.isArray(j.claims)&&Date.now()-Date.parse(j.generated)<3*864e5) CL=j; }));
 }
 function ofIx(){
   if(OF_IX) return OF_IX;
@@ -4161,7 +4174,8 @@ function ofIx(){
     for(const i of o.get){ const p=at.get(i); if(p&&p.tid!==o.by) add('want',o.by,i,o,pv(i)===top?1:0.5); }       // he may have changed teams since; not once they have him
     for(const i of o.give){ const p=at.get(i); if(p&&p.tid===o.by) add('shop',o.by,i,o,1); }                       // only while he is still theirs
   }
-  const fin=m=>[...m.values()].map(e=>{ const w=[...e.tries.values()].reduce((a,x)=>a+x,0); return {...e,n:e.tries.size,w,s:ofPct(w)}; }).sort((a,b)=>b.w-a.w);
+  for(const c of CL.claims) for(const i of c.add){ const p=at.get(i); if(p&&p.tid!==c.by) add('want',c.by,i,{to:'claim',d:c.d},0.5); }
+  const fin=m=>[...m.values()].map(e=>{ const cl=[...e.tries.keys()].filter(t=>t.startsWith('claim')).length; const w=[...e.tries.values()].reduce((a,x)=>a+x,0); return {...e,n:e.tries.size,cl,w,s:ofPct(w)}; }).sort((a,b)=>b.w-a.w);
   const want=fin(T.want), shop=fin(T.shop), dem=new Map();
   for(const e of want){ let d=dem.get(e.id); if(!d) dem.set(e.id,d={w:0,by:[]}); d.w+=Math.min(e.w,1)+0.25*Math.max(e.w-1,0); d.by.push(e); }
   for(const d of dem.values()) d.s=ofPct(d.w);
@@ -4183,6 +4197,7 @@ function opFill(x,tid){
   if(x.sell.size||x.buy.size) x.any=true;
 }
 const ofShop=p=>ofIx().shop.get(p.id)||null, ofDem=p=>ofIx().dem.get(p.id)||null;
+const ofTry=e=>[e.n>e.cl?`asked ${ofX(e.n-e.cl)}`:'',e.cl?`claimed ${ofX(e.cl)}`:''].filter(Boolean).join(', ');
 const ofX=n=>n===1?'once':n===2?'twice':n+' times', ofTm=t=>t===TB.me_id?'you':tkAb(t), ofAnd=a=>a.length<3?a.join(' and '):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
 function ofTags(p){ const s=ofShop(p), d=ofDem(p), out=[];
   if(s&&s.s>=OF_TAG) out.push(['Being shopped',`${p.t} offered him ${ofX(s.n)}, last ${tkDay(s.last)}.`]);
@@ -4191,14 +4206,14 @@ function ofTags(p){ const s=ofShop(p), d=ofDem(p), out=[];
 /* who chased him and where he was offered: the trade sheet */
 function ofSheet(p){ const s=ofShop(p), d=ofDem(p); if(!s&&!d) return '';
   const row=(l,sub,v)=>`<div><span>${esc(l)} <small class="hint">${esc(sub)}</small></span><b>${v}</b></div>`;
-  return `<h3 class="tcH3">Offers seen</h3><div class="tcParts ofParts">${s?row(`${p.t} has offered him`,`${ofX(s.n)}, to ${ofAnd([...s.to].map(ofTm))} · last ${tkDay(s.last)}`,s.s):''}${d?row('Demand',`${d.by.length} team${d.by.length===1?'':'s'}`,d.s)+d.by.map(e=>row(`${tkAb(e.by)} wants him`,`asked ${ofX(e.n)} · last ${tkDay(e.last)}`,e.s)).join(''):''}</div>`; }
+  return `<h3 class="tcH3">Offers and claims</h3><div class="tcParts ofParts">${s?row(`${p.t} has offered him`,`${ofX(s.n)}, to ${ofAnd([...s.to].map(ofTm))} · last ${tkDay(s.last)}`,s.s):''}${d?row('Demand',`${d.by.length} team${d.by.length===1?'':'s'}`,d.s)+d.by.map(e=>row(`${tkAb(e.by)} wants him`,`${ofTry(e)} · last ${tkDay(e.last)}`,e.s)).join(''):''}</div>`; }
 /* what this owner chases and shops, and the offers themselves: the owner card */
 function ofOwner(tid){
-  const X=ofIx(), w=X.want.filter(e=>e.by===tid).slice(0,6), s=X.shops.filter(e=>e.by===tid).slice(0,6), L=OF.offers.filter(o=>o.by===tid); if(!L.length) return '';
+  const X=ofIx(), w=X.want.filter(e=>e.by===tid).slice(0,6), s=X.shops.filter(e=>e.by===tid).slice(0,6), L=OF.offers.filter(o=>o.by===tid); if(!L.length&&!w.length) return '';
   const nm=i=>(TB.players.find(p=>p.id===i)||{}).n||OF.names[i]||'a player no longer listed';
-  const li=e=>{ const p=TB.players.find(q=>q.id===e.id); return `<div><span><span class="pName" data-pc="${esc(p.n)}" tabindex="0" role="button">${esc(p.n)}</span> <small class="hint">${p.tid===tid?'':(p.tid===TB.me_id?'yours':esc(p.t))+' · '}${ofX(e.n)} · last ${tkDay(e.last)}</small></span><b>${e.s}</b></div>`; };
+  const li=e=>{ const p=TB.players.find(q=>q.id===e.id); return `<div><span><span class="pName" data-pc="${esc(p.n)}" tabindex="0" role="button">${esc(p.n)}</span> <small class="hint">${p.tid===tid?'':(p.tid===TB.me_id?'yours':esc(p.t))+' · '}${e.cl?ofTry(e):ofX(e.n)} · last ${tkDay(e.last)}</small></span><b>${e.s}</b></div>`; };
   return `${w.length?`<div class="owH">Wants</div><div class="tcParts ofParts">${w.map(li).join('')}</div>`:''}${s.length?`<div class="owH">Has offered</div><div class="tcParts ofParts">${s.map(li).join('')}</div>`:''}
-    <details class="ofAll"><summary>Offers they’ve made · ${L.length}</summary>${L.map(o=>`<div class="tcDeal"><span class="lbl">${tkDay(o.d)}</span><span>to ${esc(ofTm(o.to))}</span><span class="lbl">Gave</span><span>${o.give.map(i=>esc(nm(i))).join(' + ')||'nothing'}</span><span class="lbl">Asked for</span><span>${o.get.map(i=>esc(nm(i))).join(' + ')||'nothing'}</span></div>`).join('')}</details>`;
+    ${!L.length?'':`<details class="ofAll"><summary>Offers they’ve made · ${L.length}</summary>${L.map(o=>`<div class="tcDeal"><span class="lbl">${tkDay(o.d)}</span><span>to ${esc(ofTm(o.to))}</span><span class="lbl">Gave</span><span>${o.give.map(i=>esc(nm(i))).join(' + ')||'nothing'}</span><span class="lbl">Asked for</span><span>${o.get.map(i=>esc(nm(i))).join(' + ')||'nothing'}</span></div>`).join('')}</details>`}`;
 }
 /* reasons for a deal on screen */
 function ofWhy(give,get,tid){ const X=ofIx(), yes=[], of=(l,f)=>l.filter(x=>!x.pick&&f(x)).map(x=>x.n);

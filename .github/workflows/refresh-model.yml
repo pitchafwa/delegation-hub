@@ -101,11 +101,11 @@ jobs:
           if [ -f "$f" ]; then aws s3 cp "$f" "s3://$BUCKET/private/trade_odds.json" --content-type application/json --endpoint-url "$R2"; fi
 
       - name: ESPN trade marks and offers for the site (private)
-        # "on the block" / "untouchable" and other owners' offers (2026-12-28): same rule as the trade odds, served at /api/trade-marks and /api/trade-offers. Never committed or printed.
+        # "on the block" / "untouchable" and other owners' offers (2026-12-28): same rule as the trade odds, served at /api/trade-marks, /api/trade-offers and /api/claims. Never committed or printed.
         if: steps.refresh.outcome == 'success'
         continue-on-error: true
         run: |
-          for n in trade_marks trade_offers; do
+          for n in trade_marks trade_offers claims; do
             f=ingest/research/data/$n/latest.json
             if [ -f "$f" ]; then aws s3 cp "$f" "s3://$BUCKET/private/$n.json" --content-type application/json --endpoint-url "$R2" --only-show-errors; fi
           done
