@@ -1,0 +1,51 @@
+name: Lineup autopilot switch (button on the site)
+
+# The Autopilot button in "Set lineup in ESPN" dispatches this. It saves dashboard/autopilot.json; turning it on also starts a run at once. The runs themselves are set-lineup.yml
+# (mode autopilot), started by the plan refreshes and by alerts.yml when a starter is ruled out. Own concurrency group, so a queued lineup run can never replace an "off".
+on:
+  workflow_dispatch:
+    inputs:
+      state:
+        description: "on | off"
+        required: true
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: autopilot-switch
+  cancel-in-progress: false
+
+jobs:
+  switch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Save the switch
+        env:
+          IN_STATE: ${{ inputs.state }}
+        run: |
+          case "$IN_STATE" in on) V=true;; off) V=false;; *) echo "bad state"; exit 1;; esac
+          git config user.name "plan-bot"
+          git config user.email "plan-bot@users.noreply.github.com"
+          for i in 1 2 3 4 5 6; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            printf '{\n "on": %s\n}\n' "$V" > dashboard/autopilot.json
+            git add dashboard/autopilot.json
+            git diff --cached --quiet && exit 0
+            git commit -q -m "Lineup autopilot $IN_STATE"
+            git push -q origin HEAD:main && exit 0
+            sleep $((i * 3))
+          done
+          exit 1
+
+      - name: First run
+        if: inputs.state == 'on'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run set-lineup.yml --ref main -f mode=autopilot

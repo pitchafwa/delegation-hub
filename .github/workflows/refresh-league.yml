@@ -129,3 +129,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run alerts.yml --ref main -f mode=check || echo "dispatch failed"     # a new move is announced now, not at the next half-hourly check
+
+      # Autopilot (off unless switched on from the site): sets the lineup from the newest plan. Runs even if a step above failed, so a broken refresh still gets a lineup check.
+      - name: Lineup autopilot
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch -q origin main
+          if git show origin/main:dashboard/autopilot.json | grep -q '"on": true'; then
+            gh workflow run set-lineup.yml --ref main -f mode=autopilot
+          else
+            echo "autopilot is off"
+          fi

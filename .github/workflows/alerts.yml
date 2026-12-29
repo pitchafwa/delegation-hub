@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "check | lineup | daily | weekly | test"
+        description: "check | lineup | daily | weekly | test | autopilot_failed"
         default: "check"
   schedule:
     - cron: "17,47 12-23 * * *"
@@ -75,6 +75,10 @@ jobs:
           if [ -f ingest/rebuild_request.txt ]; then
             echo "Rebuilding the plan: $(cat ingest/rebuild_request.txt)"
             gh workflow run refresh-gameday.yml --ref main || echo "dispatch failed"
+          fi
+          if [ -f ingest/lineup_request.txt ]; then
+            echo "Starting the lineup autopilot"
+            gh workflow run set-lineup.yml --ref main -f mode=autopilot || echo "dispatch failed"
           fi
           if [ -f ingest/league_request.txt ]; then
             echo "Starting the morning league refresh (GitHub's schedule is late)"

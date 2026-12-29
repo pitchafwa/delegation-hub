@@ -3870,12 +3870,38 @@ function fillDrops(pane){
   if(!rows.length) return;
   el.innerHTML=el.firstElementChild.outerHTML+rows.map(({x,t,p})=>`<div class="faRow"><span class="faName"><span><span class="pName" data-pc="${esc(p.name)}" tabindex="0" role="button">${esc(p.name)}</span> <span class="hint">${esc(p.team||'')}</span>${p.status&&p.status!=='ACTIVE'?` <span class="liveStatus">${esc(p.status.replace(/_/g,' '))}</span>`:''}</span><span class="faSub">${esc(t.abbrev)} would have dropped him for ${esc(x.for.map(i=>CL.names[i]).filter(Boolean).join(' + ')||'someone else')} · ${x.s==='lost'?'lost':'canceled'} ${day(x.d)}</span></span><span class="faGain num">${p.level!=null?p.level.toFixed(1):''}</span></div>`).join('');
 }
+/* AUTOPILOT (2026-12-28, Tommy, for vacations): the switch is dashboard/autopilot.json on main (autopilot.yml writes it), the last run is lineup_autopilot.json on lineup-data. */
+let AP_MSG='', AP_BUSY=false;
+async function apState(){ let j=await ghFile('main','dashboard/autopilot.json'); if(!j){ try{ const r=await fetch('autopilot.json?t='+Date.now(),{cache:'no-store'}); if(r.ok) j=await r.json(); }catch(e){} } return j?j.on===true:null; }
+async function apFill(){
+  const [on,last]=await Promise.all([apState(),ghFile('lineup-data','lineup_autopilot.json')]), el=document.getElementById('apBox'); if(!el) return;
+  const t=d=>new Date(d).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'}), slot=x=>x==='BE'?'bench':x, tok=!!slTok();
+  const ch=((last&&last.changes)||[]).filter(c=>Date.now()-Date.parse(c.ts)<7*864e5);
+  el.innerHTML=`<div class="controls" style="margin:0;gap:.6rem;flex-wrap:wrap;align-items:center"><b>Autopilot</b> <span class="tag ${on?'t-good':''}">${on==null?'Unknown':on?'On':'Off'}</span>
+      <button type="button" class="btn" id="apBtn" ${tok&&on!=null&&!AP_BUSY?'':'disabled'}>${on?'Turn off':'Turn on'}</button></div>
+    <div class="hint" id="apMsg" style="margin-top:.3rem">${AP_MSG||(on&&last?`${last.ok?'':'<b style="color:var(--warn)">Last run had a problem.</b> '}Last run ${t(last.ts)}: ${esc(last.message)}`:'')}</div>
+    ${ch.length?`<details style="margin-top:.3rem"><summary class="hint" style="cursor:pointer">Autopilot moves, last 7 days</summary>${ch.map(c=>`<div class="hint">${t(c.ts)} · ${esc(c.name)}: ${esc(slot(c.from))} to ${esc(slot(c.to))} for ${fmtDay(c.date)}</div>`).join('')}</details>`:''}`;
+  const b=el.querySelector('#apBtn'); if(b) b.addEventListener('click',()=>apSwitch(!on));
+}
+async function apSwitch(on){
+  if(AP_BUSY) return;
+  if(on&&!(await hubConfirm('Turn on autopilot?','It moves the players you already have between your lineup and your bench, after every plan update and when a starter is ruled out. It never adds, drops, trades, makes claims or touches IR. It can replace lineup changes you make by hand in ESPN.','Turn on'))) return;
+  AP_BUSY=true; AP_MSG=on?'Turning on…':'Turning off…'; await apFill();
+  try{
+    const r=await fetch(`https://api.github.com/repos/${SL_REPO}/actions/workflows/autopilot.yml/dispatches`,{method:'POST',headers:Object.assign(ghH(),{'Content-Type':'application/json'}),body:JSON.stringify({ref:'main',inputs:{state:on?'on':'off'}})});
+    if(r.status!==204) throw new Error(r.status===401||r.status===403?'GitHub rejected the key.':'GitHub returned status '+r.status+'.');
+    let ok=false;
+    for(let i=0;i<30&&!ok;i++){ await new Promise(q=>setTimeout(q,6000)); ok=(await apState())===on; }
+    AP_MSG=ok?'':'<b style="color:var(--warn)">Not confirmed yet.</b> Reload in a few minutes and check that it says '+(on?'On':'Off')+'.';
+  }catch(e){ AP_MSG=`<b style="color:var(--warn)">Not changed.</b> ${esc(e.message)}`; }
+  AP_BUSY=false; apFill();
+}
 async function fillSetLineup(force){
   const box=document.getElementById('slBox'); if(!box) return;
   const pv=await slFetch(SL_EXAMPLE?'lineup_preview_example.json':'lineup_preview.json');
   if(!document.body.contains(box)) return;
   if(!pv){ box.textContent=SL_EXAMPLE?'The example is not available.':'No lineup preview yet. It is built after each plan refresh.'; return; }
-  box.className=''; box.innerHTML=slRender(pv,SL_EXAMPLE);
+  box.className=''; box.innerHTML='<div id="apBox" style="margin:.2rem 0 .8rem"></div>'+slRender(pv,SL_EXAMPLE); apFill();
   const on=(id,fn)=>{ const e=box.querySelector('#'+id); if(e) e.addEventListener('click',fn); };
   { const mv=box.querySelector('#slMoves'); if(mv) mv.addEventListener('toggle',()=>{ if(!SL_EXAMPLE) SL_MOVES_OPEN=mv.open; }); }
   on('slExBtn',()=>{ SL_EXAMPLE=!SL_EXAMPLE; SL_MSG=''; fillSetLineup(); });

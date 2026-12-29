@@ -1113,6 +1113,27 @@ def pickup_alert(lg, W, T, s, mine, can_send):
     _ledger("pickup", names=[e[1]["name"] for e in events[:3]], kinds=[e[2] for e in events[:3]])
 
 
+def autopilot_first(s, key, mins_left):
+    """autopilot (autopilot.py) is on: start it on this lineup problem (the workflow step after this script dispatches it) and hold the phone alert for 10 minutes, so
+    Tommy hears about it only when the autopilot did not fix it. No holding in the last 15 minutes before a tip."""
+    if (load("autopilot.json") or {}).get("on") is not True:
+        return False
+    since = s.setdefault("lu", {}).setdefault(f"{TODAY.isoformat()}:{key}:ap", NOW.isoformat())
+    if not DRY:
+        (ROOT / "ingest" / "lineup_request.txt").write_text(key, encoding="utf-8")
+    return mins_left > 15 and NOW - datetime.fromisoformat(since) < timedelta(minutes=10)
+
+
+def autopilot_failed():
+    """set-lineup.yml calls this when the autopilot could not set today's lineup: one alert a day, none overnight (the morning run tries again)"""
+    s = state()
+    if in_quiet() or s.get("ap_failed") == TODAY.isoformat():
+        return
+    if push("Autopilot couldn't set lineup", "Check today's lineup in ESPN. Autopilot tries again at the next plan update.", priority=4, tags=["rotating_light"], actions=[btn("Open my team", ESPN_TEAM)]):
+        s["ap_failed"] = TODAY.isoformat()
+        save_state(s)
+
+
 def first_tip_check(W, T, mine, off, s, can_send):
     """lineup check in the 90 minutes before the first tip of the day: an OUT player in the lineup, or a planned starter left on the bench"""
     tip = first_tip(W, T)
@@ -1133,7 +1154,7 @@ def first_tip_check(W, T, mine, off, s, can_send):
             # (someone you just added is not in the plan yet) and only if his game has not started.
             plan_ids = {int(x["id"]) for x in today_plan["start"]}
             known = {int(x["id"]) for x in T.get("roster", [])} | {int(m["add"]["id"]) for m in (T.get("sequence") or [])}
-            for p in mine.roster:
+            for p in ([] if (load("autopilot.json") or {}).get("on") is True else mine.roster):      # autopilot: he may be its cover for a late scratch
                 t_ = tips.get(canon(p.proTeam or ""))
                 if (p.lineupSlot not in ("BE", "IR") and int(p.playerId) in known and int(p.playerId) not in plan_ids and t_ is not None and t_ > NOW
                         and not ruled_out(p.injuryStatus, off.get(norm(p.name).replace(" ", "")))):
@@ -1141,7 +1162,7 @@ def first_tip_check(W, T, mine, off, s, can_send):
         if probs:
             h = hashlib.md5("|".join(sorted(probs)).encode()).hexdigest()[:10]
             key = f"{TODAY.isoformat()}:{h}"
-            if s.get("sent", {}).get("lineup") != key:
+            if s.get("sent", {}).get("lineup") != key and not autopilot_first(s, "tip" + h, (tip - NOW).total_seconds() / 60):
                 push(f"Fix lineup by {_fmt_t(tip)}", "\n".join(probs[:4]), priority=4, tags=["rotating_light"], actions=[btn("Open my team", ESPN_TEAM), btn("Open plan", PLAN_URL)])
                 s.setdefault("sent", {})["lineup"] = key
 
@@ -1275,6 +1296,8 @@ def late_scratch_watch(W, T, mine, off, s, can_send, plan_by_id):
         if not want:
             continue
         opts = swap_options(q, roster, tips, NOW)
+        if opts and autopilot_first(s, str(q["id"]), mins):
+            continue
         fas = [] if (opts or locked_now()) else fa_options(q, W.get("fa_pool"), tips, NOW)      # after today's roster lock an add only counts tomorrow
         body = scratch_message(q, tip, NOW, opts, fas, q["reason"], tips)
         title = (f"Still starting {q['name']} (out)" if want == 2 else f"Swap out {q['name']} by {_fmt_t(tip)}")
@@ -1349,6 +1372,8 @@ if __name__ == "__main__":
         push("Fantasy Hub test", "If you can read this on your phone, alerts are working.", priority=3, tags=["white_check_mark"])
     elif mode == "lineup":
         run_lineup()
+    elif mode == "autopilot_failed":
+        autopilot_failed()
     elif mode == "daily":
         run_heartbeat()                                     # the daily brief is retired (only actionable alerts); this slot keeps the PC-refresh check
     elif mode == "weekly":

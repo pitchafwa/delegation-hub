@@ -61,7 +61,8 @@ Standing rules. BACKLOG.md has the build history and study results; add to this 
 
 ## Alerts, controls, UI
 - Phone alerts only when there is something to do; everything else quietly rebuilds the plan (10-23). One alert per problem, units "pts", deadlines are the day's first tip for adds, drops and IR.
-- Tommy keeps control of lineups and moves: buttons, no daily auto-setter.
+- Tommy keeps control of lineups and moves: buttons. **Exception (2026-12-28, Tommy, for vacations): the lineup autopilot**, off by default, switched on and off by him on the site. It may only move current players between lineup slots and the bench. Never adds, drops, trades, claims or IR, and don't extend it to them: he fears an automatic mistake there. `set_lineup.lineup_only()` enforces this on every lineup request; keep `test_autopilot.py` passing.
+- With the autopilot on, a lineup problem goes to it first; the phone alert follows only if the problem is still there 10 minutes later, or when today's lineup could not be set (one alert a day).
 - Ask box: the AI only picks the question and settings; it never produces numbers or advice.
 - GitHub key for the site buttons lives only in Tommy's browser. Never print or publish the phone-alert topic.
 - Design rules are in README.md "Design system".

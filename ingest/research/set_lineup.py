@@ -219,6 +219,39 @@ def my_team_id():
     return next(t for t in W["teams"] if t["abbrev"] == W["my_abbrev"])["id"]
 
 
+class RosterChanged(RuntimeError):
+    """the players on the team are not the same after a lineup write as before it"""
+
+
+def lineup_only(body, before):
+    """The last check before anything is sent to ESPN (button, undo and autopilot all pass through it): the request may only move players who are on the team right now
+    between lineup slots and the bench. Anything else (add, drop, trade, claim, IR, a player not on the roster, an unknown field) raises and nothing is sent."""
+    ok_slots = {SLOT_ID[s] for s in SLOT_CAP} | {SLOT_ID["BE"]}
+    if set(body) - {"memberId"} != {"isLeagueManager", "teamId", "type", "scoringPeriodId", "executionType", "items"} or body["type"] not in ("ROSTER", "FUTURE_ROSTER") \
+            or body["isLeagueManager"] is not False or body["executionType"] != "EXECUTE" or not body["items"]:
+        raise RuntimeError("blocked: not a plain lineup request. Nothing was sent.")
+    seen = set()
+    for it in body["items"]:
+        pid = it.get("playerId")
+        if set(it) != {"playerId", "type", "fromLineupSlotId", "toLineupSlotId"} or it["type"] != "LINEUP":
+            raise RuntimeError("blocked: something other than a lineup move. Nothing was sent.")
+        if pid not in before or pid in seen:
+            raise RuntimeError(f"blocked: player {pid} is not on your roster, or is listed twice. Nothing was sent.")
+        if it["fromLineupSlotId"] not in ok_slots or it["toLineupSlotId"] not in ok_slots:
+            raise RuntimeError("blocked: only lineup and bench slots may be used, never IR. Nothing was sent.")
+        if SLOT_ID.get(before[pid]) != it["fromLineupSlotId"]:
+            raise RuntimeError("your lineup changed a moment ago. Nothing was sent.")
+        seen.add(pid)
+
+
+def autopilot_on():
+    """the site's autopilot switch (dashboard/autopilot.json, written by autopilot.yml); anything unreadable counts as off"""
+    try:
+        return load("autopilot.json").get("on") is True
+    except Exception:
+        return False
+
+
 def write_lineup(lg, sp, moves, team_id=None, dry=False):
     """Send one scoring period's lineup moves to ESPN, then re-read that day's lineup and confirm every moved player is where he was meant to be.
     Raises on any non-success response or any mismatch, so a failed day is never reported as applied."""
@@ -226,6 +259,8 @@ def write_lineup(lg, sp, moves, team_id=None, dry=False):
     import requests
     team_id = team_id or my_team_id()
     body = lineup_payload(team_id, sp, moves, lg.scoringPeriodId)
+    before = read_day(lg, team_id, sp)
+    lineup_only(body, before)
     if dry:
         print("DRY RUN, would POST:", json.dumps({**body, **({"memberId": "<SWID>"} if "memberId" in body else {})}))
         return
@@ -245,6 +280,8 @@ def write_lineup(lg, sp, moves, team_id=None, dry=False):
     except ValueError:
         pass
     now = read_day(lg, team_id, sp)
+    if set(now) != set(before):
+        raise RosterChanged("the players on your team changed while the lineup was being set. Check your roster in ESPN.")
     bad = [m["name"] for m in moves if now.get(m["id"]) != m["to"]]
     if bad:
         raise RuntimeError(f"ESPN accepted the request but these players are not in the expected slot afterwards: {', '.join(bad)}")
@@ -313,8 +350,9 @@ def result_body(ok, message, mode, pv=None, applied=None):
             "applied": applied or [], "run": arg("--run-url")}
 
 
-def fresh_day_moves(lg, ds):
-    """the moves one day needs NOW: re-read that day's lineup from ESPN and compare with the plan's starters (same rules as the preview)"""
+def fresh_day_moves(lg, ds, late_news=None):
+    """the moves one day needs NOW: re-read that day's lineup from ESPN and compare with the plan's starters (same rules as the preview). late_news (autopilot.py): may replace
+    today's ruled-out starters before the moves are worked out"""
     W = load("week_plan.json")
     SP = load("schedule_plan.json")
     me = next(t for t in W["teams"] if t["abbrev"] == W["my_abbrev"])
@@ -326,13 +364,17 @@ def fresh_day_moves(lg, ds):
     today = datetime.now(ET).date()
     raw = lg.espn_request.league_get(params={"view": ["mRoster"], "scoringPeriodId": scoring_period(dd, first_day)})
     team = next(t for t in raw["teams"] if t["id"] == me["id"])
-    cur, elig = {}, {}
+    cur, elig, status = {}, {}, {}
     for e in team["roster"]["entries"]:
+        status[e["playerId"]] = e["playerPoolEntry"]["player"].get("injuryStatus")
         cur[e["playerId"]] = (e["playerPoolEntry"]["player"]["fullName"], SLOT_NAME.get(e["lineupSlotId"], str(e["lineupSlotId"])))
         elig[e["playerId"]] = {SLOT_NAME.get(i) for i in e["playerPoolEntry"]["player"].get("eligibleSlots", [])} & set(SLOT_CAP)
     want, held = split_ir(cur, {x["id"]: x["slot"] for x in d["start"]})
     plays = {r["id"] for r in me["roster"] if ds in r.get("games", [])}
-    moves, _ = minimal_moves(cur, elig, want, plays, dd == today, today_locked_teams(today), {p["id"]: canon(p["team"]) for p in me["roster"]}, held.values())
+    locked_teams, team_of = today_locked_teams(today), {p["id"]: canon(p["team"]) for p in me["roster"]}
+    if late_news and dd == today:
+        want = late_news(cur, elig, want, plays, locked_teams, team_of, list(held.values()), status)
+    moves, _ = minimal_moves(cur, elig, want, plays, dd == today, locked_teams, team_of, held.values())
     moves.sort(key=lambda m: (m["to"] != "BE", m["to"]))
     return moves
 
@@ -351,7 +393,10 @@ def today_check(out_dir):
         import config
         from espn_api.basketball import League
         lg = League(league_id=config.LEAGUE_ID, year=W["season"], espn_s2=config.ESPN_S2, swid=config.SWID)
-        body["moves"] = fresh_day_moves(lg, today)
+        body["moves"] = plain = fresh_day_moves(lg, today)
+        if autopilot_on():                                     # the widget must not ask to reverse a swap the autopilot made for a late scratch
+            import autopilot
+            body["moves"] = fresh_day_moves(lg, today, autopilot.late_news(me))
     (out_dir / "lineup_today.json").write_text(json.dumps(body, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"today's lineup: {len(body['moves'])} moves" + "".join(f"\n    {m['name']} {m['from']} -> {m['to']}" for m in body["moves"]))
     if not day:
@@ -365,7 +410,7 @@ def today_check(out_dir):
     base = max(bases, key=lambda j: j.get("generated") or "", default=None)
     key = lambda ms: sorted((m["id"], m["to"]) for m in ms if not m.get("problem"))
     bday = next((d for d in base["days"] if d["date"] == today), None) if base else None
-    if base and base.get("matchup") == W["matchup"]["id"] and base.get("plan_generated") == W["generated"] and bday is not None and key(bday["moves"]) == key(body["moves"]):
+    if base and base.get("matchup") == W["matchup"]["id"] and base.get("plan_generated") == W["generated"] and bday is not None and key(bday["moves"]) == key(plain):
         print("full preview still matches")
         return
     pv = build_preview()

@@ -31,6 +31,7 @@ GitHub Actions secrets: `ESPN_S2`, `SWID`, `NTFY_TOPIC`, `CLOUDFLARE_API_TOKEN`,
 - Lineup fit (`build_lineup_fit.py`, after the scoreboard in both plan workflows) writes `dashboard/lineup_fit.json` for the Today "Lineup fit" card and League > Roster fit. Positions for past lineups are saved in `ingest/scoreboard_days.json` (`pos`) by `build_scoreboard.py`.
 - `alerts.yml`: phone alerts, the live scores and projections for all six matchups (`live_matchup.py`) and the iPhone widget feed (`build_widget_feed.py` -> R2 `widget/feed.json`, served publicly by the `delegation-widget` Worker in `widget-feed/`, that one file only), as often as every 5 minutes.
 - iPhone widget: source in `widget/` (Claude artifact "Delegation Hub"; change it with the iphone-widget-builder skill and its checker).
+- Lineup autopilot (off unless switched on from Today > Set lineup in ESPN): `autopilot.yml` saves `dashboard/autopilot.json`; `set-lineup.yml` mode `autopilot` runs `autopilot.py` after each plan build and when `alerts.py` sees a starter ruled out. Tests: `research/test_autopilot.py`.
 - `cloud-test-dff.yml` ("DFF monitor", name kept from the trial): every 10 minutes.
 - `pages.yml` deploys every `dashboard/` push to Cloudflare and the old GitHub Pages backup.
 
