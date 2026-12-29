@@ -1,5 +1,7 @@
 {
- "avail_prev": {},
+ "avail_prev": {
+  "2566769": "FREEAGENT"
+ },
  "benef_sent": {
   "2026-10-23:3032979": 1
  },
@@ -9,105 +11,108 @@
  },
  "fa_high": {},
  "fa_official": {
-  "date": "2026-12-28",
-  "st": {}
+  "date": "2026-12-29",
+  "st": {
+   "calebmartin": "Available",
+   "coreykispert": "Questionable"
+  }
  },
  "irback_sent": {},
  "last_status": {
   "3133626": {
-   "date": "2026-12-28",
+   "date": "2026-12-29",
    "espn": "ACTIVE",
    "official": null
   },
   "3135045": {
-   "date": "2026-12-28",
+   "date": "2026-12-29",
    "espn": "ACTIVE",
    "official": null
   },
   "3907497": {
-   "date": "2026-12-28",
+   "date": "2026-12-29",
    "espn": "ACTIVE",
    "official": null
   },
   "3978": {
-   "date": "2026-12-28",
+   "date": "2026-12-29",
    "espn": "OUT",
-   "official": "Out"
+   "official": null
   },
   "4065648": {
-   "date": "2026-12-28",
+   "date": "2026-12-29",
    "espn": "ACTIVE",
    "official": null
   },
   "4065733": {
-   "date": "2026-12-28",
+   "date": "2026-12-29",
    "espn": "OUT",
-   "official": null
+   "official": "Out"
   },
   "4066328": {
-   "date": "2026-12-28",
+   "date": "2026-12-29",
    "espn": "ACTIVE",
    "official": null
   },
   "4277905": {
-   "date": "2026-12-28",
+   "date": "2026-12-29",
    "espn": "ACTIVE",
    "official": null
   },
   "4395724": {
-   "date": "2026-12-28",
+   "date": "2026-12-29",
    "espn": "ACTIVE",
    "official": null
   },
   "4397040": {
-   "date": "2026-12-28",
+   "date": "2026-12-29",
    "espn": "ACTIVE",
    "official": null
   },
   "4431680": {
-   "date": "2026-12-28",
+   "date": "2026-12-29",
    "espn": "ACTIVE",
    "official": null
   },
   "4432194": {
-   "date": "2026-12-28",
+   "date": "2026-12-29",
    "espn": "ACTIVE",
    "official": null
   },
   "4433083": {
-   "date": "2026-12-28",
+   "date": "2026-12-29",
    "espn": "ACTIVE",
    "official": null
   },
   "4433134": {
-   "date": "2026-12-28",
+   "date": "2026-12-29",
    "espn": "OUT",
-   "official": "Out"
+   "official": null
   },
   "4997536": {
-   "date": "2026-12-28",
+   "date": "2026-12-29",
    "espn": "ACTIVE",
    "official": null
   },
   "5041939": {
-   "date": "2026-12-28",
+   "date": "2026-12-29",
    "espn": "ACTIVE",
    "official": null
   },
   "5041955": {
-   "date": "2026-12-28",
+   "date": "2026-12-29",
    "espn": "OUT",
    "official": null
   },
   "5144091": {
-   "date": "2026-12-28",
+   "date": "2026-12-29",
    "espn": "ACTIVE",
    "official": null
   },
   "6430": {
-   "date": "2026-12-28",
+   "date": "2026-12-29",
    "espn": "OUT",
-   "official": "Out"
+   "official": null
   }
  },
  "league_req": "2026-12-19",
@@ -123,9 +128,9 @@
   "4431679:2026-12-27:kenrich williams:today": "2026-12-27"
  },
  "plan_rebuild": {
-  "at": "2026-12-29T01:40:47+00:00",
+  "at": "2026-12-29T05:13:33+00:00",
   "sig": "3978,6430,3133626,3135045,3907497,4065648,4065733,4066328,4277905,4395724,4397040,4431680,4432194,4433083,4433134,4997536,5041939,5041955,5144091",
-  "why": "scheduled build at 01:07Z did not run (plan from 23:07Z)"
+  "why": "new free agent(s) to evaluate: Malcolm Brogdon"
  },
  "report_rebuild_sig": "2026-12-28:DeMar DeRozan not listed to Out|Jimmy Butler III not listed to Out",
  "rosterfix_sent": {},
