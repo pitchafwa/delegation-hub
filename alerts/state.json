@@ -15,7 +15,7 @@
   "st": {
    "calebmartin": "Available",
    "coreykispert": "Available",
-   "isaiahjackson": "Probable"
+   "isaiahjackson": "Available"
   }
  },
  "irback_sent": {},
@@ -133,11 +133,11 @@
   "4431679:2026-12-27:kenrich williams:today": "2026-12-27"
  },
  "plan_rebuild": {
-  "at": "2026-12-29T22:20:42+00:00",
+  "at": "2026-12-29T23:00:45+00:00",
   "sig": "3978,6430,2991350,3102531,3133626,3135045,3907497,4065648,4065733,4066328,4277905,4395724,4431680,4432194,4433083,4433134,5041939,5041955,5144091",
-  "why": "NBA injury report: Corey Kispert Questionable to Available"
+  "why": "NBA injury report: Isaiah Jackson Probable to Available"
  },
- "report_rebuild_sig": "2026-12-29:Corey Kispert Questionable to Available",
+ "report_rebuild_sig": "2026-12-29:Isaiah Jackson Probable to Available",
  "rosterfix_sent": {},
  "sent": {
   "daily": "2026-10-23",
