@@ -25,6 +25,11 @@
    "espn": "ACTIVE",
    "official": null
   },
+  "3102531": {
+   "date": "2026-12-29",
+   "espn": "OUT",
+   "official": null
+  },
   "3133626": {
    "date": "2026-12-29",
    "espn": "ACTIVE",
@@ -90,11 +95,6 @@
    "espn": "OUT",
    "official": null
   },
-  "4997536": {
-   "date": "2026-12-29",
-   "espn": "ACTIVE",
-   "official": null
-  },
   "5041939": {
    "date": "2026-12-29",
    "espn": "ACTIVE",
@@ -120,7 +120,8 @@
  "lu": {},
  "my_drops": {
   "4397040": "2026-12-29",
-  "4683678": "2026-12-28"
+  "4683678": "2026-12-28",
+  "4997536": "2026-12-29"
  },
  "pickup_sent": {},
  "plan_announced": {
