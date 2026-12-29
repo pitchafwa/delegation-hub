@@ -46,7 +46,7 @@ for t in lg.teams:
     teams.append({"id": t.team_id, "abbrev": t.team_abbrev, "name": t.team_name.strip(),
                   "roster": [{"id": p.playerId, "name": p.name, "slot": p.lineupSlot} for p in t.roster]})
 _tp = Path(__file__).resolve().parent / "draft_trades.json"
-trades = json.load(open(_tp, encoding="utf-8")).get("picks", []) if _tp.exists() else []
+trades = [t for t in json.load(open(_tp, encoding="utf-8")).get("picks", []) if t["draft"] == SEASON_ID - 1] if _tp.exists() else []      # season 2027 was drafted in 2026
 my = next((t for t in teams if t["abbrev"] == MY_ABBREV), teams[0])
 
 

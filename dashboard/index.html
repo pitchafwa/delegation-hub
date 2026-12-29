@@ -296,7 +296,7 @@ select{background:var(--surface);color:var(--ink);border:1px solid var(--line-st
   .taChip{display:inline-flex;align-items:center;gap:.4rem;min-height:36px !important;padding:.25rem .35rem .25rem .7rem;border-radius:999px;border:1px solid var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--ink);font:inherit;font-weight:600;font-size:.875rem;cursor:pointer}
   .taChip i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--surface);color:var(--ink-soft);font-size:1rem;line-height:1}
   .taQ{width:100%;box-sizing:border-box;padding:.5rem .7rem;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit}
-  .taRes{position:absolute;left:.6rem;right:.6rem;z-index:30;margin-top:4px;background:var(--surface);border:1px solid var(--line-strong);border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.35);overflow:hidden;max-height:320px;overflow-y:auto}
+  .taRes{position:absolute;left:.6rem;right:.6rem;z-index:30;margin-top:4px;background:var(--surface);border:1px solid var(--line-strong);border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.35);max-height:320px;overflow-y:auto;overscroll-behavior:contain}
   .taOpt{display:flex;justify-content:space-between;align-items:baseline;gap:.6rem;width:100%;min-height:44px;padding:.45rem .7rem;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
   .taOpt:last-child{border-bottom:0}.taOpt:active,.taOpt:hover{background:var(--surface-2)}.taOpt span{font-size:.75rem;color:var(--ink-faint);white-space:nowrap}
   .taInst{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:.55rem .7rem;margin:.2rem 0 .6rem}.taInstHd{font-weight:700;font-size:.875rem;display:flex;align-items:center;gap:.4rem;margin-bottom:.35rem}
@@ -5406,10 +5406,10 @@ function taInstant(box){
       <span class="l">Keeper strength ${ib('Keeper value')}</span><span>${d(m0,m1)}</span><span>${d(t0,t1)}</span>
 </div><div class="hint" style="margin-top:.35rem;font-size:.75rem">${esc(P.abbrev)} gets ${(acc?acc.recv:recv).toFixed(0)}, gives ${(acc?acc.sent:sent).toFixed(0)} ${ib('Acceptance')}</div><div id="taGap"></div>${ds&&ds.g.length&&ds.r.length?dlOffer(ds):''}</div>`;
 }
-function taItems(team){
-  const pl=team.roster.slice().sort((a,b)=>b.level-a.level).map(p=>({id:p.id,name:p.name,sub:`${p.level.toFixed?p.level.toFixed(0):p.level} ppg${p.asset_rank?' · keeper #'+p.asset_rank:''}${p.ir||p.status==="OUT"?' · out':''}`}));
-  const pk=(TA.ctx&&TA.ctx.picks)?Object.values(TA.ctx.picks).filter(x=>x.owner===team.id).sort((a,b)=>a.round-b.round||a.slot-b.slot):[];
-  return pl.concat(pk.map(x=>({id:"PICK:"+x.orig+":"+x.round,name:`Round ${x.round} pick${x.orig===team.abbrev?'':' ('+x.orig+')'}`,sub:`slot ${x.slot.toFixed(1)}`,pick:true})));
+function taItems(team){                                 // players and picks in one list, best first, on the same scale the quick check adds up
+  const pl=team.roster.map(p=>({id:p.id,name:p.name,v:((TA.mk||{})[String(p.id)]||{}).pv||0,lvl:p.level,sub:`${p.level.toFixed?p.level.toFixed(0):p.level} ppg${p.asset_rank?' · keeper #'+p.asset_rank:''}${p.ir||p.status==="OUT"?' · out':''}`}));
+  const pk=(TA.ctx&&TA.ctx.picks)?Object.values(TA.ctx.picks).filter(x=>x.owner===team.id):[];
+  return pl.concat(pk.map(x=>({id:"PICK:"+x.orig+":"+x.round,name:`Round ${x.round} pick${x.orig===team.abbrev?'':' ('+x.orig+')'}`,v:x.pv||0,lvl:0,sub:`around pick ${Math.round(x.slot)}`,pick:true}))).sort((a,b)=>b.v-a.v||b.lvl-a.lvl);
 }
 function taRenderInputs(box){
   const T=taTeams(); if(!T){ box.innerHTML="<div class=hint style=\"padding:1rem\">Loading the weekly plan...</div>"; return; }
@@ -5445,13 +5445,13 @@ function taRenderInputs(box){
   on("#taPt","change",e=>{ TA.pt=e.target.value; DL.full.clear(); });
   on("#taLam","change",()=>DL.full.clear());
   const showRes=inp=>{ const kind=inp.dataset.k, set=kind==="give"?TA.give:TA.get, q=nname(inp.value), res=box.querySelector(`.taRes[data-k="${kind}"]`);
-    const hits=ITEMS[kind].filter(x=>!set.has(x.id)&&(!q||nname(x.name).includes(q))).slice(0,q?8:6);
+    const hits=ITEMS[kind].filter(x=>!set.has(x.id)&&(!q||nname(x.name).includes(q)));
     res.innerHTML=hits.length?hits.map(x=>`<button type="button" class="taOpt" data-id="${esc(String(x.id))}"><b>${esc(x.name)}</b><span>${esc(x.sub)}</span></button>`).join(''):'<div class="hint" style="padding:.5rem .6rem">No match</div>';
     res.hidden=false; };
   on(".taQ","input",e=>showRes(e.target));
   on(".taQ","focus",e=>showRes(e.target));
   on(".taQ","blur",e=>{ const r=box.querySelector(`.taRes[data-k="${e.target.dataset.k}"]`); setTimeout(()=>{ if(r) r.hidden=true; },200); });
-  on(".taRes","pointerdown",e=>{ if(e.target.closest('.taOpt')) e.preventDefault(); });
+  on(".taRes","pointerdown",e=>e.preventDefault());        // scrolling the list (or dragging its bar) must not close it
   on(".taRes","click",e=>{ const b=e.target.closest('.taOpt'); if(!b) return; const kind=e.currentTarget.dataset.k, set=kind==="give"?TA.give:TA.get, raw=b.dataset.id; set.add(/^PICK:/.test(raw)?raw:+raw); changed(); });
   on(".taChip","click",e=>{ const b=e.currentTarget, set=b.dataset.k==="give"?TA.give:TA.get, raw=b.dataset.id; set.delete(/^PICK:/.test(raw)?raw:+raw); changed(); });
   on("#taLam","input",e=>{ TA.lam=+e.target.value; box.querySelector("#taLamV").textContent=TA.lam.toFixed(2); });

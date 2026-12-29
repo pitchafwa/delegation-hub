@@ -684,11 +684,13 @@ def level_to_market():
 
 
 def pick_owner_map(world):
-    """(original team id, real round) -> current owner id, from the hand ledger of picks ESPN's board does not show"""
+    """(original team id, real round) -> current owner id for the NEXT draft, from the hand ledger of picks ESPN's board does not show"""
     led = ROOT / "draft_trades.json"
     out = {}
     if led.exists():
         for t in json.load(open(led, encoding="utf-8")).get("picks", []):
+            if t["draft"] != class_year():
+                continue
             out[(t["from"], t["real_round"])] = t["to"]
     return out
 
