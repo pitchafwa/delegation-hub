@@ -133,9 +133,9 @@
   "4431679:2026-12-27:kenrich williams:today": "2026-12-27"
  },
  "plan_rebuild": {
-  "at": "2026-12-29T18:25:41+00:00",
+  "at": "2026-12-29T19:40:47+00:00",
   "sig": "3978,6430,2991350,3102531,3133626,3135045,3907497,4065648,4065733,4066328,4277905,4395724,4431680,4432194,4433083,4433134,5041939,5041955,5144091",
-  "why": "roster changed: +Kristaps Porzingis, -Gui Santos"
+  "why": "scheduled build at 19:07Z did not run (plan from 18:31Z)"
  },
  "report_rebuild_sig": "2026-12-29:Isaiah Jackson Questionable to Probable",
  "rosterfix_sent": {},
