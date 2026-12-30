@@ -1298,7 +1298,7 @@ sup.ours{font-size:.7em;color:var(--accent);margin-left:1px;font-weight:600;curs
   .tmBar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp2) var(--sp4);margin:var(--sp5) 0 var(--sp3)}.tmBar .todayH,.tmBar .tcTabs{margin:0 !important}
   .tmTw{background:var(--surface);border-radius:var(--radius);overflow-x:auto}.tmT{width:100%;border-collapse:collapse;font-size:1rem}.tmT th{position:static;vertical-align:middle;padding:0 var(--sp2);background:var(--surface-2);text-align:right;text-transform:none;letter-spacing:0;font:600 .875rem/1.2 Barlow,sans-serif}.tmT th button{min-height:44px;padding:0;border:0;background:none;color:var(--ink-soft);font:inherit;text-align:inherit;cursor:pointer}.tmT th[aria-sort] button{color:var(--accent)}
   .tmT td{padding:var(--sp2);border-top:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.tmT td>small{margin-left:4px;font-size:.75rem;color:var(--ink-soft)}.tmT th:first-child,.tmT td:first-child{text-align:left;padding-left:var(--sp4)}.tmT th:last-child,.tmT td:last-child{padding-right:var(--sp4)}.tmP{cursor:pointer}@media(hover:hover){.tmP:hover{background:color-mix(in srgb,var(--surface-2) 55%,transparent)}}
-  .tmWho{display:flex;align-items:center;gap:var(--sp3);min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.tmWho .plHs{width:40px;height:40px;flex:none}.tmWho strong{font-weight:600}.tmWho small{display:block;font-size:.75rem;color:var(--ink-soft)}
+  .tmWho{display:flex;align-items:center;gap:var(--sp3);min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}#teamsPane .tmIr{background:var(--accent) !important;color:var(--on-accent) !important}.tmWho .plHs{width:40px;height:40px;flex:none}.tmWho strong{font-weight:600}.tmWho small{display:block;font-size:.75rem;color:var(--ink-soft)}
   .tmSep td{background:var(--surface-2);font-size:.875rem;font-weight:600;color:var(--ink-soft)}.tmT .tmMore td{white-space:normal;text-align:left;border-top:0}.tmF{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:var(--sp3);padding-bottom:var(--sp2);font-size:.75rem;color:var(--ink-soft)}.tmF b{display:block;font-size:1rem;color:var(--ink)}.tmF p{grid-column:1/-1;margin:0;font-size:.875rem;color:var(--ink)}.tmF .btn{grid-column:1/-1;justify-self:start}
   #teamsPane .up{color:var(--good)}#teamsPane .down{color:var(--warn)}
   .tmSecs{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp3);align-items:start}.tmSecs>div{display:grid;gap:var(--sp3);min-width:0}.tmSec{background:var(--surface);border-radius:var(--radius);min-width:0}details.tmSec>summary{display:flex;align-items:center;gap:var(--sp3);min-height:64px;padding:var(--sp3) var(--sp4);cursor:pointer;list-style:none}.tmSec>summary::-webkit-details-marker{display:none}.tmSec>summary>span{flex:1;min-width:0;font-size:.875rem;color:var(--ink-soft)}.tmSec>summary b{display:block;font-size:1rem;color:var(--ink)}.tmSec>summary .ic{flex:none;color:var(--ink-soft)}.tmSec[open]>summary .ic{transform:rotate(180deg)}
@@ -1887,8 +1887,8 @@ function render(){
 /* ===================== LEAGUE > TEAMS (rebuilt 2026-12-30): a detailed look at one team =====================
    How the season is going (header, two weekly charts), cards against the league, the roster in three views (tap a player for everything), then sections whose
    summary line gives the main point before you open them. Weekly points, starts, caps and "how they built it" come from scoreboard/teams.json (team_season.py). */
-let TCX, WIN, TU, TSN, tmSort={k:'asset',asc:false}, tmView='main', tmWk=null;
-const tmOpen=new Set(), tmSecO=new Set(['need']);
+let TCX, WIN, TU, TSN, tmSort=null, tmView='main', tmWk=null;
+const tmOpen=new Set(), tmSecO=new Set(['need','moves','starts','draft','shape','sched']);
 function teamsAux(){
   const get=(f,set)=>fetch(f,{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(x=>{ set(x); if(activeView()==='teams') renderTeams(); }).catch(()=>{});
   if(TCX===undefined){ TCX=null; get('trade_context.json',x=>{TCX=x;}); }
@@ -1924,7 +1924,6 @@ function teamModel(t,byId,rdBy){
   const wp=W&&W.teams?W.teams.find(x=>x.id==t.id):null;
   return {t,rows,act,top10,keep,total,avgAge,wAge,sum10,top3share:sum10?top3/sum10:null,
     young:act.filter(x=>x.p&&x.p.age!=null&&x.p.age<=23).length, rookies:rows.filter(x=>x.p&&isRk(x.p)).length,
-    hurt:rows.filter(x=>x.r.injury&&x.r.injury!=='ACTIVE').length,
     gpw:next4.length?next4.reduce((a,b)=>a+b,0)/next4.length:null, use, useAvg, useLock:use.length?use.filter(r=>r.locked_last).length/use.length:null, useFull:use.length?use.filter(r=>r.total>=r.cap).length/use.length:null, projW:projW.length?projW.reduce((a,b)=>a+b,0)/projW.length:null,
     actPPW:od&&done>0?od.pf/done:null, wins:od?od.wins:null, losses:od&&done>0?done-od.wins:null, made:od?od.made:null, title:od?od.title:null, od, wp, sp, cw, gamesOf,
     pos:{G:top10.filter(x=>posGroup(x.p&&x.p.pos)==='G').length,F:top10.filter(x=>posGroup(x.p&&x.p.pos)==='F').length,C:top10.filter(x=>posGroup(x.p&&x.p.pos)==='C').length}};
@@ -1939,11 +1938,11 @@ function tmWeeks(tid){
 function tmPace(tid){ const w=tmWeeks(tid), n=w.length; if(!n) return null; const p=w.reduce((t,x)=>t+x.p,0), s=w.reduce((t,x)=>t+x.s,0);
   return {full:w.reduce((t,x)=>t+x.full,0)/n, starts:w.reduce((t,x)=>t+x.fs,0)/n, pps:s?p/s:null, reach:w.filter(x=>x.s>=x.cap).length, n}; }
 const tmInt=v=>Math.round(v).toLocaleString();
-/* [group, [key, label, value, format, which end ranks first (1 high, -1 low), colour it, rank words]] */
+/* [group, [key, label, value, format, which end ranks first (1 high, -1 low), colour (1 = first is good, -1 = first is bad, 0 none), rank words]] */
 const TILES=[
   ['Strength now',[['projW','Projected points a week',m=>m.projW,tmInt,1,1,''],['pace','Points at a full week’s cap',m=>m.pace&&m.pace.full,tmInt,1,1,''],['sum10','Top 10 players, combined',m=>m.sum10,tmInt,1,1,''],['use','Starts, scaled to a 40 cap',m=>m.pace?m.pace.starts:m.useAvg,v=>v.toFixed(1),1,1,'']]],
   ['Future',[['keep',()=>`Keeper value, top ${K}`,m=>m.keep,tmInt,1,1,''],['wAge','Age, best players count more',m=>m.wAge,v=>v.toFixed(1),1,0,' oldest'],['avgAge','Average age',m=>m.avgAge,v=>v.toFixed(1),1,0,' oldest'],['young','Players 23 or under',m=>m.young,v=>v.toFixed(0),1,0,' most']]],
-  ['Shape and health',[['top3share','Points from their top 3',m=>m.top3share,v=>(v*100).toFixed(0)+'%',1,0,' highest'],['hurt','Injured or out',m=>m.hurt,v=>v.toFixed(0),-1,1,' fewest']]]];
+  ['Shape and health',[['top3share','Points from their top 3',m=>m.top3share,v=>(v*100).toFixed(0)+'%',1,0,' highest'],['inj','Matchup points lost to injury',m=>injBurden(m.t.id),v=>v<0.5?'0':v.toFixed(0),1,-1,' most']]]];
 function renderTeams(){
   teamsAux();
   const pane=document.getElementById('teamsPane');
@@ -1980,7 +1979,7 @@ function renderTeams(){
     <p class="tmLg"><span><i class="g"></i>Win</span><span><i class="b"></i>Loss</span><span><u></u>League median</span></p></section>`:'';
   // ---- cards against the league
   const tile=([k,l,f,fmt,dir,tone,sfx])=>{ const v=f(cur); if(v==null) return ''; const all=models.map(f).filter(x=>x!=null), n=all.length, r=all.filter(x=>dir>0?x>v:x<v).length+1, a=avg(f);
-    return `<div class="tmSt ${tone?(r<=3?'g':(r>=n-2?'b':'')):''}"><span>${typeof l==='function'?l():l}</span><b>${fmt(v)}</b><span class="tmTrk" aria-hidden="true">${Array.from({length:n},(_,i)=>`<i${n-i===r?' class="on"':''}></i>`).join('')}</span><span class="tmRkL"><em>${ordN(r)}${sfx}</em>, average ${fmt(a)}</span></div>`; };
+    return `<div class="tmSt ${tone?(r<=3?(tone>0?'g':'b'):(r>=n-2?(tone>0?'b':'g'):'')):''}"><span>${typeof l==='function'?l():l}</span><b>${fmt(v)}</b><span class="tmTrk" aria-hidden="true">${Array.from({length:n},(_,i)=>`<i${n-i===r?' class="on"':''}></i>`).join('')}</span><span class="tmRkL"><em>${r===1&&sfx?sfx[1].toUpperCase()+sfx.slice(2):ordN(r)+sfx}</em>, average ${fmt(a)}</span></div>`; };
   const cards=`<div class="tm3">${TILES.map(([h,t])=>`<section class="tmC"><h3>${h}</h3>${t.map(tile).join('')}</section>`).join('')}</div>`;
   // ---- roster
   const PO=(SP&&SP.playoff_weeks)||[], cw=cur.cw, wks=[0,1,2,3].map(i=>cw+i).filter(w=>!SP||w<=(SP.calendar||[]).length);
@@ -1990,19 +1989,19 @@ function renderTeams(){
     wks.forEach((w,j)=>{ o['w'+j]=g?g[w-1]??null:null; }); PO.forEach((w,j)=>{ o['q'+j]=g?g[w-1]??null:null; }); return o; });
   const c0=v=>v==null?'—':v, kv=o=>o.asset!=null?`<b>${f1(o.asset)}</b><small>${ordN(o.kr)}</small>`:'—', mv=o=>o.l10!=null&&o.avg!=null?(o.l10-o.avg>=4?'up':(o.avg-o.l10>=4?'down':'')):'';
   // key, heading, cell, shown on phones
-  const COLS={main:[['slot','Slot',o=>esc(o.slot)],['age','Age',o=>f1(o.age)],['ros','Proj PPG',o=>`<b>${f1(o.ros)}</b>`,1],...(inSeason?[['avg','Season avg',o=>`${f1(o.avg)}${o.n?`<small>${o.n} games</small>`:''}`],['l10','Last 10',o=>`<span class="${mv(o)}">${f1(o.l10)}</span>`,1]]:[]),['asset','Keeper value',kv,1],['g4',`Games, ${wks.length} weeks`,o=>c0(o.g4)],['po','Playoff games',o=>c0(o.po)]],
+  const COLS={main:[['slot','Slot',o=>esc(o.slot)],['age','Age',o=>f1(o.age)],['ros','Proj PPG',o=>`<b>${f1(o.ros)}</b>`,1],...(inSeason?[['avg','Season avg',o=>`${f1(o.avg)}${o.n?`<small>${o.n} games</small>`:''}`],['l10','Last 10',o=>`<span class="${mv(o)}">${f1(o.l10)}</span>`,1]]:[]),['asset','Keeper value',kv,1],['g4',`Games, ${wks.length} weeks`,o=>c0(o.g4)],['po','Playoff games',o=>c0(o.po)],...(PO.length?[['q'+(PO.length-1),'Title week',o=>c0(o['q'+(PO.length-1)])]]:[])],
     long:[['age','Age',o=>f1(o.age),1],['ros','Proj PPG',o=>f1(o.ros)],['peak','Peak PPG',o=>f1(o.peak),1],['asset','Keeper value',kv,1],['vor','VOR',o=>f1(o.vor)],['mkt','Market rank',o=>c0(o.mkt)],['acq','How they got him',o=>esc(o.acq)]],
     sched:[...wks.map((w,j)=>['w'+j,'Week '+w,o=>c0(o['w'+j])]),['g4',`Next ${wks.length} weeks`,o=>`<b>${c0(o.g4)}</b>`,1],...PO.map((w,j)=>['q'+j,j===PO.length-1?'Title week':'Playoffs '+(j+1),o=>c0(o['q'+j]),j===PO.length-1]),['po','Playoff games',o=>`<b>${c0(o.po)}</b>`,1]]};
-  const C=COLS[tmView], SLO={PG:0,SG:1,SF:2,PF:3,C:4,G:5,F:6,UT:7,BE:8,IR:9}, sv=o=>tmSort.k==='slot'?SLO[o.slot]??9:o[tmSort.k];
-  if(tmSort.k!=='name'&&!C.some(c=>c[0]===tmSort.k)) tmSort={k:tmView==='sched'?'po':'asset',asc:false};
-  const cmp=(a,b)=>{ const x=sv(a), y=sv(b); if(x==null||y==null) return (x==null)-(y==null); return (typeof x==='string'?x.localeCompare(y):x-y)*(tmSort.asc?1:-1); };
+  const C=COLS[tmView], SLO={PG:0,SG:1,SF:2,PF:3,C:4,G:5,F:6,UT:7,BE:8,IR:9}, sv=o=>tmSort&&tmSort.k==='slot'?SLO[o.slot]??9:o[tmSort?tmSort.k:'asset'];
+  if(tmSort&&tmSort.k!=='name'&&!C.some(c=>c[0]===tmSort.k)) tmSort=null;   // null = keeper value with injured reserve in its own section; a tapped heading sorts everyone together, a third tap goes back
+  const cmp=(a,b)=>{ const x=sv(a), y=sv(b); if(x==null||y==null) return (x==null)-(y==null); return (typeof x==='string'?x.localeCompare(y):x-y)*(tmSort&&tmSort.asc?1:-1); };
   const inj=s=>s&&s!=='ACTIVE'?`<span class="tag ${s==='DAY_TO_DAY'?'t-caution':'t-warn'}">${esc(stTxt(s))}</span>`:'', nc=C.length+1;
   const more=o=>{ const it=NEWS&&NEWS.players?(NEWS.players[String(o.x.r.espn_id)]||[])[0]:null, rk=o.p&&o.p.injury_tier!=null?INJL[o.p.injury_tier]:null;
-    return `<tr class="tmMore"><td colspan="${nc}"><div class="tmF">${[['Slot',o.slot],['Age',f1(o.age)],['Proj PPG',f1(o.ros)],['Season avg',f1(o.avg)],['Last 10',f1(o.l10)],['Games played',c0(o.n)],['Keeper value',f1(o.asset)],['Peak PPG',f1(o.peak)],['VOR',f1(o.vor)],['Market rank',o.mkt!=null?ordN(o.mkt):'—'],[`Next ${wks.length} weeks`,o.g4!=null?o.g4+' games':'—'],['Playoffs',o.po!=null?o.po+' games':'—'],['Injury risk',rk||'—'],['Got him by',o.acq||'—']].map(([l,v])=>`<span>${l}<b>${esc(String(v))}</b></span>`).join('')}
+    return `<tr class="tmMore"><td colspan="${nc}"><div class="tmF">${[['Slot',o.slot],['Age',f1(o.age)],['Proj PPG',f1(o.ros)],['Season avg',f1(o.avg)],['Last 10',f1(o.l10)],['Games played',c0(o.n)],['Keeper value',f1(o.asset)],['Peak PPG',f1(o.peak)],['VOR',f1(o.vor)],['Market rank',o.mkt!=null?ordN(o.mkt):'—'],[`Next ${wks.length} weeks`,o.g4!=null?o.g4+' games':'—'],['Playoffs',o.po!=null?o.po+' games':'—'],['Title week',PO.length&&o['q'+(PO.length-1)]!=null?o['q'+(PO.length-1)]+' games':'—'],['Injury risk',rk||'—'],['Got him by',o.acq||'—']].map(([l,v])=>`<span>${l}<b>${esc(String(v))}</b></span>`).join('')}
       ${it?`<p>${esc(it.h.replace(/^[!\s]+/,''))} <span class="tmSoft">${newsAgo(it.t)}</span></p>`:''}<button type="button" class="btn tonal" data-tmpc="${esc(o.name)}">Player card</button></div></td></tr>`; };
   const row=o=>{ const id=String(o.x.r.espn_id), op=tmOpen.has(id);
-    return `<tr class="tmP" data-tmp="${id}"><td><button type="button" class="tmWho" aria-expanded="${op}">${hsImg(o.p?String(o.p.id).slice(1):null,o.x.r.espn_id)}<span><strong>${esc(o.name)}</strong> ${o.keep?'<span class="tag t-good">Keeper</span> ':''}${o.p&&isRk(o.p)?'<span class="tag t-intl">Rookie</span> ':''}${inj(o.x.r.injury)}<small>${o.p?esc([o.p.pos,o.p.team].filter(Boolean).join(', ')):''}</small></span></button></td>${C.map(c=>`<td class="${c[3]?'':'tmD'}">${c[2](o)}</td>`).join('')}</tr>${op?more(o):''}`; };
-  const act=X.filter(o=>!o.x.ir).sort(cmp), ir=X.filter(o=>o.x.ir).sort(cmp), thd=(k,l,ph)=>`<th class="${ph?'':'tmD'}"${tmSort.k===k?` aria-sort="${tmSort.asc?'ascending':'descending'}"`:''}><button type="button" data-tms="${k}">${l}${tmSort.k===k?(tmSort.asc?' ↑':' ↓'):''}</button></th>`;
+    return `<tr class="tmP" data-tmp="${id}"><td><button type="button" class="tmWho" aria-expanded="${op}">${hsImg(o.p?String(o.p.id).slice(1):null,o.x.r.espn_id)}<span><strong>${esc(o.name)}</strong> ${o.keep?'<span class="tag t-good">Keeper</span> ':''}${o.p&&isRk(o.p)?'<span class="tag t-intl">Rookie</span> ':''}${tmSort&&o.x.ir?'<span class="tag tmIr">IR</span> ':''}${o.x.r.injury==='INJURY_RESERVE'&&o.x.ir?'':inj(o.x.r.injury)}<small>${o.p?esc([o.p.pos,o.p.team].filter(Boolean).join(', ')):''}</small></span></button></td>${C.map(c=>`<td class="${c[3]?'':'tmD'}">${c[2](o)}</td>`).join('')}</tr>${op?more(o):''}`; };
+  const act=X.filter(o=>tmSort||!o.x.ir).sort(cmp), ir=tmSort?[]:X.filter(o=>o.x.ir).sort(cmp), thd=(k,l,ph)=>`<th class="${ph?'':'tmD'}"${tmSort&&tmSort.k===k?` aria-sort="${tmSort.asc?'ascending':'descending'}"`:''}><button type="button" data-tms="${k}">${l}${tmSort&&tmSort.k===k?(tmSort.asc?' ↑':' ↓'):''}</button></th>`;
   const roster=`<div class="tmBar"><h2 class="todayH">Roster</h2><div class="tcTabs" role="tablist">${[['main','Overview'],['long','Long term'],['sched','Schedule']].map(([k,l])=>`<button type="button" role="tab" data-tmv="${k}" aria-selected="${tmView===k}">${l}</button>`).join('')}</div></div>
     <div class="tmTw"><table class="tmT"><thead><tr>${thd('name','Player',1)}${C.map(c=>thd(c[0],c[1],c[3])).join('')}</tr></thead><tbody>${act.map(row).join('')}${ir.length?`<tr class="tmSep"><td colspan="${nc}">Injured reserve</td></tr>${ir.map(row).join('')}`:''}</tbody></table></div>`;
   // ---- sections: [key, title, main point, body]
@@ -2053,7 +2052,7 @@ function renderTeams(){
   on('#teamBarSel','change',e=>goTeam(+e.target.value)); on('#teamPrev','click',()=>step(-1)); on('#teamNext','click',()=>step(1));
   on('[data-tmw]','click',e=>{ tmWk=+e.currentTarget.dataset.tmw; again(); });
   on('[data-tmv]','click',e=>{ tmView=e.currentTarget.dataset.tmv; again(); });
-  on('[data-tms]','click',e=>{ const k=e.currentTarget.dataset.tms; tmSort=tmSort.k===k?{k,asc:!tmSort.asc}:{k,asc:['name','slot','age','mkt','acq'].includes(k)}; again(); });
+  on('[data-tms]','click',e=>{ const k=e.currentTarget.dataset.tms; const low=['name','slot','age','mkt','acq'].includes(k); tmSort=!tmSort||tmSort.k!==k?{k,asc:low}:(tmSort.asc===low?{k,asc:!low}:null); again(); });
   on('[data-tmpc]','click',e=>openPlayerCard(e.currentTarget.dataset.tmpc));
   on('tr.tmP','click',e=>{ const k=e.currentTarget.dataset.tmp; tmOpen.has(k)?tmOpen.delete(k):tmOpen.add(k); again(); });
   on('details.tmSec','toggle',e=>{ const d=e.currentTarget; if(d.open) tmSecO.add(d.dataset.tmk); else tmSecO.delete(d.dataset.tmk); pane.querySelector('#tmAll').textContent=keys.every(k=>tmSecO.has(k))?'Close all':'Open all'; });
