@@ -128,10 +128,11 @@ for d in days:
     done_set = {(g["week"], g["a"], g["b"]) for g in done}
     pairs = [(g["week"], g["a"], g["b"]) for g in games if (g["week"], g["a"], g["b"]) not in done_set]
     cur = min((w for w, _, _ in pairs), default=O.REG_LAST + 1)
+    br = None if pairs else O.bracket_state(O.pull.raw, O.REG_LAST, upto=max((w for w, e in end_of.items() if e < D), default=0))
     mu = {(t["id"], int(w)): float(v) for t in sp["teams"] for w, v in t["proj"].items()}
     basis = sp["teams"][0].get("proj_basis")
     res = simulate(ids, wins, pf, pairs, mu, lens, O.REG_LAST, tau=season_tau(PAR, cur), sigma_e=PAR["sigma_e"],
-                   bias=PAR["bias_blend"] if basis == "blend" else PAR["bias_preseason"])
+                   bias=PAR["bias_blend"] if basis == "blend" else PAR["bias_preseason"], bracket=br)
     new_days[d] = {teams[t]: [round(float(res["made"][i]), 3), round(float(res["title"][i]), 3)] for i, t in enumerate(ids)}
     me = sp["my_abbrev"]
     print(f"{d}  week {cur:2d}  {basis:6s}  {me} title {hist['days'][d].get(me, [0, 0])[1]:.0%} -> {new_days[d][me][1]:.0%}   playoffs {hist['days'][d].get(me, [0, 0])[0]:.0%} -> {new_days[d][me][0]:.0%}   injury details filled {n_fill}", flush=True)

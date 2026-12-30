@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import config
 from espn_api.basketball import League
 import season_calendar as SCAL
-from playoff_sim import PO_WEEKS, season_tau, simulate
+from playoff_sim import PO_WEEKS, bracket_state, season_tau, simulate
 
 sys.stdout.reconfigure(encoding="utf-8")
 DASH = Path(__file__).resolve().parent.parent.parent / "dashboard"
@@ -31,6 +31,7 @@ PARAMS = json.load(open(Path(__file__).resolve().parent / "playoff_odds_params.j
 def pull(year):
     lg = League(league_id=config.LEAGUE_ID, year=year, espn_s2=config.ESPN_S2, swid=config.SWID)
     raw = lg.espn_request.league_get(params={"view": ["mMatchupScore", "mTeam"]})
+    pull.raw = raw                                    # the playoff results are read from it (bracket_state)
     teams = {t["id"]: t.get("abbrev") or str(t["id"]) for t in raw["teams"]}
     games = []
     for m in raw["schedule"]:
@@ -94,6 +95,17 @@ def season_table(ids, games):
     return out
 
 
+def knocked_out(t, br):
+    """lost a title-bracket game: the round is decided (or a later one has a result) and he is not among its winners. Seeds 1-2 skip round 1; pairs are fixed"""
+    s = br["seeds"][:6]
+    if t not in s:
+        return True
+    W1, W2, W3 = (br["winners"].get(w, set()) for w in PO_WEEKS)
+    r1 = {s[2]: s[5], s[5]: s[2], s[3]: s[4], s[4]: s[3]}
+    half = {s[0], s[3], s[4]} if t in (s[0], s[3], s[4]) else {s[1], s[2], s[5]}
+    return r1.get(t) in W1 or bool((half - {t}) & W2) or bool(W3 - {t})
+
+
 def write_history(out):
     """one snapshot per day (the latest run of the day wins) of every team's playoff and title odds, for the Standings tab's trend lines"""
     hp = DASH / "odds_history.json"
@@ -104,9 +116,11 @@ def write_history(out):
 
 
 def live():
-    if SCAL.over():
+    old = json.load(open(DASH / "playoff_odds.json", encoding="utf-8")) if (DASH / "playoff_odds.json").exists() else {}
+    if SCAL.over() and any(t["title"] == 1 for t in old.get("teams", [])):        # keep going until ESPN has settled the final
         return print("our season is over: the final odds stay")
     teams, games = pull(SEASON)
+    BR = bracket_state(pull.raw, REG_LAST)
     sp = json.load(open(DASH / "schedule_plan.json", encoding="utf-8"))
     ids = sorted(teams)
     wins, pf = standings(games)
@@ -120,14 +134,25 @@ def live():
             mu[(t["id"], int(w))] = float(v)
     pairs = [(g["week"], g["a"], g["b"]) for g in games if not g["done"]]
     cur = min((w for w, _, _ in pairs), default=REG_LAST + 1)
+    if BR:                                            # playoffs: the first round without all its winners (2 games, 2 games, 1 game)
+        cur = next((w for w, k in zip(PO_WEEKS, (2, 2, 1)) if len(BR["winners"].get(w, ())) < k), PO_WEEKS[-1])
+    left = {}
+    if BR:                                            # the round being played: start from the score so far (weekly plan), only the days left are uncertain
+        try:
+            wp_ = json.load(open(DASH / "week_plan.json", encoding="utf-8"))
+            if wp_["matchup"]["id"] == cur:
+                left[cur] = len(wp_["matchup"]["planned_days"]) / len(wp_["matchup"]["days"])
+                mu.update({(t["id"], cur): float(t["proj_final"]) for t in wp_["teams"] if t.get("proj_final") is not None})
+        except Exception as ex:
+            print("no score so far for this round:", repr(ex)[:100])
     my = next(t["id"] for t in sp["teams"] if t["abbrev"] == sp["my_abbrev"])
     basis = sp["teams"][0].get("proj_basis")
-    PR = {"tau": season_tau(PARAMS, cur), "sigma_e": PARAMS["sigma_e"], "bias": PARAMS["bias_blend"] if basis == "blend" else PARAMS["bias_preseason"]}
+    PR = {"tau": season_tau(PARAMS, cur), "sigma_e": PARAMS["sigma_e"], "bias": PARAMS["bias_blend"] if basis == "blend" else PARAMS["bias_preseason"], "bracket": BR, "left": left}
     res = simulate(ids, wins, pf, pairs, mu, lens, REG_LAST, focus=my, focus_week=cur, **PR)
     # what-if: +25 points a week for my team from now on
     up = simulate(ids, wins, pf, pairs, mu, lens, REG_LAST, shift={my: 25.0}, **PR)
     mi = ids.index(my)
-    out = {"generated": datetime.now(timezone.utc).isoformat(), "current_week": cur, "weeks_left": len({w for w, _, _ in pairs}), "basis": basis, "params": PR,
+    out = {"generated": datetime.now(timezone.utc).isoformat(), "current_week": cur, "weeks_left": len({w for w, _, _ in pairs}), "basis": basis, "params": {k: PR[k] for k in ("tau", "sigma_e", "bias")},
            "my_id": my, "my_abbrev": sp["my_abbrev"],
            "teams": [{"id": t, "abbrev": teams[t], "wins": wins[t], "pf": round(pf[t]), "exp_wins": round(float(res["wins"][i]), 1), "made": round(float(res["made"][i]), 3),
                       "bye": round(float(res["bye"][i]), 3), "final": round(float(res["final"][i]), 3), "title": round(float(res["title"][i]), 3),
@@ -188,6 +213,12 @@ def live():
         t["clinch"] = "bye" if can_reach <= 1 else ("playoffs" if can_reach <= 5 else None)
         t["elim"] = beyond >= 6
         t["games_left"] = rem[me]
+        if BR:                                        # seeds are settled: in or out is known, and a team that lost its playoff game is out
+            s_ = BR["seeds"].index(me)
+            t["clinch"] = "bye" if s_ < 2 else ("playoffs" if s_ < 6 else None)
+            t["elim"] = s_ >= 6 or knocked_out(me, BR)
+            if t["elim"]:
+                t["clinch"] = None
     out["teams"].sort(key=lambda x: -x["made"])
     # TITLE WEIGHTS (study #6, playoff_schedule_study.py): how much a point in each playoff week is worth to MY title odds compared with a regular-season point,
     # measured the same way (+20 points in one week, common random numbers). The weekly plan uses them in playoff-prep mode (the last 6 weeks).

@@ -30,10 +30,30 @@ def season_tau(params, week):
     return params["tau_early"] + (params["tau_late"] - params["tau_early"]) * (week - a) / (b - a)
 
 
-def simulate(team_ids, wins, pf, pairs, mu, lens, reg_weeks, playoff_weeks=PO_WEEKS, tau=150.0, sigma_e=175.0, bias=25.0, n=N_DEFAULT, seed=7, focus=None, focus_week=None, shift=None, walk=None):
+def bracket_state(raw, reg_weeks, upto=None):
+    """the real playoffs so far, from ESPN's league data (views mMatchupScore + mTeam): {"seeds": every team id in seed order, "winners": {week: set of ids that won
+    a title-bracket game}}. None until every regular-season matchup is final. upto: ignore results after that matchup week (history rebuilds)."""
+    ms = [m for m in raw["schedule"] if "away" in m]
+    reg = [m for m in ms if m["matchupPeriodId"] <= reg_weeks]
+    if not reg or any(m.get("winner") not in ("HOME", "AWAY", "TIE") for m in reg) or (upto is not None and upto < reg_weeks):
+        return None
+    seeds = [t["id"] for t in sorted(raw["teams"], key=lambda t: t.get("playoffSeed") or 99)]
+    winners = {}
+    for m in ms:
+        w = m["matchupPeriodId"]
+        if w <= reg_weeks or (upto is not None and w > upto) or m.get("playoffTierType") != "WINNERS_BRACKET" or m.get("winner") not in ("HOME", "AWAY", "TIE"):
+            continue
+        a, h = m["away"]["teamId"], m["home"]["teamId"]
+        winners.setdefault(w, set()).add(a if m["winner"] == "AWAY" else h if m["winner"] == "HOME" else min(a, h, key=seeds.index))      # a tie goes to the better seed
+    return {"seeds": seeds, "winners": winners}
+
+
+def simulate(team_ids, wins, pf, pairs, mu, lens, reg_weeks, playoff_weeks=PO_WEEKS, tau=150.0, sigma_e=175.0, bias=25.0, n=N_DEFAULT, seed=7, focus=None, focus_week=None, shift=None, walk=None, bracket=None, left=None):
     """team_ids: list; wins, pf: dicts id -> current wins / points for; pairs: list of (week, a, b) still to play in the regular season;
        mu: dict (id, week) -> forecast points; lens: dict week -> days in the matchup; reg_weeks: last regular-season week.
        focus / focus_week: return the focus team's result in that week so odds can be conditioned on winning or losing it.
+       bracket: bracket_state() once the regular season is over: ESPN's seeds, and rounds already played keep their real winner.
+       left: dict week -> share of that matchup still to play (its mu is then the projected final score, and only the rest of it is uncertain).
        shift: dict id -> extra points per 7 days added to mu (what-if)."""
     rng = np.random.default_rng(seed)
     idx = {t: i for i, t in enumerate(team_ids)}
@@ -52,7 +72,7 @@ def simulate(team_ids, wins, pf, pairs, mu, lens, reg_weeks, playoff_weeks=PO_WE
         if walk_step and w > w0:
             Ucum = Ucum + rng.normal(0, walk_step, (n, T))
         m = np.array([mu.get((t, w), 0.0) * (1 - h_decay * (w - w0)) + (shift or {}).get(t, 0.0) * L / 7.0 for t in team_ids])
-        S[w] = m[None, :] - bias * L / 7.0 + Ucum * (L / 7.0) + rng.normal(0, sigma_e, (n, T)) * np.sqrt(L / 7.0)
+        S[w] = m[None, :] - bias * L / 7.0 + (Ucum * (L / 7.0) + rng.normal(0, sigma_e, (n, T)) * np.sqrt(L / 7.0)) * np.sqrt((left or {}).get(w, 1.0))
     W = np.tile(np.array([wins.get(t, 0) for t in team_ids], float), (n, 1))
     PF = np.tile(np.array([pf.get(t, 0.0) for t in team_ids], float), (n, 1))
     focus_won = None
@@ -67,6 +87,8 @@ def simulate(team_ids, wins, pf, pairs, mu, lens, reg_weeks, playoff_weeks=PO_WE
             focus_won = (sa > sb) if focus == a else (sb > sa)
     key = W + PF / 1e6
     order = np.argsort(-key, axis=1)                    # order[:, s] = team index holding seed s+1
+    if bracket:
+        order = np.tile(np.array([idx[t] for t in bracket["seeds"]]), (n, 1))
     seed_of = np.empty_like(order)
     rows = np.arange(n)[:, None]
     seed_of[rows, order] = np.arange(T)[None, :]
@@ -77,7 +99,13 @@ def simulate(team_ids, wins, pf, pairs, mu, lens, reg_weeks, playoff_weeks=PO_WE
     # playoffs
     p1, p2, p3, p4, p5, p6 = (order[:, k] for k in range(6))
     w20, w21, w22 = playoff_weeks
-    win = lambda x, y, wk: np.where(S[wk][rows[:, 0], x] >= S[wk][rows[:, 0], y], x, y)
+    won = {w: np.isin(np.arange(T), [idx[t] for t in ids]) for w, ids in ((bracket or {}).get("winners") or {}).items()}
+
+    def win(x, y, wk):
+        xw = S[wk][rows[:, 0], x] >= S[wk][rows[:, 0], y]
+        if wk in won:                                       # played: the real winner (a pairing with no result yet is still simulated)
+            xw = np.where(won[wk][x] | won[wk][y], won[wk][x], xw)
+        return np.where(xw, x, y)
     a36 = win(p3, p6, w20)
     a45 = win(p4, p5, w20)
     f1 = win(p1, a45, w21)

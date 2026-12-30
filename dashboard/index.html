@@ -1925,7 +1925,7 @@ function renderTeams(){
   teamsAux();
   const pane=document.getElementById('teamsPane');
   const byId=new Map(D.players.map(p=>[p.id,p])), ranks=assetRanks(), rdBy=new Map(((RD&&RD.players)||[]).map(p=>[String(p.id),p]));
-  const inSeason=!!(RD&&!RD.preseason), f1=v=>v==null?'—':v.toFixed(1), pctf=v=>v==null?'—':(v>=0.995?'>99%':(v<0.005&&v>0?'<1%':(v*100).toFixed(0)+'%'));
+  const inSeason=!!(RD&&!RD.preseason), f1=v=>v==null?'—':v.toFixed(1), pctf=v=>v==null?'—':(v===1&&ODDS&&ODDS.current_week>regWks()?'100%':v>=0.995?'>99%':(v<0.005&&v>0?'<1%':(v*100).toFixed(0)+'%'));
   const models=L.teams.map(t=>{ const m=teamModel(t,byId,rdBy); m.pace=tmPace(t.id); return m; });
   const avg=f=>{ const v=models.map(f).filter(x=>x!=null); return v.length?v.reduce((a,b)=>a+b,0)/v.length:null; };
   const srt=models.slice().sort((a,b)=>(b.wins??-1)-(a.wins??-1)||((b.od||{}).pf||0)-((a.od||{}).pf||0)||b.keep-a.keep);
@@ -6353,7 +6353,7 @@ function renderStandings(){
   if(!ODDS||!W){ pane.innerHTML='<div class="hint" style="padding:1rem">Loading…</div>'; return; }
   if(OH===undefined){ OH=null; fetch('odds_history.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(x=>{ OH=x; if(activeView()==='standings') renderStandings(); }).catch(()=>{}); }
   if(TU===undefined){ TU=null; fetch('team_usage.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(x=>{ TU=x; if(activeView()==='standings') renderStandings(); else if(activeView()==='teams'&&L&&D) renderTeams(); }).catch(()=>{}); }
-  const pctf=v=>v==null?'—':(v>=0.995?'>99%':(v<0.005&&v>0?'<1%':(v*100).toFixed(0)+'%'));
+  const pctf=v=>v==null?'—':(v===1&&ODDS&&ODDS.current_week>regWks()?'100%':v>=0.995?'>99%':(v<0.005&&v>0?'<1%':(v*100).toFixed(0)+'%'));
   const days=OH&&OH.days?Object.keys(OH.days).filter(d=>d>=`${W.season-1}-07-01`).sort():[];      // this season only
   const recent=days.slice(-28), wkAgo=days.length?days.filter(d=>d<=new Date(Date.now()-7*864e5).toISOString().slice(0,10)).slice(-1)[0]:null;
   const kvBy=D&&L?(()=>{ const by=new Map(D.players.map(p=>[p.id,p])), nr=new Map(); return new Map(L.teams.map(t=>[t.id,teamModel(t,by,nr).keep])); })():null, kvR=v=>[...kvBy.values()].filter(x=>x>v).length+1;   // keeper value moved here from Teams (2026-12-30)
@@ -6442,7 +6442,7 @@ function renderStandings(){
         key:{v:sk[2](r),l:sk[3],cls:stSort.k==='luck'?lkC(r):(stSort.k==='dT'?col:'')}});
       return row+(stSort.k==='rec'&&!stSort.asc&&i===nPO-1?'<div class="tmCut">Playoff line</div>':''); }).join('');
   }
-  pane.innerHTML=`<div class="controls"><span class="hint">Week ${Math.min(ODDS.current_week,regWks())} of ${regWks()} · ${ODDS.weeks_left} regular-season matchups left · top ${nPO} make the playoffs</span></div>
+  pane.innerHTML=`<div class="controls"><span class="hint">${ODDS.current_week>regWks()?`Playoffs, round ${ODDS.current_week-regWks()} of ${poWks().length}`:`Week ${ODDS.current_week} of ${regWks()} · ${ODDS.weeks_left} regular-season matchups left · top ${nPO} make the playoffs`}</span></div>
     ${drnkLine(stLine)}
     ${isMobile()?`<div class="controls">${sortMenu('stSortSel',Object.entries(SK).filter(([k])=>stFull||['rec','proj','made','title','kv'].includes(k)||k===stSort.k).map(([k,v])=>[k,v[0]]),stSort.k,stSort.asc).replace(/<\/div>$/,`<button type="button" id="stFullBtn" aria-pressed="${stFull}">${stFull?'Fewer':'More'}</button></div>`)}</div><div class="plList" id="standList">${listHtml}</div>`:''}
     <div class="tablewrap"${isMobile()?' style="display:none"':''}><table id="standTbl"><thead><tr><th>Rk</th><th style="text-align:left">Team</th><th>Record</th><th>Proj</th><th style="text-align:left">Streak</th><th>Pts/wk</th><th>Opp pts/wk</th><th>All-play</th><th>Luck</th><th>Proj pts/wk</th><th>Playoff pts/wk</th><th data-gloss="Starts per matchup">Starts</th><th>PPS</th><th>Keeper value</th><th>Inj this wk</th><th>Inj rest/wk</th><th style="text-align:left">This week</th><th>Playoffs</th><th>Bye</th><th>Title</th><th style="text-align:left">Title trend</th></tr></thead><tbody>${body}</tbody></table></div>

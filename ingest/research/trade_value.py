@@ -33,7 +33,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.stdout.reconfigure(encoding="utf-8")
 import price_range as PR  # noqa: E402
 import season_calendar as SCAL
-from playoff_sim import season_tau, simulate
+from playoff_sim import bracket_state, season_tau, simulate
 from season import current_season_id
 from team_abbr import canon
 
@@ -377,6 +377,7 @@ def sim_inputs(world):
     from espn_api.basketball import League
     lg = League(league_id=config.LEAGUE_ID, year=SCAL.season(), espn_s2=config.ESPN_S2, swid=config.SWID)
     raw = lg.espn_request.league_get(params={"view": ["mMatchupScore", "mTeam"]})
+    world.bracket = bracket_state(raw, world.reg_last)                       # the real playoffs once they start
     teams = {t["id"]: t.get("abbrev") or str(t["id"]) for t in raw["teams"]}
     wins, pf, pairs = {t: 0 for t in teams}, {t: 0.0 for t in teams}, []
     for m in raw["schedule"]:
@@ -405,7 +406,7 @@ def run_odds(world, inp, mu, n=20000):
     ids, wins, pf, pairs = inp
     lens = {w["id"]: w["days"] for w in world.cal["periods"]}
     cur = min((w for w, _, _ in pairs), default=world.reg_last + 1)          # same week-dependent drift as the Standings odds
-    return simulate(ids, wins, pf, pairs, mu, lens, world.reg_last, playoff_weeks=world.playoff_weeks, n=n, **params(world, cur))
+    return simulate(ids, wins, pf, pairs, mu, lens, world.reg_last, playoff_weeks=world.playoff_weeks, n=n, bracket=getattr(world, "bracket", None), **params(world, cur))
 
 
 def posture_auto(made, title):
