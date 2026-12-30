@@ -1,5 +1,6 @@
 """The "will he last" model for the Draft tab -> dashboard/draft_model.json: appeal weights (draft_pick_model.py) plus each owner's taste for young players, from every draft we have.
-Run once a year after the draft is added to the history; nothing here changes from day to day.
+The drafts sit in data/draft_tables.json (private, R2): one table per draft of who could be picked, what was known that morning and who went when, plus every owner's past picks.
+archive_draft.py adds each new draft by itself and reruns this. --export = rebuild the file from the older sources (2021-2026).
 From ingest/:  python research/build_draft_model.py [--grade]     --grade = leave-one-draft-out odds, and the replay of waiting (12 seats x drafts 2022, 2024, 2025)"""
 import json
 import pickle
@@ -25,7 +26,37 @@ def yg(d):
     return np.clip((26 - d.age.fillna(26)) / 6, -1, 1).to_numpy()
 
 
+TABLES = M.D / "draft_tables.json"
+COLS = ["k", "espn", "gp", "adp", "rook", "nba", "age", "slots", "pick", "rk", "apx"]
+
+
 def load():
+    j = json.loads(TABLES.read_text(encoding="utf-8"))
+    T = {int(y): pd.DataFrame(t["players"], columns=COLS) for y, t in j["drafts"].items()}
+    for d in T.values():
+        for c in ("espn", "gp", "adp", "nba", "age", "pick", "rk", "apx"):
+            d[c] = pd.to_numeric(d[c])
+        d["rook"] = d["rook"].astype(bool)
+    seat = {int(y): t["seat"] for y, t in j["drafts"].items()}
+    old = pd.DataFrame(j["history"], columns=["year", "team", "rel", "keeper"])
+    new = []
+    for y, d in T.items():
+        if y > old.year.max():
+            x = d[d.pick.notna()]
+            new.append(pd.DataFrame({"year": y, "team": [seat[y][int(p) - 1] for p in x.pick], "rel": x.age - x.age.mean(), "keeper": False}))
+    return T, seat, pd.concat([old, *new])
+
+
+def export():
+    T, seat, h = load_old()
+    old = h[h.year <= 2026]
+    num = lambda v: None if isinstance(v, float) and v != v else (v.item() if hasattr(v, "item") else v)
+    TABLES.write_text(json.dumps({"history": [[num(v) for v in r] for r in old[["year", "team", "rel", "keeper"]].astype(object).values.tolist()],
+                                  "drafts": {str(y): {"seat": [int(t) for t in seat[y]], "players": [[num(v) for v in r] for r in d[COLS].astype(object).values.tolist()]} for y, d in T.items()}}), encoding="utf-8")
+    print("wrote", TABLES.name, {y: len(d) for y, d in T.items()}, len(old), "past picks")
+
+
+def load_old():
     T, seat = M.load()
     h = pd.read_csv(M.D / "draft_history_2021_2026.csv")
     ids = {t["abbrev"]: t["id"] for t in M.snap("draft_data")["teams"]}
@@ -183,6 +214,6 @@ if __name__ == "__main__":
                 x, z = o["take the best"], o["plan ahead"]
                 print(f"  planning ahead, draft {y}: our own estimate {100*(z[:,0].mean()/x[:,0].mean()-1):+.1f}% (better for {np.mean(z[:,0]>x[:,0]):.0%}) | real season {100*(z[:,1].mean()/x[:,1].mean()-1):+.1f}%, title value {100*((z@w).mean()/(x@w).mean()-1):+.1f}% (better for {np.mean(z@w>x@w):.0%})")
     b = fit(list(data.values()))
-    ts = taste(h, 2028)
+    ts = taste(h, max(T) + 1)
     print("weights", dict(zip(NAMES, b.round(3))), "\nowners, + = drafts younger:", {k: round(v, 2) for k, v in sorted(ts.items(), key=lambda z: -z[1])})
     (M.R.parent.parent / "dashboard" / "draft_model.json").write_text(json.dumps({"w": dict(zip(NAMES, [round(float(x), 4) for x in b])), "young": {str(int(k)): round(float(v), 3) for k, v in ts.items()}, "drafts": [int(y) - 1 for y in T]}), encoding="utf-8")

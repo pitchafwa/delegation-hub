@@ -106,7 +106,10 @@ def hit_rates(y, pr):
             "base": float(y.mean())}
 
 
-def cv_classifier(c, lab, feats, years=range(2014, 2025)):
+LAST_LAB = int(labeled["yr"].max())          # the newest season whose following season is known
+
+
+def cv_classifier(c, lab, feats, years=range(2014, LAST_LAB + 1)):
     pr, yt = [], []
     for ty in years:
         tr, te = c[c["yr"] < ty], c[c["yr"] == ty]
@@ -139,7 +142,7 @@ print(f"bust       n={len(bc)} pos={bc['bust'].sum()}  baseline AUC {validation[
 
 # ---------------------------------------------------------------- projected pts/g with a 10-90% range
 oof = []
-for ty in range(2014, 2025):
+for ty in range(2014, LAST_LAB + 1):
     tr, te = labeled[labeled["yr"] < ty], labeled[labeled["yr"] == ty].copy()
     te["proj"] = ridge(10).fit(tr[FULL], tr["fpg_next"]).predict(te[FULL])
     oof.append(te)
@@ -158,7 +161,7 @@ print("projection RMSE", round(validation["projection"]["rmse"], 3), "vs naive l
 # ---------------------------------------------------------------- availability (games played)
 gc = p[pool_ok & p["gp_frac_next"].notna()].copy()
 oofg = []
-for ty in range(2014, 2025):
+for ty in range(2014, LAST_LAB + 1):
     tr, te = gc[gc["yr"] < ty], gc[gc["yr"] == ty].copy()
     te["pg"] = ridge(10).fit(tr[GPF], tr["gp_frac_next"]).predict(te[GPF])
     oofg.append(te)
@@ -237,7 +240,7 @@ vt = {}
 for h in (1, 2, 3):
     tgt = f"fpg_next{h}"
     base_e, adj_e, full_e = [], [], []
-    for ty in range(2014, 2026 - h):
+    for ty in range(2014, LAST_LAB + 2 - h):
         tr = labeled[(labeled["yr"] < ty) & labeled[tgt].notna()]
         te = labeled[(labeled["yr"] == ty) & labeled[tgt].notna()].copy()
         if len(te) < 30:

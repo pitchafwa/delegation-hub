@@ -40,7 +40,7 @@ OPP_FLOOR, OPP_AMP, OPP_TAU = 14.84, 20.37, 19.96
 HORIZON_YEARS = 10
 from season import current_season_id, current_season_str
 CURRENT_SEASON_END_YEAR = current_season_id()  # 2027 for the 2026-27 season; follows the calendar
-PROSPECT_RECENCY_CUTOFF = 2025  # drop draft classes older than this that never became a current player
+PROSPECT_RECENCY_CUTOFF = CURRENT_SEASON_END_YEAR - 2  # drop draft classes older than this that never became a current player
 
 # ESPN's team-logo CDN slug differs from the NBA API's own abbreviation for
 # a handful of teams -- explicit map rather than guessing.
@@ -89,7 +89,7 @@ ESPN_UNSIGNED = {int(r.PLAYER_ID) for r in espn_pos.itertuples() if pd.isna(r.pr
 # injury_risk_flag.py, which only computed this for Tommy's own roster) ---
 season_base = pd.read_csv(ROOT / "data" / "player_season_base.csv")
 season_base["SEASON_YEAR"] = season_base["SEASON"].apply(lambda s: int(s.split("-")[0]))
-season_len = {y: (72 if y in (2020, 2021) else 82) for y in range(2010, 2027)}
+season_len = {y: (72 if y in (2020, 2021) else 82) for y in range(2010, CURRENT_SEASON_END_YEAR + 1)}
 season_base["season_len"] = season_base["SEASON_YEAR"].map(season_len)
 season_base["missed_frac"] = 1 - (season_base["GP"] / season_base["season_len"]).clip(upper=1.0)
 MAX_YEAR = season_base["SEASON_YEAR"].max()
@@ -382,7 +382,7 @@ def calibrate_prospect(traj, pick):
 
 
 # incoming-class team assignments (ESPN doesn't list them yet) and the team-situation adjustment used in the projection
-_pt = pd.read_csv(ROOT / "prospect_teams_2026.csv").set_index("player")["team"].to_dict()
+_pt = pd.concat([pd.read_csv(f) for f in sorted(ROOT.glob("prospect_teams_*.csv"))]).drop_duplicates("player", keep="last").set_index("player")["team"].to_dict()
 _pctx = {int(r.PLAYER_ID): r for r in pd.read_csv(ROOT / "data" / f"prospect_context{SFX}.csv").itertuples()}
 prospect_out = []
 for _, r in prospects.iterrows():
@@ -472,6 +472,7 @@ out = {
     "breakout_meta": {**_bval, "rookie": json.loads((ROOT / "data" / "rookie_breakout_validation.json").read_text(encoding="utf-8")), "opener": str(OPENER), "frozen": frozen,
                       "frozen_at": json.loads(LEDGER_META.read_text())["frozen_at"] if frozen else None},
     "ctx_mode": CTX_MODE,
+    "season": CURRENT_SEASON_END_YEAR,          # the season year0_ppg and trajectory[0] are about
     "market_meta": {"source": "Hashtag Basketball crowdsourced dynasty rankings", "asof": str(_hk["asof"].iloc[0]) if "asof" in _hk.columns else "2026-09-24", "url": "https://hashtagbasketball.com/keeper"},
     "players": current_out + prospect_out,
 }

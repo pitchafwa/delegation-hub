@@ -56,7 +56,12 @@ def load():
                          age=2026 - born.get(key(e["name"]), 2026 - (q.get("age") or np.nan)), slots=e.get("slots") or []))
     out[2027], seat[2027] = pd.DataFrame(rows), [p["team"] for p in real if not p["keeper"]]
     del out[2026], out[2023]               # October 2025: ESPN kept no draft positions. 2022-23: its stored projections were redone mid-season (about 40 games each)
-    for y, d in out.items():
+    return {y: finish(d) for y, d in out.items()}, seat
+
+
+def finish(d):
+    """the columns the features read, and only players who could go; d = the players not kept"""
+    if True:
         d["espn"] = pd.to_numeric(d.espn).fillna(0.0)
         d["tot"] = d.espn * pd.to_numeric(d.gp).fillna(60)
         d["rk"] = d.tot.rank(ascending=False)
@@ -74,8 +79,7 @@ def load():
         rc = np.exp(1.215 + 1.157 * np.log(d.nba)).where(d.rook)
         d["page"] = rc.fillna(v + [np.sum(rc <= i) for i in v])
         d["apx"] = d.adp.fillna(np.exp(a + b * np.log(d.rk)))
-        out[y] = d
-    return out, seat
+        return d
 
 
 FEATS = {

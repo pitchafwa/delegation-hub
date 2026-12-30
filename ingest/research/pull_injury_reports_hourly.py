@@ -18,12 +18,23 @@ from pathlib import Path
 import pandas as pd
 import requests
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import season_calendar as _SCAL
+from season import current_season_id, current_season_str
+
 sys.stdout.reconfigure(encoding="utf-8")
 D = Path(__file__).resolve().parent / "data"
 URL = "https://ak-static.cms.nba.com/referee/injury/Injury-Report_{d}_{s}.pdf"
 UA = {"User-Agent": "Mozilla/5.0"}
 SEASONS = {"2021-22": (date(2021, 10, 19), date(2022, 4, 10)), "2022-23": (date(2022, 10, 18), date(2023, 4, 9)), "2023-24": (date(2023, 10, 24), date(2024, 4, 14)),
            "2024-25": (date(2024, 10, 22), date(2025, 4, 13)), "2025-26": (date(2025, 10, 21), date(2026, 4, 12)), "2026-27": (date(2026, 10, 20), date(2027, 4, 11))}
+if current_season_str() not in SEASONS:                      # later seasons: from the first game on the NBA schedule to mid-April
+    try:
+        _o = _SCAL.opener()
+        if _o.year == current_season_id() - 1:
+            SEASONS[current_season_str()] = (_o, date(_o.year + 1, 4, 20))
+    except Exception as _e:
+        print("no opener for the new season yet:", _e)
 SLOTS = ("11AM", "05PM")
 STATUS = {"Out", "Doubtful", "Questionable", "Probable", "Available"}
 SUFFIX = re.compile(r"(Jr\.|Sr\.|II|III|IV)$")

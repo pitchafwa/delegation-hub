@@ -46,7 +46,7 @@ args = set(sys.argv[1:])
 FULL, NO_PUSH = "--full" in args, "--no-push" in args
 CLOUD = bool(os.environ.get("HUB_CLOUD"))
 now = datetime.now(ET)
-past_opener = now.date() >= OPENER
+past_opener = now.date() >= OPENER and OPENER.year == current_season_id() - 1      # July to mid-August the schedule on file is still last season's
 in_season = past_opener or bool(os.environ.get("REFRESH_FORCE_INSEASON"))   # env override is for the plumbing test only
 
 log = open(LOGDIR / f"refresh_{now.date().isoformat()}.log", "a", encoding="utf-8")
@@ -84,7 +84,7 @@ def finish(ok=True, note=""):
 
 try:
     # 0. preseason breakout ledger freeze (opener day or later, once)
-    if past_opener and not LEDGER_CSV.exists() and not CLOUD:
+    if past_opener and not LEDGER_CSV.exists():               # the cloud too since 2026-12-30 (its stored data keeps the candidates' build time)
         cand = D / "breakout_candidates.csv"
         built = datetime.fromtimestamp(cand.stat().st_mtime, ET) if cand.exists() else None
         if built and built < FIRST_TIP:
@@ -103,6 +103,12 @@ try:
     run("hashtag_mkt", "pull_hashtag_dynasty.py")
     run("espn_adp", "pull_espn_adp.py", str(current_season_id()))
     run("espn_positions", "pull_espn_positions.py")
+
+    # 1b. from July 1: the season that just ended goes into the career models' history (2026-12-30), then the whole chain is rebuilt on it. Does nothing the rest of the year.
+    run("roll_season", "roll_season.py")
+    _panel, _av = D / "breakout_panel_ctx2.csv", D / "asset_value.csv"
+    if _panel.exists() and _av.exists() and _panel.stat().st_mtime > _av.stat().st_mtime:      # values not rebuilt on it yet, today or because yesterday's run failed
+        FULL = True
 
     # 2. model chain, only when new games could have arrived (or --full)
     model_ok = True
@@ -151,6 +157,7 @@ try:
     # 4. dashboard data
     if model_ok:
         run("build_hub_data", "build_hub_data.py", critical=True)
+        run("archive_draft", "archive_draft.py")          # each league draft goes into the draft odds and owner habits by itself (2026-12-30); private data/draft_tables.json; non-critical
         run("build_trades", "build_trades.py")            # reads hub_data, league rosters, weekly plan and the Hashtag values
         run("darko_log", "pull_darko.py")                 # DARKO projections (2026-11-09): logged privately for the Dec 14 blend study, and shown as "DARKO" on the player card / Redraft board; non-critical
         run("build_redraft", "build_redraft.py")          # rest-of-season board (ESPN projections, expected games, last-10 logs); non-critical
@@ -198,6 +205,7 @@ try:
         _paths = ["dashboard/redraft_data.json", "dashboard/season_calendar.json", "dashboard/player_news.json", "dashboard/form_split.json", "dashboard/watch_signs.json", "dashboard/team_matchup.json", "dashboard/hub_data.json", "dashboard/keeper_history.json", "dashboard/trade_ideas.json", "dashboard/breakout_history.json", "dashboard/breakout_next.json", "dashboard/adp_trend.json", "ingest/research/data/breakout_ledger", "ingest/research/data/breakout_validation.json",
             "ingest/research/data/rookie_breakout_validation.json", "ingest/research/espn_id_map.json",
             "dashboard/local_refresh_status.json", "dashboard/rotation_status.json", "dashboard/trade_context.json", "dashboard/trade_market.json", "dashboard/trade_ideas_v2.json", "dashboard/trade_board.json",
+            "dashboard/draft_model.json", *[f"ingest/research/data/breakout_ledger/{current_season_str()}{x}" for x in (".csv", ".json", ".candidates_at_freeze.csv")],
             "dashboard/cloud_test_box.json", "dashboard/cloud_test_dff.json", "ingest/research/espn_id_map_learned.json"]
         git("add", *[x for x in _paths if (REPO / x).exists()])      # a missing path would make git add nothing at all (the cloud has no cloud_test_* files)
         if git("diff", "--cached", "--quiet").returncode == 0:

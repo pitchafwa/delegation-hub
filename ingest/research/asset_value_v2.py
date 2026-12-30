@@ -40,7 +40,7 @@ warnings.filterwarnings("ignore")
 sys.stdout.reconfigure(encoding="utf-8")
 ROOT = Path(__file__).resolve().parent
 D = ROOT / "data"
-NTEAMS, H, REPL, LAST_YR, DELTA = 12, 10, 22.0, 2025, 0.95  # 10-season horizon (dynasty standard; was 6), 5%/yr discount
+NTEAMS, H, REPL, LAST_YR, DELTA = 12, 10, 22.0, int(pd.read_csv(Path(__file__).resolve().parent / "data" / "breakout_panel_ctx2.csv", usecols=["yr"])["yr"].max()), 0.95  # 10-season horizon (dynasty standard; was 6), 5%/yr discount
 # how the rookie team-situation boost is used: "decay" = years 1-3 with the measured fade (default); "carry" = year 1 only, and that
 # boosted year-1 level becomes the baseline every later season builds on (level shift for all years). Variant files get a _carry suffix.
 CTX_MODE = os.environ.get("CTX_MODE", "decay")
@@ -271,7 +271,7 @@ for q, a, e in zip(pros, pr_pick_actual, pr_pick):
     if a != e:
         print(f"  OVERRIDE: {q['player']} valued as pick #{e:.0f} instead of #{a:.0f} ({OVR[q['player']].get('note', '')})")
 pr_age = np.array([q["age"] if q.get("age") else 20.5 for q in pros], dtype=float)
-_teams = pd.read_csv(ROOT / "prospect_teams_2026.csv").set_index("player")["team"].to_dict()
+_teams = pd.concat([pd.read_csv(f) for f in sorted(ROOT.glob("prospect_teams_*.csv"))]).drop_duplicates("player", keep="last").set_index("player")["team"].to_dict()
 pr_team = [_teams.get(q["player"]) for q in pros]
 pr_open_raw = np.array([float(LIVE_CTX.loc[int(_a2id[t]), "open_fp"]) if (t in _a2id and int(_a2id[t]) in LIVE_CTX.index) else np.nan for t in pr_team], dtype=float)
 pr_open = OPEN_CLIP(pr_open_raw)

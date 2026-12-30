@@ -67,7 +67,7 @@ print("episode length (game days out), median and 90th pct:", ep.n_out.median(),
 g = C.load_logs()
 g = g[g.MIN > 0]
 pan = g.groupby(["key", "SEASON"]).agg(gp=("MIN", "size"), mpg=("MIN", "mean"), age=("AGE", "max") if "AGE" in g.columns else ("MIN", "size")).reset_index().rename(columns={"key": "player_key", "SEASON": "season"})
-SEAS = ["2021-22", "2022-23", "2023-24", "2024-25", "2025-26"]
+SEAS = [f"{y}-{str(y + 1)[2:]}" for y in range(2021, __import__("season").last_done_year() + 1)]      # finished seasons only
 sidx = {s: i for i, s in enumerate(SEAS)}
 pan = pan[pan.season.isin(SEAS)].copy()
 pan["si"] = pan.season.map(sidx)

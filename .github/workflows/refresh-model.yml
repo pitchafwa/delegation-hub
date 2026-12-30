@@ -55,6 +55,8 @@ jobs:
           # first day of the watch-count log, saved on the PC (2026-12-28); does nothing once the stored data has the log
           mkdir -p ingest/research/data/watch_counts
           [ -f ingest/research/data/watch_counts/log.csv ] || aws s3 cp "s3://$BUCKET/private/watch_counts_seed.csv" ingest/research/data/watch_counts/log.csv --endpoint-url "$R2" --only-show-errors || true
+          # the league's past drafts for the draft model, first copy saved on the PC (2026-12-30); archive_draft.py adds each new draft to the stored one
+          [ -f ingest/research/data/draft_tables.json ] || aws s3 cp "s3://$BUCKET/private/draft_tables_seed.json" ingest/research/data/draft_tables.json --endpoint-url "$R2" --only-show-errors || true
           # files kept in git (model settings such as kalman_fit_*.json, delco_riser_model.json, the frozen breakout ledger) come from git, never from the stored
           # copy: a refit pushed from the PC must not be put back to the old version (found on the first live run, 2026-12-01)
           git checkout -- ingest/research/data

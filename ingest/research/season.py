@@ -11,12 +11,18 @@ Note: this only derives the SEASON LABEL/ID from a date, not exact real-world da
 those aren't computable from a formula (the NBA sets them) and still need a manual update each year wherever they're hardcoded (e.g.
 build_week_plan.py's SEASON_START, refresh_all.py's OPENER).
 """
+import os
 from datetime import date
+
+
+def _today():
+    """Today, or HUB_TODAY=YYYY-MM-DD: only for rehearsing the switch to a new season on a copy (rehearse_new_season.py)"""
+    return date.fromisoformat(os.environ["HUB_TODAY"]) if os.environ.get("HUB_TODAY") else date.today()
 
 
 def current_season_id(today=None):
     """ESPN's seasonId for "the season we mean right now" -- e.g. 2027 for the 2026-27 season, from any date July 2026 through June 2027."""
-    d = today or date.today()
+    d = today or _today()
     return d.year + 1 if d.month >= 7 else d.year
 
 
@@ -24,3 +30,8 @@ def current_season_str(today=None):
     """e.g. "2026-27" for the same window current_season_id() covers."""
     sid = current_season_id(today)
     return f"{sid - 1}-{str(sid)[2:]}"
+
+
+def last_done_year(today=None):
+    """First year of the last finished season (2025 for 2025-26, all through the 2026-27 season): what the career models are anchored to."""
+    return current_season_id(today) - 2

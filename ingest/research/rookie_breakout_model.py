@@ -22,6 +22,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from season import last_done_year
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression, Ridge
 from sklearn.metrics import roc_auc_score
@@ -106,7 +107,7 @@ print(f"rookies with a real >=20 GP rookie season: {len(tr_all)} (classes {int(t
 
 
 rm = lambda a, b: float(np.sqrt(((np.asarray(a) - np.asarray(b)) ** 2).mean()))
-years = range(2015, 2026)
+years = range(2015, last_done_year() + 1)
 
 
 def walk(feats):
@@ -174,7 +175,7 @@ def why(r):
 # ---- live: incoming rookies (no rookie season yet)
 full_m, base_m = lr().fit(tr_all[PROD], tr_all["rel"]), lr().fit(tr_all[BASE], tr_all["rel"])
 proj_m = rg().fit(tr_all[PROD], tr_all["fpg_rook"])
-live = df[df["gp_rook"].isna() & (df["real_draft_year"] >= 2025)].copy()
+live = df[df["gp_rook"].isna() & (df["real_draft_year"] >= last_done_year())].copy()
 live["p_break"] = full_m.predict_proba(live[PROD])[:, 1]
 live["p_baseline"] = base_m.predict_proba(live[BASE])[:, 1]
 live["proj_fpg"] = proj_m.predict(live[PROD])
