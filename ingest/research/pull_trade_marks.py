@@ -49,7 +49,8 @@ def since(log, r):
 def main():
     import config
     from espn_api.basketball import League
-    lg = League(league_id=config.LEAGUE_ID, year=config.SEASON, espn_s2=config.ESPN_S2, swid=config.SWID)
+    import season_calendar as SCAL
+    lg = League(league_id=config.LEAGUE_ID, year=SCAL.season(), espn_s2=config.ESPN_S2, swid=config.SWID)
     today = datetime.now(ET).date().isoformat()
     rows = rows_from(lg.espn_request.league_get(params={"view": ["mTeam", "mRoster"]})["teams"], today)
     OUT.mkdir(parents=True, exist_ok=True)

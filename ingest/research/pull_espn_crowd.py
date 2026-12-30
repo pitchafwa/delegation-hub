@@ -19,6 +19,8 @@ if __name__ == "__main__":
     season = now.year + (now.month >= 7)
     r = requests.get(f"https://lm-api-reads.fantasy.espn.com/apis/v3/games/fba/seasons/{season}/segments/0/leaguedefaults/1", params={"view": "kona_player_info"},
                      headers={"x-fantasy-filter": json.dumps({"players": {"limit": 500, "sortPercOwned": {"sortPriority": 1, "sortAsc": False}}})}, timeout=60)
+    if r.status_code == 404 and now.month in (7, 8, 9):      # ESPN opens the new season some weeks after July 1
+        sys.exit(print(f"ESPN has no season {season} yet: nothing to log"))
     r.raise_for_status()
     rows = []
     for e in r.json()["players"]:

@@ -8,11 +8,13 @@ import time
 from pathlib import Path
 
 import pandas as pd
+
+from season import current_season_id
 from nba_api.stats.endpoints import boxscoretraditionalv3
 
 sys.stdout.reconfigure(encoding="utf-8")
 D = Path(__file__).resolve().parent / "data" / "game_logs"
-SEASONS = [a for a in sys.argv[1:] if "-" in a] or ["2024-25", "2025-26", "2026-27"]
+SEASONS = [a for a in sys.argv[1:] if "-" in a] or [f"{y - 1}-{str(y)[2:]}" for y in range(current_season_id() - 2, current_season_id() + 1)]
 COLS = {"teamId": "teamId", "teamTricode": "teamTricode", "personId": "personId", "firstName": "firstName", "familyName": "familyName", "position": "position",
         "comment": "comment", "minutes": "minutes"}
 

@@ -166,6 +166,8 @@ def load(name):
 
 
 def main():
+    if SCAL.over() and not os.environ.get("LIVE_YEAR"):
+        return print("our season is over: nothing to track")
     if TODAY < SEASON_START and not os.environ.get("LIVE_YEAR"):
         print("before the season: nothing to track")
         return

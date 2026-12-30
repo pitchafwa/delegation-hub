@@ -8,8 +8,8 @@ Before 2026-09-29, about half a dozen scripts each hardcoded `SEASON_ID = 2027` 
 find-and-replace once a year. This is now the only place that number is decided; everything else imports it.
 
 Note: this only derives the SEASON LABEL/ID from a date, not exact real-world dates like the actual opening night or playoff schedule --
-those aren't computable from a formula (the NBA sets them) and still need a manual update each year wherever they're hardcoded (e.g.
-build_week_plan.py's SEASON_START, refresh_all.py's OPENER).
+those come from the NBA schedule and ESPN's settings (season_calendar.py). Anything that follows OUR matchups uses season_calendar.season(), because over the summer this label is
+already next season's and ESPN has no such league yet.
 """
 import os
 from datetime import date

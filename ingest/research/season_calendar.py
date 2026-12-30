@@ -192,6 +192,29 @@ def opener(cal=None):
     return date.fromisoformat((cal or load())["opener"])
 
 
+def season(cal=None):
+    """ESPN's seasonId of the season on file (its opener's year + 1). Everything that follows our matchups uses this, not the July 1 label: over the summer the label says next season,
+    which ESPN has not opened yet. build_week_plan.py moves the calendar on (2026-12-30)."""
+    return opener(cal).year + 1
+
+
+def over(today=None, cal=None):
+    """our title week has ended and the next season has not been set up yet: the weekly jobs leave the final pages as they are"""
+    from season import _today
+    return (today or _today()) > date.fromisoformat((cal or load())["periods"][-1]["end"])
+
+
+def next_open():
+    """once our season is over: the new season's league if it can start (the NBA schedule on file is the new one and ESPN has the league with players on its rosters), else None"""
+    from new_season import open_league
+    from season import current_season_id
+    new = current_season_id()
+    if new == season() or min(_schedule_days()).year != new - 1:
+        return None
+    lg, sid = open_league(new)
+    return lg if sid == new else None
+
+
 def bounds(cal=None):
     """[(id, start date, end date)] like build_week_plan's old BOUNDS"""
     return [(p["id"], date.fromisoformat(p["start"]), date.fromisoformat(p["end"])) for p in (cal or load())["periods"]]

@@ -108,6 +108,10 @@ def run(lg, dry=False, today=None, wait=RETRY_WAIT):
 
 
 def main():
+    import season_calendar as SCAL
+    if SCAL.over():
+        print("our season is over")
+        return 0
     dry, out = "--dry-run" in sys.argv, Path(SL.arg("--out", "."))
     if not dry and not SL.autopilot_on():
         print("autopilot is off")

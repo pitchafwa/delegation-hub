@@ -36,8 +36,9 @@ SITE = "https://delegation-hub.tommy-valtin.workers.dev/"
 try:
     import season_calendar as _SCAL
     ACTIVE_FROM = _SCAL.opener() - timedelta(days=1)   # the day before the opener (derived): nothing is sent before this except `test` and --force
+    ACTIVE_TO = date.fromisoformat(_SCAL.load()["periods"][-1]["end"])      # our title week's last day; the NBA plays on for two weeks
 except Exception:
-    ACTIVE_FROM = date(2026, 10, 19)
+    ACTIVE_FROM, ACTIVE_TO = date.min, date.max      # no calendar: better a stray alert than silence
 QUIET = (23, 8)                           # no status/FA alerts from 11pm to 8am ET
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 DRY = "--dry-run" in sys.argv
@@ -194,7 +195,7 @@ def in_quiet():
 
 
 def active():
-    return FORCE or TODAY >= ACTIVE_FROM
+    return FORCE or ACTIVE_FROM <= TODAY <= ACTIVE_TO
 
 
 # ============================================================ digests
@@ -335,7 +336,7 @@ def heartbeat_problem():
 def run_heartbeat():
     """runs in the daily-brief slot (8:30am ET): an alert only when the PC refresh is stale or failed, at most once a day"""
     s = state()
-    if not (active() or FORCE):
+    if not (TODAY >= ACTIVE_FROM or FORCE):                # all summer too: the refresh rebuilds the career models on July 1
         return
     if not FORCE and s.get("sent", {}).get("heartbeat") == TODAY.isoformat():
         return

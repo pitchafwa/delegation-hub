@@ -15,14 +15,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import config
 import team_season
 from espn_api.basketball import League
-from season import current_season_id
+import season_calendar as SCAL
 
 sys.stdout.reconfigure(encoding="utf-8")
 DASH = Path(__file__).resolve().parent.parent.parent / "dashboard"
 OUT = DASH / "scoreboard.json"
 WK_DIR = DASH / "scoreboard"
 CACHE = Path(__file__).resolve().parent.parent / "scoreboard_days.json"
-YEAR = current_season_id()
+YEAR = SCAL.season()
 BENCH, IR = 12, 13
 PRO = {}
 POS = {}

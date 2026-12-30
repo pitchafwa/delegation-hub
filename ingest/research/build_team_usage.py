@@ -16,12 +16,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import season_calendar as SCAL
 sys.stdout.reconfigure(encoding="utf-8")
 HUB = Path(__file__).resolve().parent.parent.parent / "dashboard"
 D = Path(__file__).resolve().parent / "data"
 OUT = HUB / "team_usage.json"
 STARTING = set(range(0, 12))
-HIST_YEARS = [2024, 2025, 2026]
+HIST_YEARS = [2024, 2025, 2026]           # before this file existed; later seasons are added matchup by matchup and stay
+SEASON = SCAL.season()
 
 
 def row(year, mp, team, per_day, cap):
@@ -57,7 +59,7 @@ def owner_efficiency(rows):
     import config
     from espn_api.basketball import League
     owners, moves = {}, {}
-    years = sorted({r["y"] for r in rows} | {config.SEASON})
+    years = sorted({r["y"] for r in rows} | {SEASON})
     for y in years:
         try:
             for t in League(league_id=config.LEAGUE_ID, year=y, espn_s2=config.ESPN_S2, swid=config.SWID).espn_request.league_get(params={"view": ["mTeam"]})["teams"]:
@@ -68,7 +70,7 @@ def owner_efficiency(rows):
             print("owners for", y, "unavailable:", repr(ex)[:80])
     eff = {}
     for (y, tid), o in owners.items():
-        if y != config.SEASON:
+        if y != SEASON:
             continue
         hist = sorted([r for r in rows if r["team"] == tid and o and owners.get((r["y"], r["team"])) == o and r["cap"]], key=lambda r: (r["y"], r["mp"]))[-10:]
         n = len(hist)
@@ -76,7 +78,7 @@ def owner_efficiency(rows):
         e = 1.0 if tid == 12 else min(1.0, EFF_A + EFF_B * u)
         eff[str(tid)] = {"e": round(e, 3), "n": n, "u": round(u, 1)}
     # pickups and trades per season under the current owner (League > Teams, 2026-12-30)
-    mv = {str(tid): {str(y): moves[(y, tid)] for y in years if (y, tid) in moves and o and owners.get((y, tid)) == o} for (yy, tid), o in owners.items() if yy == config.SEASON}
+    mv = {str(tid): {str(y): moves[(y, tid)] for y in years if (y, tid) in moves and o and owners.get((y, tid)) == o} for (yy, tid), o in owners.items() if yy == SEASON}
     return eff, owners, mv
 
 
@@ -95,7 +97,7 @@ def owner_streaming(owners):
     lg, k = float(net["league_per7"]), float(net.get("k", 10.5))
     out = {}
     for (y, tid), o in owners.items():
-        if y != config.SEASON:
+        if y != SEASON:
             continue
         n = int(net["n"].get(o, 0)) if o else 0
         r = 0.0 if tid == 12 else (float(net["owner_per7"].get(o, 0.0)) * n + k * lg) / (n + k)
@@ -114,13 +116,12 @@ def main():
     # current season, finished matchups only
     try:
         import config
-        import season_calendar as SCAL
         from espn_api.basketball import League
         cal = SCAL.load()
         opener = SCAL.opener(cal)
-        done = [p for p in cal["periods"] if date.fromisoformat(p["end"]) < date.today() and not any((config.SEASON, p["id"], t) in rows for t in range(1, 30))]
+        done = [p for p in cal["periods"] if date.fromisoformat(p["end"]) < date.today() and not any((SEASON, p["id"], t) in rows for t in range(1, 30))]
         if done:
-            lg = League(league_id=config.LEAGUE_ID, year=config.SEASON, espn_s2=config.ESPN_S2, swid=config.SWID)
+            lg = League(league_id=config.LEAGUE_ID, year=SEASON, espn_s2=config.ESPN_S2, swid=config.SWID)
         for p in done:
             d0 = (date.fromisoformat(p["start"]) - opener).days + 1
             days = {}
@@ -148,7 +149,7 @@ def main():
                     by.setdefault(r["team"], []).append((int(sp), sum(1 for e in r["e"] if e[2] in STARTING and e[3])))
             for team, v in by.items():
                 v.sort()
-                rows[(config.SEASON, p["id"], team)] = row(config.SEASON, p["id"], team, [s for _, s in v], p["cap"])
+                rows[(SEASON, p["id"], team)] = row(SEASON, p["id"], team, [s for _, s in v], p["cap"])
             print("added matchup", p["id"], "for", len(by), "teams")
     except Exception as ex:
         print("live additions skipped:", repr(ex)[:120])

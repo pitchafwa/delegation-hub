@@ -41,6 +41,9 @@ today = datetime.now(ET).date()
 import season_calendar as SCAL
 _CAL = SCAL.load()
 SEASON_START = SCAL.opener(_CAL)
+if SCAL.over(today, _CAL):
+    sys.exit(print("our season is over: the final rest-of-season board stays"))
+SEASON_ID = SCAL.season(_CAL)
 N_KEEP = 700
 REPL_RANK = 165                       # 12 teams x ~14 usable players: the free-agent level a manager can actually pick up
 IR_OK = ("OUT", "INJURY_RESERVE")
@@ -128,7 +131,8 @@ def _fetch_espn_article():
 
 
 FP_RANK, fp_src = _cached("fantasypros.json", _fetch_fp)
-ESPN_RANK, es_src = _cached("espn_article.json", _fetch_espn_article)
+ART_OK = f"{SEASON_ID - 1}-{str(SEASON_ID)[2:]}" in ESPN_RANK_URL      # the article is one season's; later seasons use the same ranking from ESPN's player data (below)
+ESPN_RANK, es_src = _cached("espn_article.json", _fetch_espn_article) if ART_OK else ({}, "player data")
 print(f"market sources: FantasyPros {len(FP_RANK)} players ({fp_src}), ESPN rankings article {len(ESPN_RANK)} ({es_src})")
 
 # ---------------- schedule
@@ -151,6 +155,9 @@ lg = League(league_id=config.LEAGUE_ID, year=SEASON_ID, espn_s2=config.ESPN_S2, 
 flt = {"players": {"limit": N_KEEP, "sortPercOwned": {"sortPriority": 1, "sortAsc": False}, "filterStatus": {"value": ["FREEAGENT", "WAIVERS", "ONTEAM"]}}}
 raw = lg.espn_request.league_get(params={"view": "kona_player_info"}, headers={"x-fantasy-filter": json.dumps(flt)})["players"]
 print("ESPN players:", len(raw))
+if not ART_OK:
+    ESPN_RANK = {key(p["player"]["fullName"]): int(r["rank"]) for p in raw for r in [((p["player"].get("draftRanksByRankType") or {}).get("STANDARD") or {})] if r.get("rank")}
+    print("ESPN rankings from the player data:", len(ESPN_RANK))
 
 # ---------------- our model, injuries, logs
 hub = json.load(open(HUB / "hub_data.json", encoding="utf-8"))

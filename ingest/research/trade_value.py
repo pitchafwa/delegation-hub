@@ -375,7 +375,7 @@ def sim_inputs(world):
     """standings and the remaining schedule from ESPN (needs the league cookies), in playoff_sim's input format"""
     import config
     from espn_api.basketball import League
-    lg = League(league_id=config.LEAGUE_ID, year=current_season_id(), espn_s2=config.ESPN_S2, swid=config.SWID)
+    lg = League(league_id=config.LEAGUE_ID, year=SCAL.season(), espn_s2=config.ESPN_S2, swid=config.SWID)
     raw = lg.espn_request.league_get(params={"view": ["mMatchupScore", "mTeam"]})
     teams = {t["id"]: t.get("abbrev") or str(t["id"]) for t in raw["teams"]}
     wins, pf, pairs = {t: 0 for t in teams}, {t: 0.0 for t in teams}, []

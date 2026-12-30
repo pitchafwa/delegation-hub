@@ -2640,9 +2640,12 @@ function makeSortable(pane){
     }
   });
 }
-/* Playoff-week games (study #6): games an NBA team plays in fantasy weeks 20-22, from schedule_plan.json */
+/* The season's shape comes from the calendar ESPN confirms (schedule_plan.json), never typed in: the fantasy playoff weeks, the last regular-season week, the title week */
+const poWks=()=>SP&&SP.playoff_weeks&&SP.playoff_weeks.length?SP.playoff_weeks:[20,21,22];
+const regWks=()=>poWks()[0]-1, titleWk=()=>poWks()[poWks().length-1];
+/* Playoff-week games (study #6): games an NBA team plays in the fantasy playoffs, from schedule_plan.json */
 const TEAM_CANON={GS:'GSW',NO:'NOP',NY:'NYK',SA:'SAS',UTAH:'UTA',UTH:'UTA',WSH:'WAS',PHO:'PHX',PHL:'PHI',BRK:'BKN',CHO:'CHA'};
-function poG(team){ if(!SP||!SP.nba||!team) return null; const t=TEAM_CANON[team]||team; const w=SP.nba[t]; if(!w) return null; const pw=(SP.playoff_weeks||[20,21,22]); return pw.reduce((s,k)=>s+((w[k-1]||{}).g||0),0); }
+function poG(team){ if(!SP||!SP.nba||!team) return null; const t=TEAM_CANON[team]||team; const w=SP.nba[t]; if(!w) return null; return poWks().reduce((s,k)=>s+((w[k-1]||{}).g||0),0); }
 /* SEASON VALUE IN TITLE ODDS (study #6 part 2): what a player would add to MY title odds over the rest of the season. Points above replacement each week,
    with fantasy-playoff weeks weighted by how much a point there moves the title (playoff_odds.json title_per_pt, from the season simulation). */
 const TPP=()=>(ODDS&&ODDS.title_per_pt)||null;
@@ -2655,7 +2658,7 @@ function titleValRD(p){
   const w=SP.nba[TEAM_CANON[p.team]||p.team]; if(!w) return null;
   const av=p.g_rem>0?Math.min(1,p.exp_gp/p.g_rem):0, edge=Math.max(0,p.ppg-RD.repl_ppg);
   const lm=lateMult(p.team,p.id);
-  let s=0; for(let k=(SP.current_week||1);k<=22;k++){ const g=(w[k-1]||{}).g||0; s+=g*av*edge*0.85*(k>=20?(T[String(k)]??T.reg)*lm:T.reg); }
+  let s=0; for(let k=(SP.current_week||1);k<=titleWk();k++){ const g=(w[k-1]||{}).g||0; s+=g*av*edge*0.85*(k>regWks()?(T[String(k)]??T.reg)*lm:T.reg); }
   return 100*s;
 }
 function titleValStash(st){      // Season free-agent list: rest-of-season points over a streamer, split into regular-season and playoff-week points
@@ -2714,7 +2717,7 @@ const GLOSS_SEC=[
   ]],
   ["Standings",[
     ["Proj","Projected final regular-season record, from the season simulation."],
-    ["Pts/wk",'Average points per completed matchup. Matchups differ (the opener is 6 days, holiday weeks have a lower cap, the All-Star matchup runs two weeks), so compare teams within the same season.'],
+    ["Pts/wk",'Average points per completed matchup. Matchups differ (the opener is short, holiday weeks have a lower cap, the All-Star matchup runs two weeks), so compare teams within the same season.'],
     ["Opp pts/wk",'Average points scored against the team per completed matchup: the schedule luck it has faced.'],
     ["All-play",'The record a team would have if it played every other team every week. It measures strength without schedule luck.'],
     ["Luck",'Actual wins minus the wins its all-play record says it should have. Plus means a kind schedule; it tends to even out.'],
@@ -4127,7 +4130,7 @@ function renderMatchups(){
   const pane=document.getElementById('schedPane');
   if(SB===undefined){ SB=null; fetch('scoreboard.json',{cache:'no-cache'}).then(r=>r.ok?r.json():false).then(x=>{ SB=x||false; if(activeView()==='sched') renderMatchups(); }).catch(()=>{ SB=false; }); }
   if(!ODDS||!W||SB===null){ pane.innerHTML='<div class="hint" style="padding:1rem">Loading…</div>'; return; }
-  const cal=(SP&&SP.calendar)||[], cur=W.matchup.id, nReg=19;
+  const cal=(SP&&SP.calendar)||[], cur=W.matchup.id, nReg=regWks();
   if(MX.week==null) MX.week=cur;
   const wk=MX.week, wcal=cal.find(c=>c.id===wk), state=wk<cur?'final':(wk===cur?'now':'next');
   const meId=ODDS.my_id;
@@ -5710,14 +5713,14 @@ function leagueKeys(all,kept){
 /* THIS SEASON's half of the score, checked by redrafting 2021-25 (research/draft_replay_study.py). A player is worth his points over a streamer in the games he plays, playoff weeks
    counted at what a point there does for the title, times the chance a player picked here is still on the team by then. The lineup is played out over sample nights, so a position you
    already have plenty of is worth less and a bench player counts for the nights he would start. */
-const DSTREAM=25, DPOW={20:5,21:17,22:25};
+const DSTREAM=25, DPOW=[5,17,25];      // a point in the first playoff round, the semifinal and the title week
 let dPoW=1; try{ const v=localStorage.getItem('draftPoW'); if(v!=null&&isFinite(+v)) dPoW=+v; }catch(e){}
 const spReady=()=>!!(SP&&SP.nba&&DR&&SP.calendar&&SP.calendar[0]&&(!SP.calendar[0].start||+SP.calendar[0].start.slice(0,4)===DR.season-1));
-function titleWeekG(team){ if(!SP||!SP.nba||!team) return null; const w=SP.nba[TEAM_CANON[team]||team]; return w?((w[21]||{}).g||0):null; }
+function titleWeekG(team){ if(!SP||!SP.nba||!team) return null; const w=SP.nba[TEAM_CANON[team]||team]; return w?((w[titleWk()-1]||{}).g||0):null; }
 const dStay=n=>n<=24?0.78:(n<=48?0.65:(n<=72?0.53:0.34));       // share of players drafted there who are still on that team in the fantasy playoffs (2024-26)
 function dSchedule(n){
   if(!spReady()) return ()=>1;
-  const r=dStay(n)*dPoW, tot=(w,p)=>{ let t=0; for(let k=1;k<=22;k++){ const g=(w[k-1]||{}).g||0; t+=k<20?g:g*r*DPOW[k]*(p?lateMult(p.eteam,p.id):1); } return t; };
+  const r=dStay(n)*dPoW, last=titleWk(), tot=(w,p)=>{ let t=0; for(let k=1;k<=last;k++){ const g=(w[k-1]||{}).g||0; t+=k<=regWks()?g:g*r*DPOW[Math.max(0,2-(last-k))]*(p?lateMult(p.eteam,p.id):1); } return t; };
   const all=Object.values(SP.nba), avg=all.reduce((a,w)=>a+tot(w),0)/all.length;
   return p=>{ const w=SP.nba[TEAM_CANON[p.team]||p.team]; return w&&avg>0?tot(w,p)/avg:1; };
 }
@@ -6351,7 +6354,7 @@ function renderStandings(){
   if(OH===undefined){ OH=null; fetch('odds_history.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(x=>{ OH=x; if(activeView()==='standings') renderStandings(); }).catch(()=>{}); }
   if(TU===undefined){ TU=null; fetch('team_usage.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(x=>{ TU=x; if(activeView()==='standings') renderStandings(); else if(activeView()==='teams'&&L&&D) renderTeams(); }).catch(()=>{}); }
   const pctf=v=>v==null?'—':(v>=0.995?'>99%':(v<0.005&&v>0?'<1%':(v*100).toFixed(0)+'%'));
-  const days=OH&&OH.days?Object.keys(OH.days).sort():[];
+  const days=OH&&OH.days?Object.keys(OH.days).filter(d=>d>=`${W.season-1}-07-01`).sort():[];      // this season only
   const recent=days.slice(-28), wkAgo=days.length?days.filter(d=>d<=new Date(Date.now()-7*864e5).toISOString().slice(0,10)).slice(-1)[0]:null;
   const kvBy=D&&L?(()=>{ const by=new Map(D.players.map(p=>[p.id,p])), nr=new Map(); return new Map(L.teams.map(t=>[t.id,teamModel(t,by,nr).keep])); })():null, kvR=v=>[...kvBy.values()].filter(x=>x>v).length+1;   // keeper value moved here from Teams (2026-12-30)
   const rows=ODDS.teams.map(o=>{
@@ -6379,7 +6382,7 @@ function renderStandings(){
     const col=r.dT==null?'var(--ink-soft)':(r.dT>=0.005?'var(--good)':(r.dT<=-0.005?'var(--warn)':'var(--ink-soft)'));
     return `<tr class="${r.me?'meRow':''}${i===nPO-1?' cutRow':''}" data-team="${esc(o.abbrev)}">
       <td class="num">${i+1}</td><td style="text-align:left"><b>${esc(o.abbrev)}</b> <span class="hint stName" title="${esc(r.name)}">${esc(r.name)}</span>${o.clinch==='bye'?' <span class="clTag">clinched bye</span>':(o.clinch==='playoffs'?' <span class="clTag">clinched playoffs</span>':'')}${o.elim?' <span class="clTag out">eliminated</span>':''}</td>
-      <td class="num" data-sort="${o.wins+0.5*(o.t||0)+o.pf/1e7}"><b>${rec}</b></td><td class="num" data-sort="${o.exp_wins}">${o.exp_wins!=null?`${Math.round(o.exp_wins)}-${Math.max(0,19-Math.round(o.exp_wins))}`:'—'}</td><td style="text-align:left" data-sort="${o.streak?(o.streak[0]==='W'?1:-1)*+o.streak.slice(1):0}">${o.streak||'—'}</td>
+      <td class="num" data-sort="${o.wins+0.5*(o.t||0)+o.pf/1e7}"><b>${rec}</b></td><td class="num" data-sort="${o.exp_wins}">${o.exp_wins!=null?`${Math.round(o.exp_wins)}-${Math.max(0,regWks()-Math.round(o.exp_wins))}`:'—'}</td><td style="text-align:left" data-sort="${o.streak?(o.streak[0]==='W'?1:-1)*+o.streak.slice(1):0}">${o.streak||'—'}</td>
       <td class="num">${r.ppw!=null?r.ppw.toFixed(0):'—'}</td><td class="num">${r.papw!=null?r.papw.toFixed(0):'—'}</td>
       <td class="num" data-sort="${r.apPct??''}">${r.apPct!=null?`${(o.ap_w).toFixed(0)}-${(o.ap_l).toFixed(0)}`:'—'}</td>
       <td class="num" data-sort="${r.luck??''}">${r.luck!=null?`<span style="color:${r.luck>=0.5?'var(--good)':(r.luck<=-0.5?'var(--warn)':'inherit')}">${sg(r.luck,1)}</span>`:'—'}</td>
@@ -6404,7 +6407,7 @@ function renderStandings(){
   const mv=rows.filter(r=>r.dT!=null).sort((a,b)=>Math.abs(b.dT)-Math.abs(a.dT))[0]; if(mv&&Math.abs(mv.dT)>=0.01) tiles.push(['Biggest mover (7 days)',`${esc(mv.o.abbrev)} title ${sg(mv.dT*100,1)} pts`]);
   // phones: one row per team in the shared list style; the big number follows the sort (Title odds when sorted by record)
   // phones: one row per team in the shared list style. Every column of the full table can be the sort; the big number follows it (Title odds when sorted by record)
-  const pr=r=>r.o.exp_wins!=null?`${Math.round(r.o.exp_wins)}-${Math.max(0,19-Math.round(r.o.exp_wins))}`:null;
+  const pr=r=>r.o.exp_wins!=null?`${Math.round(r.o.exp_wins)}-${Math.max(0,regWks()-Math.round(r.o.exp_wins))}`:null;
   const n0=(v,d=0)=>v!=null?v.toFixed(d):null, lkC=r=>r.luck!=null?(r.luck>=0.5?'up':(r.luck<=-0.5?'down':'')):'';
   // [label, sort value, big number, its label]
   const SK={rec:['Record',r=>r.o.wins+0.5*(r.o.t||0)+r.o.pf/1e7,r=>pctf(r.o.title),'Title'],
@@ -6439,7 +6442,7 @@ function renderStandings(){
         key:{v:sk[2](r),l:sk[3],cls:stSort.k==='luck'?lkC(r):(stSort.k==='dT'?col:'')}});
       return row+(stSort.k==='rec'&&!stSort.asc&&i===nPO-1?'<div class="tmCut">Playoff line</div>':''); }).join('');
   }
-  pane.innerHTML=`<div class="controls"><span class="hint">Week ${ODDS.current_week} of 19 · ${ODDS.weeks_left} regular-season matchups left · top ${nPO} make the playoffs</span></div>
+  pane.innerHTML=`<div class="controls"><span class="hint">Week ${Math.min(ODDS.current_week,regWks())} of ${regWks()} · ${ODDS.weeks_left} regular-season matchups left · top ${nPO} make the playoffs</span></div>
     ${drnkLine(stLine)}
     ${isMobile()?`<div class="controls">${sortMenu('stSortSel',Object.entries(SK).filter(([k])=>stFull||['rec','proj','made','title','kv'].includes(k)||k===stSort.k).map(([k,v])=>[k,v[0]]),stSort.k,stSort.asc).replace(/<\/div>$/,`<button type="button" id="stFullBtn" aria-pressed="${stFull}">${stFull?'Fewer':'More'}</button></div>`)}</div><div class="plList" id="standList">${listHtml}</div>`:''}
     <div class="tablewrap"${isMobile()?' style="display:none"':''}><table id="standTbl"><thead><tr><th>Rk</th><th style="text-align:left">Team</th><th>Record</th><th>Proj</th><th style="text-align:left">Streak</th><th>Pts/wk</th><th>Opp pts/wk</th><th>All-play</th><th>Luck</th><th>Proj pts/wk</th><th>Playoff pts/wk</th><th data-gloss="Starts per matchup">Starts</th><th>PPS</th><th>Keeper value</th><th>Inj this wk</th><th>Inj rest/wk</th><th style="text-align:left">This week</th><th>Playoffs</th><th>Bye</th><th>Title</th><th style="text-align:left">Title trend</th></tr></thead><tbody>${body}</tbody></table></div>

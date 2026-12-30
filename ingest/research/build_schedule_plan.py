@@ -55,6 +55,8 @@ for ds, gl in sched["games"].items():
 wp = json.load(open(HUB / "week_plan.json", encoding="utf-8"))
 from zoneinfo import ZoneInfo
 today = date.fromisoformat(os.environ["SP_TODAY"]) if os.environ.get("SP_TODAY") else datetime.now(ZoneInfo("America/New_York")).date()
+if SCAL.over(today):
+    sys.exit(print("our season is over: the final schedule plan stays"))
 cur = next((w for w in CAL if w["start"] <= max(today, SEASON_START) <= w["end"]), CAL[0])
 FIRST = cur["id"]
 

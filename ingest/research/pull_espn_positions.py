@@ -23,11 +23,11 @@ def normalize_name(name: str) -> str:
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import config
-from espn_api.basketball import League
+from new_season import open_league
 
 ROOT = Path(__file__).resolve().parent
 
-league = League(league_id=config.LEAGUE_ID, year=config.SEASON, espn_s2=config.ESPN_S2, swid=config.SWID)
+league = open_league(config.SEASON)[0]
 fa = league.free_agents(size=2000)
 rostered = []
 for t in league.teams:

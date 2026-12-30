@@ -16,6 +16,7 @@ import pandas as pd, requests
 from espn_api.basketball.constant import PRO_TEAM_MAP
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import config
+from season import current_season_id
 sys.stdout.reconfigure(encoding="utf-8")
 ROOT = Path(__file__).resolve().parent
 cookies = {"espn_s2": config.ESPN_S2, "SWID": config.SWID}
@@ -34,7 +35,7 @@ n2n = dict(zip((bio["PLAYER_FIRST_NAME"] + " " + bio["PLAYER_LAST_NAME"]).apply(
 
 flt = {"players": {"limit": 600, "sortPercOwned": {"sortPriority": 1, "sortAsc": False}}}
 rows = []
-SEASONS = [int(x) for x in sys.argv[1:]] or [2019, 2020, 2021, 2022, 2023, 2024, 2025, 2027]   # pass e.g. `2027` to refresh only the live season
+SEASONS = [int(x) for x in sys.argv[1:]] or [y for y in range(2019, current_season_id() + 1) if y != 2026]   # pass e.g. `2027` to refresh only the live season
 for season in SEASONS:
     r = requests.get(f"https://lm-api-reads.fantasy.espn.com/apis/v3/games/fba/seasons/{season}/players",
                      params={"view": "kona_player_info"}, headers={"x-fantasy-filter": json.dumps(flt)},

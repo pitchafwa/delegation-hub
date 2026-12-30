@@ -9,9 +9,12 @@ Ties in the standings are broken by points for (ESPN's head-to-head tiebreaker i
 """
 import numpy as np
 
+import season_calendar as SCAL
+
 N_DEFAULT = 20000
 BYE = 2                   # seeds 1-2
 QUAL = 6
+PO_WEEKS = tuple(SCAL.load()["playoff_weeks"])         # from ESPN's settings; three one-week rounds
 
 
 def season_tau(params, week):
@@ -27,7 +30,7 @@ def season_tau(params, week):
     return params["tau_early"] + (params["tau_late"] - params["tau_early"]) * (week - a) / (b - a)
 
 
-def simulate(team_ids, wins, pf, pairs, mu, lens, reg_weeks, playoff_weeks=(20, 21, 22), tau=150.0, sigma_e=175.0, bias=25.0, n=N_DEFAULT, seed=7, focus=None, focus_week=None, shift=None, walk=None):
+def simulate(team_ids, wins, pf, pairs, mu, lens, reg_weeks, playoff_weeks=PO_WEEKS, tau=150.0, sigma_e=175.0, bias=25.0, n=N_DEFAULT, seed=7, focus=None, focus_week=None, shift=None, walk=None):
     """team_ids: list; wins, pf: dicts id -> current wins / points for; pairs: list of (week, a, b) still to play in the regular season;
        mu: dict (id, week) -> forecast points; lens: dict week -> days in the matchup; reg_weeks: last regular-season week.
        focus / focus_week: return the focus team's result in that week so odds can be conditioned on winning or losing it.

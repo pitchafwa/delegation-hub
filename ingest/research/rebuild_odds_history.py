@@ -69,7 +69,7 @@ for ln in log:
     last_of_day.setdefault(d, h)            # log is newest first: the first seen is the day's last
 # these days ended with an open trade offer counted as accepted (fixed 2026-12-28, pending_trades.py): use the last snapshot before the offer
 last_of_day.update({"2026-12-03": "6232e8c74e51", "2026-12-22": "91d3ff24e2e9", "2026-12-27": "76d8e1b051c6"})
-teams, games = O.pull(2027)
+teams, games = O.pull(O.SEASON)
 cal = SCAL.load()
 end_of = {p["id"]: date.fromisoformat(p["end"]) for p in cal["periods"]}
 lens = {p["id"]: p["days"] for p in cal["periods"]}

@@ -30,7 +30,8 @@ FREE_AGENTS, BATCH = 800, 60
 def main():
     import config
     from espn_api.basketball import League
-    lg = League(league_id=config.LEAGUE_ID, year=config.SEASON, espn_s2=config.ESPN_S2, swid=config.SWID)
+    import season_calendar as SCAL
+    lg = League(league_id=config.LEAGUE_ID, year=SCAL.season(), espn_s2=config.ESPN_S2, swid=config.SWID)
 
     def players(view, flt):
         return lg.espn_request.league_get(params={"view": view}, headers={"x-fantasy-filter": json.dumps({"players": flt})})["players"]

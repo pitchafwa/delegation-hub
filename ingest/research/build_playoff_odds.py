@@ -15,14 +15,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import config
 from espn_api.basketball import League
-from playoff_sim import season_tau, simulate
+import season_calendar as SCAL
+from playoff_sim import PO_WEEKS, season_tau, simulate
 
 sys.stdout.reconfigure(encoding="utf-8")
 DASH = Path(__file__).resolve().parent.parent.parent / "dashboard"
 import os
 if os.environ.get("SP_HUB"):                       # a what-if copy of the dashboard folder (same switch as build_schedule_plan.py): read and write there
     DASH = Path(os.environ["SP_HUB"])
-REG_LAST = 19
+REG_LAST = SCAL.load()["regular_weeks"]
+SEASON = SCAL.season()
 PARAMS = json.load(open(Path(__file__).resolve().parent / "playoff_odds_params.json")) if (Path(__file__).resolve().parent / "playoff_odds_params.json").exists() else {"tau": 100.0, "sigma_e": 175.0, "bias_preseason": 25.0, "bias_blend": 0.0}
 
 
@@ -102,7 +104,9 @@ def write_history(out):
 
 
 def live():
-    teams, games = pull(2027)
+    if SCAL.over():
+        return print("our season is over: the final odds stay")
+    teams, games = pull(SEASON)
     sp = json.load(open(DASH / "schedule_plan.json", encoding="utf-8"))
     ids = sorted(teams)
     wins, pf = standings(games)
@@ -196,10 +200,10 @@ def live():
             return (float(simulate(ids, wins, pf, pairs, m2, lens, REG_LAST, n=30000, seed=5, **PR)["title"][mi]) - t_base) * 20.0 / bump
         t_base = float(simulate(ids, wins, pf, pairs, mu, lens, REG_LAST, n=30000, seed=5, **PR)["title"][mi])
         reg_d = float(np.mean([_dt(w, 80.0) for w in reg_ws])) if reg_ws else 0.0     # a regular-season week moves the title only a little: measure with a bigger bump (less noise), per 20 points
-        po_d = {w: _dt(w) for w in (20, 21, 22)}
-        out["title_weights"] = {str(w): round(min(40.0, max(1.0, po_d[w] / reg_d)), 1) if reg_d > 1e-5 else 1.0 for w in (20, 21, 22)}
+        po_d = {w: _dt(w) for w in PO_WEEKS}
+        out["title_weights"] = {str(w): round(min(40.0, max(1.0, po_d[w] / reg_d)), 1) if reg_d > 1e-5 else 1.0 for w in PO_WEEKS}
         # title odds per point (absolute): the site shows Season value as "+x% title" (study #6 part 2)
-        out["title_per_pt"] = {"reg": round(max(reg_d, 0.0) / 20.0, 7), **{str(w): round(max(po_d[w], 0.0) / 20.0, 7) for w in (20, 21, 22)}}
+        out["title_per_pt"] = {"reg": round(max(reg_d, 0.0) / 20.0, 7), **{str(w): round(max(po_d[w], 0.0) / 20.0, 7) for w in PO_WEEKS}}
         print("title weights (playoff week vs a regular-season week):", out["title_weights"])
     except Exception as ex:
         print("title weights skipped:", repr(ex)[:100])

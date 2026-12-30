@@ -33,6 +33,9 @@ PRIOR_GAMES = 20     # early season: a team's record is pulled toward its roster
 
 
 def main():
+    import season_calendar as SCAL
+    if SCAL.over():
+        return print("our season is over: nothing to update")
     cal = json.load(open(HUB / "season_calendar.json", encoding="utf-8"))
     sched = json.load(open(HUB / "nba_schedule.json", encoding="utf-8"))["games"]
     po = [p for p in cal["periods"] if p.get("playoff")]

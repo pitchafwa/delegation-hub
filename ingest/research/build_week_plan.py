@@ -72,7 +72,14 @@ def matchup_for(day):
 
 
 # ---------- data
-lg = League(league_id=config.LEAGUE_ID, year=SEASON_ID, espn_s2=config.ESPN_S2, swid=config.SWID)
+SEASON_ID = SCAL.season(_CAL)
+if SCAL.over(date.fromisoformat(os.environ["PLAN_TODAY"]) if os.environ.get("PLAN_TODAY") else datetime.now(ET).date(), _CAL):      # between seasons (2026-12-30)
+    lg = SCAL.next_open()
+    if lg is None:
+        sys.exit(print("our season is over and the next one is not open yet: keeping the final plan"))
+    SEASON_ID = current_season_id()
+else:
+    lg = League(league_id=config.LEAGUE_ID, year=SEASON_ID, espn_s2=config.ESPN_S2, swid=config.SWID)
 try:                                          # ESPN is open now: refresh/verify the calendar; if it changed, use the new one
     _newc = SCAL.refresh(lg)
     if _newc["periods"] != _CAL["periods"]:

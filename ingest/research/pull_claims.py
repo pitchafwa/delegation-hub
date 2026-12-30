@@ -54,7 +54,8 @@ def build(tx, me, own, now):
 def main():
     import config
     from espn_api.basketball import League
-    lg = League(league_id=config.LEAGUE_ID, year=config.SEASON, espn_s2=config.ESPN_S2, swid=config.SWID)
+    import season_calendar as SCAL
+    lg = League(league_id=config.LEAGUE_ID, year=SCAL.season(), espn_s2=config.ESPN_S2, swid=config.SWID)
     get = lambda sp: lg.espn_request.league_get(params={"view": ["mTransactions2"], "scoringPeriodId": sp}).get("transactions", [])
     with ThreadPoolExecutor(4) as ex:
         tx = list({t["id"]: t for ts in ex.map(get, range(0, lg.scoringPeriodId + 1)) for t in ts}.values())
