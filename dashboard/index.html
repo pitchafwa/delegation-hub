@@ -457,7 +457,6 @@ select{background:var(--surface);color:var(--ink);border:1px solid var(--line-st
     #dailyPane .moreRow button{width:100%;border:1px solid var(--line-strong);border-radius:8px;background:transparent;color:var(--ink);font:inherit;font-weight:600}
     #dailyPane .controls{display:flex;flex-wrap:wrap;gap:.5rem}
     #dyDays{order:0;flex:1 1 100%;flex-wrap:nowrap !important;overflow-x:auto;scrollbar-width:none}#dyDays button{flex:0 0 auto}#dyQ{order:1;flex:1 1 100%}#dySeg{order:2;flex:1 1 100%}#dyPos{order:3;flex:0 0 auto;font-size:.875rem !important}#dailyPane .plSort{order:4;flex:1 1 0}#dailyPane label{order:5}
-    #segBrk{flex-wrap:nowrap !important;overflow-x:auto;max-width:100%;scrollbar-width:none}#segBrk::-webkit-scrollbar{display:none}#segBrk button{flex:0 0 auto}#segBrk .hint{display:none}
     #redraftPane .controls{display:flex;flex-wrap:wrap;gap:.5rem}
     #rdQ{order:0;flex:1 1 100%}#rdSeg{order:1;flex:1 1 100%}#rdPos{order:2;flex:0 0 auto;font-size:.875rem !important}#redraftPane .plSort{order:3;flex:1 1 0}
   }
@@ -639,9 +638,10 @@ select{background:var(--surface);color:var(--ink);border:1px solid var(--line-st
     #segKind{display:flex;flex-wrap:nowrap;overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch;scrollbar-width:none}
     #segKind::-webkit-scrollbar{display:none}
     #segKind button{white-space:nowrap;min-height:44px;flex:0 0 auto}
-    #segBrk{display:flex;flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none}
-    #segBrk button{white-space:nowrap;min-height:40px;flex:0 0 auto}
-    #segKind .hint,#segBrk .hint{display:none}
+    #segBrk{display:flex;flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none}#segBrk::-webkit-scrollbar{display:none}
+    #segBrk button{white-space:nowrap;min-height:44px;flex:0 0 auto}
+    .brkYr{width:100%}
+    #segKind .hint{display:none}
     #ownerSel{flex:1;min-width:0}
     .kbox{width:100%;padding:.55rem .8rem}
     .kbox input[type=range]{flex:1;width:auto;min-height:32px}
@@ -1131,6 +1131,11 @@ sup.ours{font-size:.7em;color:var(--accent);margin-left:1px;font-weight:600;curs
   .fbCtl{max-width:100%;min-width:0}
   .drnkLine{background:var(--surface);border-radius:12px;padding:var(--sp3) var(--sp4);margin:0 0 var(--sp4);font-size:1rem;line-height:1.45;color:var(--ink-soft)}
   .drnkLine b{color:var(--ink)}
+  .brkYr{min-height:44px;padding:0 var(--sp3);background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-radius:var(--radius);font:inherit}
+  .tcN[hidden]{display:none!important}
+  @media(max-width:720px){#boardPane #segKind button,#boardPane #segBrk button{min-height:44px!important}}
+  #boardPane .plSt{flex-wrap:wrap;overflow:visible}
+  .brkUp{color:var(--good)}.brkDn{color:var(--warn)}
   /* Search results (design review F17): full name with team/position under it, and a labelled Compare button */
   #psList .psNm{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
   #psList .psNm .psN{white-space:normal;overflow:visible}
@@ -1369,15 +1374,8 @@ sup.ours{font-size:.7em;color:var(--accent);margin-left:1px;font-weight:600;curs
       <button data-v="breakout">Breakouts</button>
     </div>
   <div class="fbRow" id="brkCtl" style="display:none">
-    <div class="seg" id="segBrk">
-      <button data-v="all" aria-pressed="true">All types</button>
-      <button data-v="emergence">Emerging <span class="hint">(→ fantasy-relevant)</span></button>
-      <button data-v="elevation">Elevating <span class="hint">(good → great)</span></button>
-      <button data-v="rookie">Rookies <span class="hint">(incoming)</span></button>
-      <button data-v="radar">Under the radar <span class="hint">(edge vs ADP)</span></button>
-      <button data-v="bust">Bust risk <span class="hint">(sell-high)</span></button>
-    </div>
-    <label class="kbox" style="gap:.5rem"><span>Season:</span><select id="brkYear" style="background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:.3rem .5rem;font:inherit"></select></label>
+    <select id="brkYear" class="brkYr" aria-label="Season"></select>
+    <div class="seg" id="segBrk"></div>
   </div>
     <div class="tcBar"><button type="button" class="btn" id="bdFilt" aria-expanded="false">Filters <span class="tcN" id="bdFN" hidden></span></button><div class="mobileOnly" id="sortBox"><select id="sortSel" aria-label="Sort by"></select><button id="sortDir" type="button" aria-label="Reverse sort order">↓</button></div></div>
     <div class="tcFPanel" id="bdFPanel" hidden>
@@ -1397,7 +1395,7 @@ sup.ours{font-size:.7em;color:var(--accent);margin-left:1px;font-weight:600;curs
 </div>
 
 <script>
-let KH=null, KT=null, rowLimit=60, lastSig='', D=null, H=null, brkYear='live', kind='all', brkType='all', q='', K=5, PROF=null, DR=null, dq='', dpos='all', dsort={k:'plan',asc:false}, weekAfter=false, LIVE=null, SP=null, dHide=true, dShowDrafted=false, dDynPicks=3, dWEarly=0.40, dWLate=0.08, dOpen=null, TR=null, tradeTeam=null, tradeW=0.10, tradeRatio=0.95, tradeS=null, W=null, weekTeam=null, L=null, ownerFilter='all', teamSel=null, sort={k:'asset',asc:false}, open=new Set();
+let KH=null, KT=null, rowLimit=60, lastSig='', D=null, H=null, brkYear='next', kind='all', brkType='all', q='', K=5, PROF=null, DR=null, dq='', dpos='all', dsort={k:'plan',asc:false}, weekAfter=false, LIVE=null, SP=null, dHide=true, dShowDrafted=false, dDynPicks=3, dWEarly=0.40, dWLate=0.08, dOpen=null, TR=null, tradeTeam=null, tradeW=0.10, tradeRatio=0.95, tradeS=null, W=null, weekTeam=null, L=null, ownerFilter='all', teamSel=null, sort={k:'asset',asc:false}, open=new Set();
 
 function oppCost(k){ return D.opportunity_cost.floor + D.opportunity_cost.amp * Math.exp(-k/D.opportunity_cost.tau); }
 /* VALUE HORIZON (2026-11-12, Tommy): how many seasons count in asset value and VOR (1-10). One site-wide setting (site_settings.json via site-setting.yml);
@@ -1611,12 +1609,7 @@ let _AR5=null;
 function assetRank5(id){ if(!_AR5){ const arr=D.players.filter(p=>p.asset_k).map(p=>[p.id,p.asset_k[5]]).sort((a,b)=>b[1]-a[1]); _AR5=new Map(arr.map((x,i)=>[x[0],i+1])); } return _AR5.get(id)||null; }
 function rowsFiltered(){
   let r = D.players;
-  if(kind==='breakout'){
-    r = r.filter(p => p.p_break!=null);
-    if(brkType==='emergence'||brkType==='elevation'||brkType==='rookie') r = r.filter(p=>p.brk_tier===brkType);
-    else if(brkType==='radar') r = r.filter(p=>p.edge_fpg!=null && p.edge_fpg>=2);
-    else if(brkType==='bust') r = r.filter(p=>p.p_bust!=null);
-  }
+  if(kind==='breakout') r = brkType==='bust' ? brkRows().filter(p=>p.p_bust!=null) : brkRows().filter(p=>brkType==='all'||p.brk_tier===brkType);
   else if(kind==='rookie') r = r.filter(isRk);
   else if(kind==='prospect') r = r.filter(p => p._incoming);
   else if(kind!=='all') r = r.filter(p => p.kind===kind);
@@ -1626,7 +1619,7 @@ function rowsFiltered(){
       return ownerFilter==='fa' ? !o : ownerFilter==='rostered' ? !!o : (o && 't'+o.team===ownerFilter); });
   }
   const assetRank = assetRanks();
-  r = r.map(p => ({...p, _owner: OWNER.get(p.id)||null, _asset: p.asset_k?p.asset_k[K]:null, _market: p.market_rank!=null?p.market_rank:null, _mgap: (p.market_rank!=null&&assetRank.get(p.id))?p.market_rank-assetRank.get(p.id):null, _ceilVor: p.ceil_path?computeVOR(p.ceil_path, K).vor:null, _ceilAsset: p.ceil_asset_k?p.ceil_asset_k[K]:null, _assetRank: assetRank.get(p.id), _vor: computeVOR(p.trajectory, K), _vorB: p.trajectory_brk?computeVOR(p.trajectory_brk, K):null, _trajDelta: trajDelta5yr(p.trajectory), _kt: ktrend(p.id)}));
+  r = r.map(p => ({...p, _owner: OWNER.get(p.id)||null, _asset: p.asset_k?p.asset_k[K]:null, _market: p.market_rank!=null?p.market_rank:null, _mgap: (p.market_rank!=null&&assetRank.get(p.id))?p.market_rank-assetRank.get(p.id):null, _ceilVor: p.ceil_path?computeVOR(p.ceil_path, K).vor:null, _ceilAsset: p.ceil_asset_k?p.ceil_asset_k[K]:null, _assetRank: assetRank.get(p.id), _vor: computeVOR(p.trajectory, K), _trajDelta: trajDelta5yr(p.trajectory), _kt: ktrend(p.id)}));
   r.sort((a,b)=>{
     let av,bv;
     if(sort.k==='vor'){av=a._vor.vor;bv=b._vor.vor;}
@@ -1635,7 +1628,6 @@ function rowsFiltered(){
     else if(sort.k==='market'){av=a._market!=null?-a._market:null;bv=b._market!=null?-b._market:null;}
     else if(sort.k==='ceil_vor'){av=a._ceilVor;bv=b._ceilVor;}
     else if(sort.k==='ceil_asset'){av=a._ceilAsset;bv=b._ceilAsset;}
-    else if(sort.k==='vor_brk'){av=a._vorB?a._vorB.vor:null;bv=b._vorB?b._vorB.vor:null;}
     else if(sort.k==='sparkline'){av=a._trajDelta;bv=b._trajDelta;}
     else if(sort.k==='ktrend'){av=a._kt?a._kt.delta:null;bv=b._kt?b._kt.delta:null;}
     else if(sort.k==='player'){av=a.player;bv=b.player;}
@@ -1648,106 +1640,99 @@ function rowsFiltered(){
 }
 
 const seasonLbl=y=>`${y}-${String((y+1)%100).padStart(2,'0')}`;
-function renderHist(){
-  const yr=+brkYear;
-  let r=(H[brkYear]||[]).slice();
-  const all=r.slice();
-  if(brkType==='emergence'||brkType==='elevation'||brkType==='rookie') r=r.filter(p=>p.brk_tier===brkType);
-  else if(brkType==='radar') r=r.filter(p=>p.edge_fpg!=null && p.edge_fpg>=2);
+/* DYNASTY > BREAKOUTS (rebuilt 2026-12-30). The season menu: next season's chances (breakout_next.json, rebuilt daily), this season's locked preseason picks
+   graded as it goes, and past seasons with their results. Between seasons, until the daily model has enough games, the preseason chances are the first choice. */
+const brkId=p=>String(p.id).replace(/^c/,'');
+const brkLive=()=>!!(BKN&&D&&BKN.season>D.season);
+const brkMode=()=>brkYear==='next'&&!brkLive()?'live':brkYear;
+const brkOf=h=>{ if(!h) return [null,null]; const b=brkLive()&&BKN.p[brkId(h)]; return b||(brkLive()?[null,null]:[h.p_break??null,h.p_bust??null]); };
+const nextPpg=h=>!h?null:brkLive()&&h.trajectory?h.trajectory[BKN.season-h.anchor_year]??null:h.proj_fpg??null;
+function brkRows(){
+  const S=BKN&&BKN.s||{};
+  return D.players.filter(p=>p.kind==='current'&&BKN.p[brkId(p)]).map(p=>{ const k=brkId(p), b=BKN.p[k], w=(BKN.why||{})[k]||[], s=S[k]||[];
+    return {...p,p_break:b[0],p_bust:b[1],brk_tier:b[1]==null?'emergence':'elevation',why_brk:w[0],why_bust:w[1],now_fpg:s[0]??null,now_gp:s[1]??null,nx_ppg:nextPpg(p)}; });
+}
+const brkSay=t=>{ t=esc(t).replace(/; /g,', '); return t.charAt(0).toUpperCase()+t.slice(1); };
+const pct0=v=>v==null?'—':(v*100).toFixed(0)+'%';
+const brkKind=p=>p.brk_tier==='elevation'?'Already good':p.brk_tier==='rookie'?'Rookie':'Emerging';
+function brkControls(){
+  const m=brkMode(), sel=document.getElementById('brkYear'), bm=D.breakout_meta;
+  const yrs=Object.keys(H||{}).map(Number).sort((a,b)=>b-a);
+  sel.innerHTML=(brkLive()?`<option value="next">${seasonLbl(BKN.season-1)} chances</option>`:'')+`<option value="live">${bm.live_season} preseason ${bm.frozen?'picks, graded':'chances'}</option>`+
+    yrs.map(y=>`<option value="${y}">${seasonLbl(y+1)} results</option>`).join('');
+  sel.value=m;
+  const types=[['all','All'],['emergence','Emerging'],['elevation','Already good'],...(m==='next'?[]:[['rookie','Rookies'],['radar','Under the radar']]),['bust','Bust risk']];
+  if(!types.some(t=>t[0]===brkType)) brkType='all';
+  document.getElementById('segBrk').innerHTML=types.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${v===brkType}">${l}</button>`).join('');
+}
+/* this season's picks: a result counts once he has played enough of the season so far (30 games by the end, like every past season) */
+function brkGraded(){
+  const S=BKN&&BKN.played===D.season&&BKN.s||null, need=S?Math.max(10,Math.min(30,Math.round(BKN.team_games*0.45))):0;
+  const line=D.breakout_meta.line||31.4;
+  return D.players.filter(p=>p.p_break!=null).map(p=>{ const s=S&&S[brkId(p)]||[], a=s[0]??null, n=s[1]??null, ok=a!=null&&n>=need, d=a!=null&&p.fpg_last!=null?a-p.fpg_last:null;
+    return {...p,fpg_next:a,gp_next:n,d_next:d,hit:!ok?null:p.brk_tier==='rookie'?+(a>=line):+(d>=6&&(p.brk_tier!=='emergence'||a>=line)),bust_hit:!ok||p.p_bust==null?null:+(d<=-6)}; });
+}
+function renderRecord(){
+  const m=brkMode(), live=m==='live', graded=!live||(D.breakout_meta.frozen&&BKN&&BKN.played===D.season), all=live?brkGraded():(H[m]||[]).slice(), now=live?D.breakout_meta.live_season:seasonLbl(+m+1);
+  const own=live&&L, mob=isMobile(), sg=v=>(v>=0?'+':'')+v.toFixed(1);
+  let r=all.map(p=>({...p,_own:own?(OWNER.get(p.id)||{}).abbrev||null:null}));
+  if(['emergence','elevation','rookie'].includes(brkType)) r=r.filter(p=>p.brk_tier===brkType);
+  else if(brkType==='radar') r=r.filter(p=>p.edge_fpg!=null&&p.edge_fpg>=2);
   else if(brkType==='bust') r=r.filter(p=>p.p_bust!=null);
   if(q) r=r.filter(p=>p.player.toLowerCase().includes(q.toLowerCase()));
-  r.sort((a,b)=>{
-    let av=a[sort.k], bv=b[sort.k];
-    if(av==null) av=(sort.k==='adp'&&sort.asc)?Infinity:-Infinity; if(bv==null) bv=(sort.k==='adp'&&sort.asc)?Infinity:-Infinity;
-    if(typeof av==='string') return sort.asc?av.localeCompare(bv):bv.localeCompare(av);
-    return sort.asc?av-bv:bv-av;
-  });
-  // how well did the model's own ranking do that year (all tiers pooled, valid outcomes only)
-  const valid=all.filter(p=>p.hit!=null).sort((a,b)=>b.p_break-a.p_break);
-  const hits=n=>valid.slice(0,n).reduce((s,p)=>s+p.hit,0);
-  const totalHits=valid.reduce((s,p)=>s+p.hit,0);
-  document.getElementById('statbar').className='statbar';
-  document.getElementById('statbar').innerHTML=`
-    <div><b>${all.length}</b>candidates scored</div>
-    <div><b>${totalHits}</b>actually broke out (${(totalHits/Math.max(valid.length,1)*100).toFixed(0)}% base)</div>
-    <div><b>${hits(10)}/10</b>of model's top 10 broke out</div>
-    <div><b>${hits(25)}/25</b>of model's top 25 broke out</div>
-    <div><b>${r.length}</b>showing</div>`;
-  document.getElementById('legend').innerHTML=`<b>Walk-forward backtest:</b> what the model would have said after the ${seasonLbl(yr)} season, fit <i>only on earlier seasons</i>, next to what really happened in ${seasonLbl(yr+1)}. <b>✓ broke out</b> = Emerging: got within 1 pt of the ${oppCost(3).toFixed(1)} pts/g line with a +6 jump; Rookie: rookie-year pts/g within 1 pt of the line; Elevating: +6 pts/g jump (30+ GP either way). <b>↓</b> = an already-good player who dropped 6+ pts/g (bust). <b>n/a</b> = fewer than 30 games or off a roster. Edge vs ADP shown only 2020-23 (ADP-listed players). Early seasons have less training data, so they're rougher.`;
-  const cols=[{k:'player',t:'Player'},{k:'team',t:'Team',sortable:false},{k:'age',t:'Age'},{k:'fpg_last',t:`${seasonLbl(yr)} (pts/g)`},
-    {k:'brk_tier',t:'Type'},{k:'p_break',t:'Breakout chance'},{k:'proj_fpg',t:'Proj next (10–90%)'},{k:'p_bust',t:'Bust risk'},
-    {k:'edge_fpg',t:'Edge vs ADP'},
-    {k:'fpg_next',t:`${seasonLbl(yr+1)} (pts/g)`},{k:'hit',t:'Result'}];
+  if(own&&ownerFilter!=='all') r=r.filter(p=>{ const o=OWNER.get(p.id); return ownerFilter==='fa'?!o:ownerFilter==='rostered'?!!o:(o&&'t'+o.team===ownerFilter); });
+  const cols=[{k:'player',t:'Player'},{k:'team',t:'Team',sortable:false},{k:'age',t:'Age'},{k:'brk_tier',t:'Type'},{k:'p_break',t:'Breakout chance'},{k:'p_bust',t:'Bust chance'},
+    {k:'edge_fpg',t:'Edge vs ADP'},{k:'fpg_last',t:'Season before'},{k:'proj_fpg',t:'Projected'},...(graded?[{k:'fpg_next',t:live?'So far':'Actual'},{k:'d_next',t:'Change'}]:[]),...(own?[{k:'_own',t:'Owner'}]:[])];
+  if(!cols.some(c=>c.k===sort.k)) sort={k:brkType==='bust'?'p_bust':'p_break',asc:false};
+  r.sort((a,b)=>{ const av=a[sort.k],bv=b[sort.k]; if(av==null||bv==null) return (av==null)-(bv==null); return (typeof av==='string'?av.localeCompare(bv):av-bv)*(sort.asc?1:-1); });
+  // how the picks did: the highest chances against everyone
+  const top=(k,h)=>{ const v=all.filter(p=>p[h]!=null&&p[k]!=null).sort((a,b)=>b[k]-a[k]), n=x=>v.slice(0,x).reduce((s,p)=>s+p[h],0); return {n:v.length,t10:n(10),t25:n(25),all:n(v.length)}; };
+  const B=top('p_break','hit'), U=top('p_bust','bust_hit'), sb=document.getElementById('statbar');
+  sb.className=B.n>=25&&graded?'drnkLine':'';
+  sb.innerHTML=B.n>=25&&graded?`${live?'So far':'In '+now}, <b>${B.t10} of the top 10</b> breakout picks and <b>${B.t25} of the top 25</b> ${live?'are breaking out':'broke out'}, against ${pct0(B.all/B.n)} of all players.`+
+    (U.n>=20?` <b>${U.t10} of the top 10</b> bust picks ${live?'are down':'fell'} 6 or more a game, against ${pct0(U.all/U.n)}.`:''):'';
+  const sig=[kind,q,sort.k,sort.asc,ownerFilter,brkType,m].join('|'); if(sig!==lastSig){ rowLimit=60; lastSig=sig; }
   document.getElementById('hrow').innerHTML=cols.map(c=>`<th data-k="${c.k}" class="${sort.k===c.k?'sorted '+(sort.asc?'asc':''):''}" ${c.sortable===false?'data-sortable="false"':''}>${c.t}</th>`).join('');
-  const sg=v=>(v>=0?'+':'')+v.toFixed(1);
-  const body=r.map(p=>{
-    const teamCell=p.team?`<div class="teamCell">${p.team_logo?`<img src="${p.team_logo}" alt="" loading="lazy"/>`:''}${p.team}</div>`:'—';
-    const res = p.hit==null ? `<span class="hint" title="fewer than 30 games or not on a roster">n/a</span>`
-      : p.hit===1 ? `<b style="color:var(--good)">✓ ${p.d_next!=null?sg(p.d_next):'relevant'}</b>`
-      : p.bust_hit===1 ? `<b style="color:var(--warn)">↓ ${sg(p.d_next)}</b>` : `<span class="hint">— ${p.d_next!=null?sg(p.d_next):'missed'}</span>`;
-    return `<tr data-id="${p.id}">
-      <td data-label="Player">${pc(p.player)}</td><td data-label="Team">${teamCell}</td>
-      <td class="num" data-label="Age">${p.age!=null?p.age.toFixed(1):'—'}</td>
-      <td class="num" data-label="Last season">${fmt1(p.fpg_last)}</td>
-      <td data-label="Type"><span class="hint">${p.brk_tier==='elevation'?'good → great':p.brk_tier==='rookie'?'rookie (yr 1)':'→ relevant'}</span></td>
-      <td class="num" data-label="Breakout chance"><b>${(p.p_break*100).toFixed(0)}%</b></td>
-      <td class="num" data-label="Proj next">${p.proj_fpg!=null?`<b>${p.proj_fpg.toFixed(0)}</b> <span class="hint">${p.proj_lo.toFixed(0)}–${p.proj_hi.toFixed(0)}</span>`:'—'}</td>
-      <td class="num" data-label="Bust risk">${p.p_bust!=null?`<span style="color:${p.p_bust>=0.5?'var(--warn)':'inherit'}">${(p.p_bust*100).toFixed(0)}%</span>`:'<span class="hint">—</span>'}</td>
-      <td class="num" data-label="Edge vs ADP">${p.edge_fpg!=null?`<b style="color:${p.edge_fpg>=2?'var(--good)':p.edge_fpg<=-2?'var(--warn)':'inherit'}">${sg(p.edge_fpg)}</b>`:'<span class="hint">—</span>'}</td>
-      <td class="num" data-label="Next season">${p.fpg_next!=null?fmt1(p.fpg_next):'<span class="hint">—</span>'}${p.gp_next!=null?` <span class="hint">${p.gp_next}gp</span>`:''}</td>
-      <td class="num" data-label="Result">${res}</td>
-    </tr>`+(open.has(p.id)?`<tr class="detail"><td colspan="${cols.length}"><div class="detailGrid" style="--lc:1fr"><div><div class="simwrap"><div class="lbl">Why he was flagged</div><div class="teambox">${p.break_why||'—'}</div></div>${p.adp!=null?`<div class="note">ESPN ADP: ${p.adp.toFixed(0)}</div>`:''}</div></div></td></tr>`:'');
-  }).join('');
-  document.getElementById('body').innerHTML=body||`<tr><td colspan="${cols.length}" style="text-align:center;padding:2rem;color:var(--ink-faint)">no matches</td></tr>`;
+  document.getElementById('sortSel').innerHTML=cols.filter(c=>c.sortable!==false).map(c=>`<option value="${c.k}" ${c.k===sort.k?'selected':''}>Sort: ${c.t}</option>`).join('');
+  document.getElementById('sortDir').textContent=sort.asc?'↑':'↓';
+  const tag=p=>p.hit===1?'<span class="tag t-good">Broke out</span>':p.bust_hit===1?'<span class="tag t-warn">Bust</span>':'';
+  const res=p=>p.d_next!=null&&p.hit!=null?`<b class="${p.hit===1?'brkUp':p.bust_hit===1?'brkDn':''}">${sg(p.d_next)}</b>`:'<span class="hint">—</span>';
+  const shown=mob?r.slice(0,rowLimit):r;
+  document.getElementById('body').innerHTML=(shown.map(p=>{
+    let o;
+    if(mob){
+      const K2={p_bust:[pct0(p.p_bust),'Bust chance'],edge_fpg:[p.edge_fpg!=null?sg(p.edge_fpg):'—','Edge vs ADP'],fpg_last:[fmt1(p.fpg_last),'Season before'],proj_fpg:[fmt1(p.proj_fpg),'Projected'],fpg_next:[fmt1(p.fpg_next),live?'So far':'Actual'],d_next:[p.d_next!=null?sg(p.d_next):'—','Change'],age:[p.age!=null?p.age.toFixed(1):'—','Age']}[sort.k]||[pct0(p.p_break),'Breakout chance'];
+      o=`<tr class="plTr" data-id="${p.id}"><td colspan="${cols.length}">${plRow({name:p.player,nba:live?brkId(p):String(p.id).split('_')[1],team:p.team,age:p.age,own:own?p._own:undefined,mine:!!(p._own&&W&&p._own===W.my_abbrev),chips:graded?[tag(p)]:[],
+        stats:[[p.fpg_last!=null?fmt1(p.fpg_last):null,'before'],[graded&&p.fpg_next!=null?fmt1(p.fpg_next):null,live?'so far':'actual',p.hit===1?'up':p.bust_hit===1?'down':''],sort.k==='p_bust'?[pct0(p.p_break),'breakout']:[p.p_bust!=null?pct0(p.p_bust):null,'bust']],key:{v:K2[0],l:K2[1]}})}</td></tr>`;
+    } else o=`<tr data-id="${p.id}"><td>${pc(p.player)}${graded?' '+tag(p):''}</td><td>${p.team?`<div class="teamCell">${p.team_logo?`<img src="${p.team_logo}" alt="" loading="lazy"/>`:''}${p.team}</div>`:'—'}</td>
+      <td class="num">${p.age!=null?p.age.toFixed(1):'—'}</td><td><span class="hint">${brkKind(p)}</span></td><td class="num"><b>${pct0(p.p_break)}</b></td><td class="num">${pct0(p.p_bust)}</td><td class="num">${p.edge_fpg!=null?sg(p.edge_fpg):'—'}</td>
+      <td class="num">${fmt1(p.fpg_last)}</td><td class="num">${p.proj_fpg!=null?`${fmt1(p.proj_fpg)} <span class="hint">${p.proj_lo!=null?p.proj_lo.toFixed(0)+'–'+p.proj_hi.toFixed(0):''}</span>`:'—'}</td>
+      ${graded?`<td class="num">${p.fpg_next!=null?fmt1(p.fpg_next):'—'}${p.gp_next!=null?` <span class="hint">${p.gp_next} games</span>`:''}</td><td class="num">${res(p)}</td>`:''}${own?`<td style="text-align:left">${p._own?esc(p._own):'<span class="hint">FA</span>'}</td>`:''}</tr>`;
+    if(open.has(p.id)) o+=`<tr class="detail"><td colspan="${cols.length}"><div class="detailGrid" style="--lc:1fr"><div><div class="simwrap"><div class="lbl">Why he stood out</div><div class="teambox">${p.break_why?brkSay(p.break_why.replace(/->/g,' to ')):'—'}</div></div>${xpFacts([brkKind(p),p.adp!=null?`ESPN draft position <b>${p.adp.toFixed(0)}</b>`:'',p.gp_next!=null?`<b>${p.gp_next}</b> games played`:''])}</div></div></td></tr>`;
+    return o;
+  }).join('')+(mob&&r.length>rowLimit?`<tr class="moreRow"><td colspan="${cols.length}"><button id="moreBtn" type="button">Show ${Math.min(60,r.length-rowLimit)} more · ${r.length-rowLimit} left</button></td></tr>`:''))||`<tr><td colspan="${cols.length}" style="text-align:center;padding:2rem;color:var(--ink-faint)">no matches</td></tr>`;
   collapseLegends(document.getElementById('boardPane'));
-}
-function fillYearSelect(){
-  const sel=document.getElementById('brkYear');
-  const yrs=Object.keys(H||{}).map(Number).sort((a,b)=>b-a);
-  const m=D.breakout_meta;
-  sel.innerHTML=`<option value="live">${m.frozen?'🔒 '+m.live_season+' (frozen preseason ledger)':'Live: '+m.live_season+' preview (not frozen)'}</option>`+
-    yrs.map(y=>`<option value="${y}">${seasonLbl(y+1)} season (predicted after ${seasonLbl(y)})</option>`).join('');
-  sel.value=brkYear;
 }
 
 const isRk=p=>!!(p&&p._rookie);
 function render(){
   { const vs=document.getElementById('valSum'); if(vs) vs.textContent=`${K} keepers · ${HZ} season${HZ===1?'':'s'}`; }
-  if(kind==='breakout' && brkYear!=='live' && H){ renderHist(); return; }
+  if(kind==='breakout'){ brkControls(); if(brkMode()!=='next'){ renderRecord(); return; } }
   const rows = rowsFiltered();
   const cur = D.players.filter(p=>p.kind==='current').length;
   const rk = D.players.filter(isRk).length, pro = D.players.filter(p=>p._incoming).length;
   const sp=document.getElementById('segProspect'); if(sp) sp.style.display=pro?'':'none';
   { let h='';
-    if(L&&OWNER.size){ const me=L.teams.find(t=>t.abbrev===myAbbrev()), kk=K||5, by=new Map();
+    if(kind!=='breakout'&&L&&OWNER.size){ const me=L.teams.find(t=>t.abbrev===myAbbrev()), kk=K||5, by=new Map();
       D.players.forEach(p=>{ const o=OWNER.get(p.id); if(!o||!p.asset_k) return; if(!by.has(o.team)) by.set(o.team,[]); by.get(o.team).push(p); });
       const str=[...by].map(([t,v])=>[t,v.map(p=>p.asset_k[K]).sort((a,b)=>b-a).slice(0,kk).reduce((a,x)=>a+x,0)]).sort((a,b)=>b[1]-a[1]);
       const mine=me&&by.get(me.id)?by.get(me.id).slice().sort((a,b)=>b.asset_k[K]-a.asset_k[K]):[], rank=me?str.findIndex(x=>x[0]===me.id)+1:0;
       if(rank&&mine.length){ const ar=assetRanks(); h=`<b>${esc(me.abbrev)}</b>'s top ${kk} keepers rank <b>${ordN(rank)} of ${str.length}</b>. Best keeper: <b>${esc(mine[0].player)}</b> (#${ar.get(mine[0].id)} overall).`; } }
     const sb=document.getElementById('statbar'); sb.className=h?'drnkLine':''; sb.innerHTML=h; }
-  (document.getElementById('legend')||{}).innerHTML = kind==='breakout' ? (()=>{
-    const m=D.breakout_meta, e=m.pools.emergence, l=m.pools.elevation, a=m.adp.listed, bu=m.bust, av=m.availability, te=m.total_edge, vt=m.vor_test, pr=m.projection;
-    const pc=v=>(v*100).toFixed(0)+'%';
-    const status = m.frozen ? `🔒 <b>Frozen ${new Date(m.frozen_at).toLocaleDateString()}</b> — these are the locked preseason predictions.`
-      : `⚠ <b>Not frozen yet</b> — this is a live preview that changes whenever data is refreshed. The ledger locks at the ${m.opener} season opener${new Date()>=new Date(m.opener)?' — <b>that date has passed; run freeze_breakout_ledger.py</b>':''}.`;
-    return `${status}<br>
-    <b>Breakout chance</b> = probability of a real +6 pts/g jump next season (30-game floor), from stats/role/situation only — <i>independent of ADP</i>. <b>Emerging</b> = crosses the ${oppCost(3).toFixed(1)} pts/g relevance line (landing within 1 pt counts); <b>Elevating</b> = already-good players who jump again. <b>Bust risk</b> = chance of a 6+ pts/g drop (elevating pool only).
-    <details style="margin-top:.4rem"><summary style="cursor:pointer;color:var(--ink-soft)">How to read the columns, and how well each one tested</summary>
-    <div style="margin-top:.4rem">
-    <b>Backtests</b> (2015-24, each year fit only on earlier years): Emerging AUC ${e.full.auc.toFixed(2)} (top-10% hit ${pc(e.full.top10)} vs ${pc(e.full.base)} base); Elevating AUC ${l.full.auc.toFixed(2)} (${pc(l.full.top10)} vs ${pc(l.full.base)}); Bust AUC ${bu.full.auc.toFixed(2)} (top-10% flagged dropped 6+ ${pc(bu.full.top10)} of the time vs ${pc(bu.full.base)}).<br>
-    <b>Proj next (10–90%)</b> = expected next-season pts/g and the range 80% of outcomes fell in (error ${pr.rmse.toFixed(1)} pts/g vs ${pr.rmse_naive.toFixed(1)} just repeating last year).<br>
-    <b>Proj GP</b> = expected games played from GP history/age/role (off by ~${av.rmse_games.toFixed(0)} games on average vs ~${av.rmse_games_naive_last_year.toFixed(0)} just repeating last year — availability is mostly luck).<br>
-    <b>Edge vs ADP</b> = model's expected pts/g minus what ESPN's draft price implies (ADP-listed players only). Top-10% edge picks beat ADP-implied output by +${a.top10_mean_surprise.toFixed(1)} pts/g (${pc(a.top10_hit_5)} beat it by 5+ vs ${pc(a.base_hit_5)} overall).
-    <b>Season-total edge</b> = same idea in <i>season-total points</i> (pts/g × games). Additional info only, and a humbler result: the per-game edge picks did <b>not</b> beat ADP in season totals (${te.top10_total_surprise_by_pergame_edge.toFixed(0)} pts vs ADP-implied), because injuries eat the per-game advantage; ranking by the total edge itself gave +${te.top10_total_surprise_by_total_edge.toFixed(0)} pts (small next to ~${te.rmse_total_adp_only.toFixed(0)} pts of random season-to-season noise). Read per-game edge and injury risk together.<br>
-    <b>VOR if he breaks out</b> = VOR after adding the breakout odds <i>beyond what age + output already imply</i> × how long a breakout's jump persists, shown in a player's expanded row rather than as its own column, because folding odds into projections only cut error ${((1-vt.h1.rmse_base_plus_breakout_odds/vt.h1.rmse_base)*100).toFixed(1)}% at 1 year and ${((1-vt.h3.rmse_base_plus_breakout_odds/vt.h3.rmse_base)*100).toFixed(1)}% at 3 years — too small to justify changing the core trajectories (tested against a simple proxy, not the Kalman model itself).<br>
-    <b>Rookies</b> (separate model on college/international profile): "breakout chance" = probability of being fantasy-relevant in year 1 (within 1 pt of the ${oppCost(3).toFixed(1)} line). Honest result: draft slot alone (AUC ${m.rookie.pick_only.auc.toFixed(2)}) already does nearly all the work; adding the college profile ${m.rookie.full.auc<m.rookie.pick_only.auc?'did not help':'helped little'} (best variant AUC ${m.rookie['pick+few'].auc.toFixed(2)}, error ${m.rookie['pick+few'].rmse.toFixed(1)} vs ${m.rookie.pick_only.rmse.toFixed(1)} pts/g). And ESPN's ADP was far more accurate on ADP-listed rookies (error ${m.rookie.adp.rmse_adp_only.toFixed(1)} vs our ${m.rookie.adp.rmse_model_only.toFixed(1)} pts/g, ${m.rookie.adp.n} rookies), so <b>no rookie edge vs ADP is shown</b> — treat ADP as the better guide to year-1 output, and this as a P(relevant) read.<br>
-    Situation signals used: changed teams, usage/minutes vacated at his new team. Head-coach changes were tested and did <b>not</b> help. Watchlist, not a lock.</div></details>`;})() : `<b>90PCT VOR / 90PCT AST</b> = what the player would be worth if he has a 90th-percentile career: the typical career whose total value lands in the top 10% of outcomes for players like him (same age group or draft slot), assuming he stays in the league. Only a 1-in-10 outcome, not a forecast; the dashed green line on his chart shows that path. <b>MKT</b> (market rank) = Hashtag Basketball's crowdsourced dynasty ranking (205k votes, 2026-09-24); the small number beside it is the market rank minus our asset rank (+ = we rank him higher than the crowd, − = lower). It's a market price, not a forecast: use the gap to spot where our production-based value and the market disagree. <b>Horizon and scouting prior:</b> asset value counts the next ${HZ} season${HZ>1?'s':''} (the Horizon setting; 5%/yr discount; the career chart always shows 10) and young top-5 picks (age 21 or younger) carry a scouting-information prior inside the asset value (worth +3 pts/g per season when pricing). It is a calibrated prior, not a validated production effect, chosen so that group lands between two independent expert lists, and it is deliberately NOT applied to the projected points, peak or VOR shown here. <b>Reading the projections:</b> each trajectory and "Peak PPG" is the AVERAGE outcome in that season across everything that could happen to a player (busts, breakouts and all), not a best case. A player's single best season is typically several points higher than the peak of his average path, and a young star's upside sits well above his line. <b>Projections</b> (by <b>DELCO</b>, this hub's own projection system) are ONE blended path per player that feeds both VOR and Asset value: for players with NBA data, a Kalman tracking model blended with an empirical forecast built from what similar players actually did (75/25 next season, 50/50 after); for prospects, an empirical draft-slot/age/talent model blended with the calibrated college-profile projection (picks 1-10; late picks use the empirical model alone). Weights were chosen on held-out seasons. <b>Asset</b> = an overall, keeper-count-aware snapshot (the "what is this player worth to own" number): next season always counts, future seasons only count where he'd clear the keep cutoff for this many keepers per team (none at 0 = pure redraft; up to nearly everyone at 19 = full dynasty), weighted by career-survival odds and real historical outcome spread (young high-ceiling players carry upside, older players fade). Slide the keeper count to see young players rise and old high-scorers fall; <b>VOR</b> (below) stays the keep-vs-draft decision tool. <b>VOR</b> = value above opportunity cost, summed over each season your keeper trajectory stays above what you'd get back drafting fresh (stops at the first year it dips below) — <span class="kind rookie" style="font-size:.75rem">ROOKIE</span> first NBA season (🌐 = international pathway). The colored dot next to a name is his injury-risk tier (hover for detail). Adjust the keeper count above to see value shift with league format.`;
-
   const isBrk = kind==='breakout';
   const cols = isBrk ? [
     {k:'player',t:'Player'},{k:'pos',t:'Pos'},{k:'team',t:'Team',sortable:false},{k:'age',t:'Age'},
-    {k:'fpg_last',t:'Last season'},{k:'brk_tier',t:'Type'},{k:'p_break',t:'Breakout chance'},
-    {k:'proj_fpg',t:'Proj next (10–90%)'},{k:'p_bust',t:'Bust risk'},{k:'edge_fpg',t:'Edge vs ADP'},
+    {k:'brk_tier',t:'Type'},{k:'p_break',t:'Breakout chance'},{k:'p_bust',t:'Bust chance'},{k:'now_fpg',t:'Season avg'},{k:'nx_ppg',t:'Next season'},{k:'asset',t:'Keeper value'},{k:'ktrend',t:'Keeper trend (30d)'},
     ...(L?[{k:'owner',t:'Owner'}]:[]),
   ] : [
     {k:'player',t:'Player'},{k:'pos',t:'Pos'},{k:'team',t:'Team',sortable:false},{k:'age',t:'Age'},
@@ -1787,12 +1772,13 @@ function render(){
       <td data-label="Team">${teamCell}</td>
       <td class="num" data-label="Age">${p.age!=null?p.age.toFixed(1):'—'}</td>
       ${isBrk ? `
-      <td class="num" data-label="Last season">${fmt1(p.fpg_last)}</td>
-      <td data-label="Type"><span class="hint">${p.brk_tier==='elevation'?'good → great':p.brk_tier==='rookie'?'rookie (yr 1)':'→ relevant'}</span></td>
-      <td class="num" data-label="Breakout chance"><b>${(p.p_break*100).toFixed(0)}%</b></td>
-      <td class="num" data-label="Proj next">${p.proj_fpg!=null?`<b>${p.proj_fpg.toFixed(0)}</b> <span class="hint">${p.proj_lo.toFixed(0)}–${p.proj_hi.toFixed(0)}</span>`:'—'}</td>
-      <td class="num" data-label="Bust risk">${p.p_bust!=null?`<span style="color:${p.p_bust>=0.5?'var(--warn)':'inherit'}">${(p.p_bust*100).toFixed(0)}%</span>`:'<span class="hint">—</span>'}</td>
-      <td class="num" data-label="Edge vs ADP">${p.edge_fpg!=null?`<b style="color:${p.edge_fpg>=2?'var(--good)':p.edge_fpg<=-2?'var(--warn)':'inherit'}">${p.edge_fpg>=0?'+':''}${p.edge_fpg.toFixed(1)}</b>`:'<span class="hint">—</span>'}</td>
+      <td data-label="Type"><span class="hint">${brkKind(p)}</span></td>
+      <td class="num" data-label="Breakout chance"><b>${pct0(p.p_break)}</b></td>
+      <td class="num" data-label="Bust chance"><span class="${p.p_bust>=0.4?'brkDn':''}">${pct0(p.p_bust)}</span></td>
+      <td class="num" data-label="Season avg">${p.now_fpg!=null?`${fmt1(p.now_fpg)} <span class="hint">${p.now_gp} games</span>`:'—'}</td>
+      <td class="num" data-label="Next season">${p.nx_ppg!=null?fmt1(p.nx_ppg):'—'}</td>
+      <td class="num" data-label="Keeper value">${p._asset!=null?`<b>${p._asset.toFixed(1)}</b> <span class="hint">#${p._assetRank}</span>`:'—'}</td>
+      <td data-label="Keeper trend">${kspark(p._kt)}</td>
       ${L?`<td data-label="Owner" style="text-align:left">${p._owner?`<span title="${esc(p._owner.name)}">${esc(p._owner.abbrev)}</span>`:'<span class="hint">FA</span>'}</td>`:''}
 ` : `
       <td class="num" data-label="Yr-1 PPG">${fmt1(p.year0_ppg)} <span class="hint">${yearLabel(p.anchor_year,0)}</span></td>
@@ -1811,9 +1797,9 @@ function render(){
       const chips=[isRk(p)?chip('Rookie','acc'):'',injDot,stCls(p.espn_injury_status)];
       let stats, key;
       if(isBrk){
-        stats=[[p.fpg_last!=null?fmt1(p.fpg_last):null,'last season'],[p.proj_fpg!=null?p.proj_fpg.toFixed(0):null,'proj'],[p.p_bust!=null?(p.p_bust*100).toFixed(0)+'%':null,'bust',p.p_bust>=0.5?'down':''],[p.edge_fpg!=null?(p.edge_fpg>=0?'+':'')+p.edge_fpg.toFixed(1):null,'vs ADP',p.edge_fpg>=2?'up':(p.edge_fpg<=-2?'down':'')]];
-        key={v:(p.p_break*100).toFixed(0)+'%',l:'Breakout chance'};
-        const K2={fpg_last:[fmt1(p.fpg_last),'Last season'],proj_fpg:[p.proj_fpg!=null?p.proj_fpg.toFixed(0):'—','Proj next'],p_bust:[p.p_bust!=null?(p.p_bust*100).toFixed(0)+'%':'—','Bust risk'],edge_fpg:[p.edge_fpg!=null?(p.edge_fpg>=0?'+':'')+p.edge_fpg.toFixed(1):'—','Edge vs ADP'],age:[p.age!=null?p.age.toFixed(1):'—','Age']}[sort.k];
+        stats=[[p.now_fpg!=null?fmt1(p.now_fpg):null,'now'],[p.nx_ppg!=null?fmt1(p.nx_ppg):null,'next'],sort.k==='p_bust'?[pct0(p.p_break),'breakout']:[p.p_bust!=null?pct0(p.p_bust):null,'bust',p.p_bust>=0.4?'down':'']];
+        key={v:pct0(p.p_break),l:'Breakout chance'};
+        const K2={p_bust:[pct0(p.p_bust),'Bust chance'],now_fpg:[fmt1(p.now_fpg),'Season avg'],nx_ppg:[fmt1(p.nx_ppg),'Next season'],asset:[p._asset!=null?p._asset.toFixed(1):'—','Keeper value'],ktrend:[p._kt?(p._kt.delta>=0?'+':'')+p._kt.delta.toFixed(1):'—','Keeper value, 30d'],age:[p.age!=null?p.age.toFixed(1):'—','Age']}[sort.k];
         if(K2) key={v:K2[0],l:K2[1]};
       } else {
         stats=[[fmt1(p.year0_ppg),'PPG'],[fmt1(p.peak_ppg),'peak '+yearLabel(p.anchor_year,p.peak_year_index)],[p._market!=null?'#'+p._market:null,'mkt']];
@@ -1826,18 +1812,7 @@ function render(){
     if(isOpen){
       const opp = oppCost(K);
       let detail;
-      if(isBrk){
-        const sg3=v=>(v>=0?'+':'')+v.toFixed(0);
-        const tile=(v,l)=>`<div class="s"><div class="v">${v}</div><div class="l">${l}</div></div>`;
-        detail = `<div class="detailGrid" style="--lc:400px">
-          <div>
-            <div class="simwrap"><div class="lbl">Why he's flagged</div><div class="teambox">${p.break_why||'—'}</div></div>
-            <div class="simwrap"><div class="lbl">Outlook</div><div class="statline g4">${tile(p.proj_gp!=null?p.proj_gp.toFixed(0):'—','Proj GP')}${tile(p.adp!=null?p.adp.toFixed(0):'undr.','ESPN ADP')}${tile(p.edge_total!=null?sg3(p.edge_total):'—','Season edge')}${tile(p._vor.vor.toFixed(1),'VOR')}</div>
-              ${p._vorB?`<div class="note">VOR if he breaks out: <b>${p._vorB.vor.toFixed(1)}</b> (${(p._vorB.vor-p._vor.vor>=0?'+':'')+(p._vorB.vor-p._vor.vor).toFixed(1)})</div>`:''}</div>
-          </div>
-          <div class="dr">${trajChart(p.trajectory, opp, p.anchor_year, p.history_years||[], p.history_values||[], null, 600, 240)}</div>
-        </div>`;
-      } else if(p.kind==='prospect'){
+      if(p.kind==='prospect'){
         const tc = p.team_context, sg2=v=>(v>=0?'+':'')+v.toFixed(1);
         const inputs = [
           p.talent_pctile!=null?`<div class="i"><b>${(p.talent_pctile*100).toFixed(0)}%ile</b> talent (${p.data_source==='international'?'Game Score':'BPM'})</div>`:'',
@@ -1864,6 +1839,7 @@ function render(){
         const own=L?(p._owner?(W&&p._owner.abbrev===W.my_abbrev?'<b>Your team</b>':`Owned by <b>${esc(p._owner.abbrev)}</b>`):'<b>Free agent</b>'):'';
         detail = `<div class="detailGrid" style="--lc:360px">
           <div>
+            ${isBrk&&p.why_brk?`<div class="simwrap"><div class="lbl">Points to a breakout</div><div class="teambox">${brkSay(p.why_brk)}</div></div>`:''}${isBrk&&p.why_bust&&p.p_bust>=0.2?`<div class="simwrap"><div class="lbl">Points to a bust</div><div class="teambox">${brkSay(p.why_bust)}</div></div>`:''}
             ${xpNewsBox(fp.espnId, st)}
             <div class="simwrap"><div class="lbl">Keeper value</div><div class="statline xp3">${xpT(p._asset!=null?`${p._asset.toFixed(1)}<small>#${p._assetRank}</small>`:'—',`At ${K} keepers`)}${xpT(kt?(kt.delta>=0?'+':'')+kt.delta.toFixed(1):'—','Last 30 days',kt?(kt.delta>0.5?'up':kt.delta<-0.5?'down':''):'')}${xpT(p._market!=null?`#${p._market}${p._mgap!=null?`<small>${p._mgap>0?'+':''}${p._mgap}</small>`:''}`:'—','Market rank')}</div>
               ${kt?`<div class="xpTrend">${kspark(kt,320,40,true)}<div class="xpTrL"><span>${new Date(kt.pts[0][0]).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span><span>today</span></div></div>`:''}</div>
@@ -2560,7 +2536,7 @@ function renderWeek(){
         ['Minutes',f&&f.m!=null?`${f.m} last 10${f.m_b!=null?` (normal ${f.m_b}${Math.abs(f.m-f.m_b)>=2?(f.m>f.m_b?', up':', down'):''})`:''}`:''],
         ['Injury',inj],['Injury risk',h&&h.injury_tier!=null?injLine(h.injury_tier,h.injury_health_missed!=null?h.injury_health_missed:h.injury_missed,h.injury_tags):''],['Boost from',plays&&bo>=1?`+${bo.toFixed(1)} tonight: `+esc((p.boost_why||[]).join(', ')):''],
         ['Next games',nxt],['Playoff-week games',pg!=null?String(pg):''],
-        ['Breakout chance',h&&h.p_break!=null&&h.p_break>=0.15?Math.round(h.p_break*100)+'%':''],
+        ['Breakout chance next season',brkOf(h)[0]>=0.15?pct0(brkOf(h)[0]):''],
         ['Latest news',nw?`${esc(nw.h)}${nw.s?' '+esc(nw.s):''} <span class="hint">(${ago(nw.t)})</span>`:'']].filter(x=>x[1]);
       const open=MT_OPEN.has(id);
       return `<div class="mtR ${cls}${open?' open':''}" data-mt="${id}"><span class="mtS">${slot==='BE'?'BN':slot}</span>
@@ -2700,6 +2676,9 @@ const GLOSS=[
   ['Season avg','Points a game he has actually scored this season. Last 3 and Last 10 are the same over his latest games.'],
   ['Season value','How much he would add to YOUR title odds over the rest of the season: his points above a replacement-level player each week, with fantasy-playoff weeks weighted by how much a point there decides the title (from the season simulation; a semifinal or final point is worth about 20x a regular-season point).'],
   ['Keeper value','What he is worth as a keeper: projected value above the keeper cutoff over the coming seasons, with later years discounted.'],
+  ['Breakout chance','The chance he averages 6 or more points a game better next season than this one. A player under about 32 a game now also has to reach about 31. Rebuilt every day from this season so far: his age, minutes, scoring, recent trend and draft position. It does not know about summer moves, and it only counts seasons of 30 or more games.'],
+  ['Bust chance','The chance he averages 6 or more points a game worse next season than this one. Only for players at about 32 a game or better now.'],
+  ['Edge vs ADP','How many points a game better the preseason model expected him to be than his ESPN draft position implied.'],
   ['Keeper rank','Where his keeper value ranks across the league (1 is the most valuable).'],
   ['NBA trade odds','The chance his NBA team trades him by the date shown, from the prices people are trading at on Kalshi. The two numbers are the best offers to buy and to sell; the true market view sits between them. Updated each morning. Players without an active market show nothing.'],
   ['Keeper value, best case','Keeper value if his development lands near the top of the likely range (90th percentile).'],
@@ -3559,9 +3538,9 @@ function cmpRows(X){
       {l:'Keeper rank',v:x=>x.h&&ar?ar.get(x.h.id):null,f:v=>'#'+v,lo:true},
       {l:'Keeper value, best case',v:kc,f:f1},
       {l:'Peak per game',v:x=>x.h?x.h.peak_ppg:null,f:f1},
-      {l:'Next season per game',v:x=>x.h?x.h.proj_fpg:null,f:f1},
-      {l:'Breakout chance',v:x=>x.h?x.h.p_break:null,f:v=>Math.round(100*v)+'%'},
-      {l:'Bust chance',v:x=>x.h?x.h.p_bust:null,f:v=>Math.round(100*v)+'%',lo:true},
+      {l:'Next season per game',v:x=>nextPpg(x.h),f:f1},
+      {l:'Breakout chance',v:x=>brkOf(x.h)[0],f:v=>Math.round(100*v)+'%'},
+      {l:'Bust chance',v:x=>brkOf(x.h)[1],f:v=>Math.round(100*v)+'%',lo:true},
       {l:'Market rank',v:x=>x.r?x.r.mkt:null,f:v=>'#'+v,lo:true},
       {l:'League price',v:x=>x.tb?x.tb.pv:null,f:f0,nb:true},
       {l:'Trade tags',v:()=>null,t:x=>x.tb&&x.tb.tags&&x.tb.tags.length?x.tb.tags.map(t=>tcTag(t[0])).join(' '):null},
@@ -5577,8 +5556,8 @@ function nextDraft(){
   return {...DR,...settled(DR.teams),season:DR.season+1,next:true,draft:{...DR0,date_ms:null,keeper_deadline_ms:null,keepers_now:DR0.keepers_future??5,drafted:false,in_progress:false,trades:DR0.trades_next||[],
     picks:Array.from({length:rounds*N},(_,i)=>{ const k=Math.floor(i/N); return {n:i+1,r:k+1,team:order[k%2?N-1-i%N:i%N],player:null,keeper:false}; })}};
 }
-/* next season's breakout and bust chance, from this season so far (research/breakout_next.py); blank when there is none */
-let BKN=null; fetch('breakout_next.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(x=>{ if(x&&x.p){ BKN=x; if(DR&&['draft','keepers'].includes(activeView())) setView(activeView()); } }).catch(()=>{});
+/* next season's breakout and bust chance, from this season so far (research/breakout_next.py); blank when there is none. s: each player's average and games so far */
+let BKN=null; fetch('breakout_next.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(x=>{ if(x&&x.p){ BKN=x; if(DR&&['draft','keepers'].includes(activeView())) setView(activeView()); if(D&&kind==='breakout'&&activeView()==='board') render(); } }).catch(()=>{});
 /* a player as he should be next October */
 /* where a player's path has the season being drafted: hub_data.json says which season its first year is (it moves on in July, ESPN's league about September) */
 const yrAt=()=>{ const s=D&&D.season; return s?Math.max(0,Math.min(1,DR.season-s)):(DR.next?1:0); };
@@ -6419,7 +6398,7 @@ async function renderAlerts(){
   if(window.pushUI) window.pushUI(pn.querySelector('#pushBox'));
 }
 function renderAbout(){
-  const groups=[['Points numbers',['Tonight','Season DELCO','Proj PPG','Season avg']],['This week',['Projected','Expected','Chance to play','Cap','Starts','Win chance','Net gain','Waivers']],['Player value',['Season value','Keeper value','Keeper rank','Keeper value, best case','Priced like','League price','Keeper bargain','NBA trade odds']],['League',['PO games','Proj','Pts/wk','Opp pts/wk','All-play','Luck','Proj pts/wk','Playoff pts/wk','Starts per matchup','PPS','Inj pts/wk','Playoffs','Bye','Title','Title trend']],['Trades',['Target score','Acceptance']]];
+  const groups=[['Points numbers',['Tonight','Season DELCO','Proj PPG','Season avg']],['This week',['Projected','Expected','Chance to play','Cap','Starts','Win chance','Net gain','Waivers']],['Player value',['Season value','Keeper value','Keeper rank','Keeper value, best case','Breakout chance','Bust chance','Edge vs ADP','Priced like','League price','Keeper bargain','NBA trade odds']],['League',['PO games','Proj','Pts/wk','Opp pts/wk','All-play','Luck','Proj pts/wk','Playoff pts/wk','Starts per matchup','PPS','Inj pts/wk','Playoffs','Bye','Title','Title trend']],['Trades',['Target score','Acceptance']]];
   document.getElementById('aboutPane').innerHTML=`<h2>Glossary</h2>${groups.map(([g,ks])=>`<h3 class="glH">${g}</h3><dl class="gloss">${ks.map(k=>`<div><dt>${esc(k)}</dt><dd>${esc(GLOSS_MAP[k])}</dd></div>`).join('')}</dl>`).join('')}
     <h3 class="glH">Where the numbers come from</h3><dl class="gloss"><div><dt>DELCO</dt><dd>Our projection model for every player: per-stat aging curves updated against each game log, plus a pre-NBA model for rookies.</dd></div><div><dt>DailyFantasyFuel</dt><dd>Day-of projections that react to injury news; used for tonight's and tomorrow's games when there is no Vegas number.</dd></div></dl>`;
 }
@@ -6507,16 +6486,14 @@ function wire(){
   document.getElementById('segKind').addEventListener('click', e=>{
     const b=e.target.closest('button'); if(!b) return;
     [...e.currentTarget.children].forEach(x=>x.setAttribute('aria-pressed', x===b));
-    kind=b.dataset.v; document.getElementById('brkCtl').style.display = kind==='breakout'?'flex':'none'; if(kind==='breakout'){sort={k:'p_break',asc:false};} else if(['p_break','edge_fpg','adp','brk_tier','fpg_last','fpg_next','hit','p_bust','proj_fpg','proj_gp','edge_total','vor_brk'].includes(sort.k)){sort={k:'asset',asc:false};} render();
+    kind=b.dataset.v; document.getElementById('brkCtl').style.display = kind==='breakout'?'flex':'none'; if(kind==='breakout'){sort={k:'p_break',asc:false};} else if(['p_break','edge_fpg','adp','brk_tier','fpg_last','fpg_next','hit','p_bust','proj_fpg','now_fpg','nx_ppg','d_next','_own'].includes(sort.k)){sort={k:'asset',asc:false};} render();
   });
   document.getElementById('brkYear').addEventListener('change', async e=>{
     brkYear=e.target.value;
-    if(brkYear!=='live' && !H){ H=await fetch('breakout_history.json',{cache:'no-cache'}).then(r=>r.json()); fillYearSelect(); }
     sort={k:'p_break',asc:false}; render();
   });
   document.getElementById('segBrk').addEventListener('click', e=>{
     const b=e.target.closest('button'); if(!b) return;
-    [...e.currentTarget.children].forEach(x=>x.setAttribute('aria-pressed', x===b));
     brkType=b.dataset.v; sort = brkType==='radar' ? {k:'edge_fpg',asc:false} : brkType==='bust' ? {k:'p_bust',asc:false} : {k:'p_break',asc:false}; render();
   });
   document.getElementById('sortSel').addEventListener('change', e=>{ sort.k=e.target.value; sort.asc=(sort.k==='player'||sort.k==='age'); render(); });
@@ -6762,7 +6739,7 @@ fetch('hub_data.json',{cache:'no-cache'}).then(r=>r.json()).then(data=>{
   fetch('team_profiles.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(p=>{ if(p&&p.teams){PROF=p;} }).catch(()=>{});
   fetch('trade_ideas.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(t=>{ if(t&&t.teams){TR=t; if(activeView()==='trades') setView('trades');} }).catch(()=>{});
   fetch('keeper_history.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(k=>{ if(k&&k.dates){KH=k; KT=null; render();} }).catch(()=>{});
-  fetch('breakout_history.json',{cache:'no-cache'}).then(r=>r.json()).then(h=>{H=h; fillYearSelect(); render();}).catch(()=>{});
+  fetch('breakout_history.json',{cache:'no-cache'}).then(r=>r.json()).then(h=>{H=h; if(kind==='breakout') render();}).catch(()=>{});
   render();
 }).catch(err=>{
   document.getElementById('boardPane').innerHTML = `<div class="err">Couldn't load hub_data.json — ${err}</div>`;

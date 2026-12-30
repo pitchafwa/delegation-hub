@@ -1,4 +1,4 @@
-"""NEXT season's breakout and bust chance, from this season so far -> dashboard/breakout_next.json (Draft tab, 2026-12-30).
+"""NEXT season's breakout and bust chance, from this season so far -> dashboard/breakout_next.json (Draft tab and Dynasty > Breakouts, 2026-12-30).
 
 breakout_model.py grades a whole finished season and is frozen in the preseason ledger. This one can be run any day in season: every past season is cut off after the same
 number of team games as this one has had, the models learn on those cut-off seasons, and what they predict is the FULL season after. Same definitions as breakout_model.py:
@@ -98,11 +98,43 @@ if "--grade" in sys.argv:
     print(f"cut after {CUT} team games; {len(lab)} graded player-seasons")
     grade()
 live = p[p["yr"] == LIVE].copy()
+
+
+def nth(n):
+    return f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
+
+
+def reasons(r, parts):
+    """the model's biggest pushes toward its answer for this player, as plain facts about him (at most three)"""
+    say = {
+        "age": f"age {int(r.AGE)}",
+        "level": f"averaging {r.fpg:.0f} a game",
+        "rate": f"{r.fp36:.0f} points per 36 minutes",
+        "min": f"{r.mpg:.0f} minutes a game",
+        "late_min": f"minutes {'up' if r.late_min_delta > 0 else 'down'} lately ({r.early_mpg:.0f} to {r.late_mpg:.0f})" if abs(r.late_min_delta) >= 1.5 else None,
+        "late_fp": f"scoring {'up' if r.late_fpg_delta > 0 else 'down'} lately ({r.early_fpg:.0f} to {r.late_fpg:.0f})" if abs(r.late_fpg_delta) >= 2 else None,
+        "yoy": f"{'up' if r.d_fpg > 0 else 'down'} {abs(r.d_fpg):.0f} a game on last season" if pd.notna(r.d_fpg) and abs(r.d_fpg) >= 2 else None,
+        "games": f"played {int(r.GP)} of {CUT} games",
+        "pick": f"No. {int(r.draft_pick)} pick" if r.draft_pick <= 60 else "undrafted",
+        "exp": f"{nth(int(r.exp) + 1)} season",
+    }
+    return "; ".join([say[k] for k, v in sorted(parts.items(), key=lambda z: -z[1]) if v >= 0.12 and say[k]][:3])
+
+
+GROUP = {"AGE": "age", "young": "age", "fpg": "level", "fp36": "rate", "pts36": "rate", "mpg": "min", "late_mpg": "min", "late_min_delta": "late_min",
+         "late_fpg": "level", "late_fpg_delta": "late_fp", "d_mpg": "yoy", "d_fpg": "yoy", "gp_frac": "games", "draft_pick": "pick", "exp": "exp"}
+why = {}
 for nm, (y, m) in POOLS.items():
     c, sel = lab[m(lab)], m(live)
-    live.loc[sel, "bust_p" if nm == "bust" else "brk_p"] = lr().fit(c[FULL], c[y]).predict_proba(live.loc[sel, FULL])[:, 1]
+    mdl, isb = lr().fit(c[FULL], c[y]), nm == "bust"
+    live.loc[sel, "bust_p" if isb else "brk_p"] = mdl.predict_proba(live.loc[sel, FULL])[:, 1]
+    push = pd.DataFrame(mdl[:-1].transform(live.loc[sel, FULL]) * mdl[-1].coef_[0], columns=FULL).T.groupby(GROUP).sum().T
+    for r, parts in zip(live[sel].itertuples(), push.to_dict("records")):
+        why.setdefault(str(int(r.PLAYER_ID)), ["", ""])[int(isb)] = reasons(r, parts)
 out = {str(int(r.PLAYER_ID)): [round(float(r.brk_p), 3), None if pd.isna(r.bust_p) else round(float(r.bust_p), 3)] for r in live.itertuples()}
-OUT.write_text(json.dumps({"generated": datetime.now(timezone.utc).isoformat(), "season": LIVE + 2, "team_games": CUT, "p": out}, separators=(",", ":")), encoding="utf-8")
+# s: every player's real average and games this season, which also grades the frozen preseason picks on the page
+sofar = {str(int(r.PLAYER_ID)): [round(float(r.f_fpg), 1), int(r.f_gp)] for r in full[full["yr"] == LIVE].itertuples()}
+OUT.write_text(json.dumps({"generated": datetime.now(timezone.utc).isoformat(), "season": LIVE + 2, "played": LIVE + 1, "team_games": CUT, "p": out, "why": why, "s": sofar}, separators=(",", ":")), encoding="utf-8")
 print(f"wrote {OUT.name}: {len(out)} players, after {CUT} team games")
 live["nm"] = live["PLAYER_ID"].map(NAMES)
 for c in ("brk_p", "bust_p"):

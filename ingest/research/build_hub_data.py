@@ -508,6 +508,14 @@ print(f"\nWrote {len(out['players'])} total players to {OUT_PATH}")
 # ---------------------------------------------------------------------------
 hist = pd.concat([pd.read_csv(ROOT / "data" / "breakout_history.csv"), pd.read_csv(ROOT / "data" / "rookie_breakout_history.csv")],
                  ignore_index=True)
+# a finished season we froze real preseason picks for shows those picks, not today's model re-run on that season (2026-12-30)
+for _led in sorted((ROOT / "data" / "breakout_ledger").glob("[0-9][0-9][0-9][0-9]-[0-9][0-9].csv")):
+    _l = pd.read_csv(_led).drop_duplicates("PLAYER_ID").set_index("PLAYER_ID")
+    _vet = (hist["yr"] == int(_led.stem[:4]) - 1) & (hist["tier"] != "rookie")
+    if _vet.any():
+        for _c in ("p_break", "p_bust", "proj_fpg", "proj_lo", "proj_hi", "adp", "edge_fpg", "why"):
+            hist.loc[_vet, _c] = hist.loc[_vet, "PLAYER_ID"].map(_l[_c])
+        hist = hist[~_vet | hist["PLAYER_ID"].isin(_l.index)]
 hist_years = {}
 for yr, g in hist.groupby("yr"):
     g = g.sort_values("p_break", ascending=False)
