@@ -246,11 +246,13 @@ select{background:var(--surface);color:var(--ink);border:1px solid var(--line-st
   @media (pointer:coarse){.ib{min-width:28px;min-height:28px}}
   #infoPop{position:fixed;z-index:120;background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-radius:10px;padding:.7rem .85rem;font-size:.875rem;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.28)}
 .stamp{font-size:.875rem;color:var(--ink-soft);margin:0 0 1rem;display:flex;flex-wrap:wrap;align-items:center;gap:.35rem .6rem}.stampBtn{min-height:36px;padding:.25rem .8rem;border:1px solid var(--accent);border-radius:999px;background:transparent;color:var(--accent);font:inherit;font-weight:600;cursor:pointer}.stampBtn:disabled{opacity:.6;cursor:default}.stampMsg{flex-basis:100%;color:var(--ink-soft)}.stamp.stale{color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent);border:1px solid color-mix(in srgb,var(--warn) 45%,transparent);border-radius:8px;padding:.5rem .75rem}.stamp.stale .hint{color:var(--ink-soft)}
-  .glH{font-size:1rem;margin:1.3rem 0 .4rem}.gloss{margin:0;display:flex;flex-direction:column;gap:.55rem}.gloss div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:.65rem .85rem}.gloss dt{font-weight:700}.gloss dd{margin:.15rem 0 0;color:var(--ink-soft);font-size:.875rem;line-height:1.5}
+  .glH{font-size:1rem;margin:1.3rem 0 .4rem}.gloss{margin:0;background:var(--surface);border-radius:var(--radius)}.gloss>div{padding:var(--sp3) var(--sp4)}.gloss>div+div{border-top:1px solid var(--line)}.gloss dt{font-weight:700;color:var(--ink)}.gloss dd{margin:2px 0 0;color:var(--ink-soft);line-height:1.5;max-width:75ch}.gloss dd>span{color:var(--ink)}
+  .glS{scroll-margin-top:var(--sp4)}.gloss>div[hidden],.glS[hidden],.glNav[hidden]{display:none}#glQ{width:100%;min-height:44px}.glNav{display:flex;flex-wrap:wrap;gap:var(--sp2);margin:var(--sp3) 0}.glNav .tcF{min-height:44px}
+  @media(min-width:900px){.gloss>div{display:grid;grid-template-columns:220px minmax(0,1fr);gap:var(--sp4)}.gloss dd{margin:0}}
 .stTiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.5rem;margin:.2rem 0 1rem}.stTiles>div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:.55rem .75rem;display:flex;flex-direction:column;gap:.1rem}.stTiles span{font-size:.75rem;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.05em;font-family:"Barlow Condensed",sans-serif}.stTiles b{font-family:"Barlow Condensed",sans-serif;font-size:1.375rem}
   @media(min-width:721px){#standTbl tr.meRow td{background:color-mix(in srgb,var(--accent) 10%,transparent)}}@media(max-width:720px){#standTbl tr.meRow{background:color-mix(in srgb,var(--accent) 10%,var(--surface));border-color:var(--accent)}}@media(min-width:721px){#standTbl tr.cutRow td{border-bottom:2px dashed var(--line-strong)}}
   /* desktop: the table outgrew the page (2026-12-04, Playoff pts/wk added): long team names clip, two-word headers wrap, slimmer trend line */
-  @media(min-width:721px){#standTbl .stName{display:inline-block;max-width:8.5rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}#standTbl thead th{white-space:normal;line-height:1.15}#standTbl .stWk .hint{display:block;font-size:.8em}}
+  @media(min-width:721px){#standTbl .stName{display:inline-block;max-width:8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}#standTbl thead th{white-space:normal;line-height:1.15}#standTbl .stWk .hint{display:block;font-size:.8em}}
   @media(min-width:721px) and (max-width:1180px){#standTbl th:nth-child(5),#standTbl td:nth-child(5),#standTbl th:nth-child(7),#standTbl td:nth-child(7),#standTbl th:nth-child(8),#standTbl td:nth-child(8),#standTbl th:nth-child(12),#standTbl td:nth-child(12){display:none}}
   @media(max-width:720px){
     #standTbl td[data-label="Rk"]{grid-column:1;grid-row:1;border-bottom:1px solid var(--line) !important;font-size:1rem;font-weight:700;padding-bottom:.3rem !important;margin-bottom:.2rem}
@@ -1296,7 +1298,7 @@ sup.ours{font-size:.7em;color:var(--accent);margin-left:1px;font-weight:600;curs
   .tmCol{display:block;position:relative;height:120px}.tmCol i{position:absolute;left:0;right:0;bottom:0;border-radius:4px 4px 0 0;background:var(--ink-faint);opacity:.8}.tmBars .on .tmCol i{opacity:1}.tmCol u{position:absolute;left:-2px;right:-2px;height:3px;margin-bottom:-1px;background:var(--ink);border-radius:2px;box-shadow:0 0 0 1px var(--surface)}
   .tmCol i.g,.tmLg i.g{background:var(--good)}.tmCol i.b,.tmLg i.b{background:var(--warn)}.tmCol i.n,.tmLg i.n{background:var(--current)}.tmStr .tmCol i.n,.tmStr+.tmLg i.n{background:var(--ink-faint)}
   .tmLg{display:flex;flex-wrap:wrap;gap:var(--sp1) var(--sp4);font-size:.75rem;color:var(--ink-soft)}.tmLg span{display:inline-flex;align-items:center;gap:6px}.tmLg i{width:10px;height:10px;border-radius:3px}.tmLg u{width:14px;height:3px;border-radius:2px;background:var(--ink)}
-  @media(min-width:721px){#standTbl th,#standTbl td{padding-left:5px;padding-right:5px}}
+  @media(min-width:721px){#standTbl th,#standTbl td{padding-left:4px;padding-right:4px}}
   .tm3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp4);margin-bottom:var(--sp3)}
   .tmSt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px var(--sp3);padding:var(--sp2) 0;--tt:var(--ink)}.tmSt+.tmSt{border-top:1px solid var(--line)}.tmSt.g{--tt:var(--good)}.tmSt.b{--tt:var(--warn)}.tmSt>b{font-size:1.125rem;text-align:right;font-variant-numeric:tabular-nums}
   .tmTrk{display:flex;gap:2px;align-self:center}.tmTrk i{flex:1;height:7px;border-radius:2px;background:var(--surface-2)}.tmTrk .on{background:var(--tt)}.tmRkL{width:164px;white-space:nowrap;text-align:right;font-size:.875rem;color:var(--ink-soft)}.tmRkL em{font-style:normal;font-weight:700;color:var(--tt)}
@@ -1692,7 +1694,7 @@ function renderRecord(){
   sb.innerHTML=B.n>=25&&graded?`${live?'So far':'In '+now}, <b>${B.t10} of the top 10</b> breakout picks and <b>${B.t25} of the top 25</b> ${live?'are breaking out':'broke out'}, against ${pct0(B.all/B.n)} of all players.`+
     (U.n>=20?` <b>${U.t10} of the top 10</b> bust picks ${live?'are down':'fell'} 6 or more a game, against ${pct0(U.all/U.n)}.`:''):'';
   const sig=[kind,q,sort.k,sort.asc,ownerFilter,brkType,m].join('|'); if(sig!==lastSig){ rowLimit=60; lastSig=sig; }
-  document.getElementById('hrow').innerHTML=cols.map(c=>`<th data-k="${c.k}" class="${sort.k===c.k?'sorted '+(sort.asc?'asc':''):''}" ${c.sortable===false?'data-sortable="false"':''}>${c.t}</th>`).join('');
+  document.getElementById('hrow').innerHTML=cols.map(c=>`<th data-k="${c.k}" class="${sort.k===c.k?'sorted '+(sort.asc?'asc':''):''}" ${c.sortable===false?'data-sortable="false"':''}${c.k==='proj_fpg'?' data-gloss="Preseason projection"':''}>${c.t}</th>`).join('');
   document.getElementById('sortSel').innerHTML=cols.filter(c=>c.sortable!==false).map(c=>`<option value="${c.k}" ${c.k===sort.k?'selected':''}>Sort: ${c.t}</option>`).join('');
   document.getElementById('sortDir').textContent=sort.asc?'↑':'↓';
   const tag=p=>p.hit===1?'<span class="tag t-good">Broke out</span>':p.bust_hit===1?'<span class="tag t-warn">Bust</span>':'';
@@ -2662,50 +2664,120 @@ function titleValStash(st){      // Season free-agent list: rest-of-season point
   return 100*(Math.max(0,st.reg)*T.reg+Math.max(0,st.po||0)*tpo);
 }
 /* ===== Glossary and ⓘ taps. The same text feeds the About page. */
-const GLOSS=[
-  ['Projected','Points we expect from him if he plays. For a game day with posted lines this is the Vegas number, or DailyFantasyFuel\'s when Vegas has none, in league scoring; otherwise ESPN\'s projection blended with our model (DELCO) and his last 15 games.'],
-  ['Expected','Projected points times his chance of playing. Used to total up a day or a week.'],
-  ['Chance to play','For tonight it follows the official injury report (available 96%, probable 92%, questionable 57%, doubtful 4%, out 0% for rotation players). A healthy player with no tag is 94%, 89% on the second night of a back-to-back. Later days: 85% for rotation players, lower for fringe players.'],
-  ['Cap','Only 40 started games count per 7-day matchup (scaled for longer or shorter matchups). It is checked at the start of each day: start a day under the cap and every start that day counts, even past 40; start it at or over and nothing counts.'],
-  ['Starts','Started games used so far against this matchup\'s cap.'],
-  ['Win chance','Your chance to win this matchup, from both teams\' projected totals and a 253-point weekly spread measured last season.'],
-  ['Net gain',"What a move is worth, in points: this week's points, weighted by how much they change your chance of winning this matchup (about face value early in a close week, about double on a close last day, close to nothing once the week is decided), plus next week's points on the last two days, minus what it can cost later (for a rental, the chance the player you drop is gone before you re-add him; for a keep, the season-long gap between the two players). Moves worth less than about 6 are left out."],
-  ['Tonight',"One game's projected points, named by where it comes from: DELCO (our model), DARKO, or Vegas (sportsbook player props). On another day the day replaces tonight."],
-  ['Season DELCO',"DELCO's projected points a game for the rest of this season. After an NBA trade it moves with how good his new team is, and the change fades as he plays there."],
-  ['Proj PPG',"Projected points a game for the rest of this season: the same number as Season DELCO, or ESPN's projection for the few players DELCO does not cover."],
-  ['Season avg','Points a game he has actually scored this season. Last 3 and Last 10 are the same over his latest games.'],
-  ['Season value','How much he would add to YOUR title odds over the rest of the season: his points above a replacement-level player each week, with fantasy-playoff weeks weighted by how much a point there decides the title (from the season simulation; a semifinal or final point is worth about 20x a regular-season point).'],
-  ['Keeper value','What he is worth as a keeper: projected value above the keeper cutoff over the coming seasons, with later years discounted.'],
-  ['Breakout chance','The chance he averages 6 or more points a game better next season than this one. A player under about 32 a game now also has to reach about 31. Rebuilt every day from this season so far: his age, minutes, scoring, recent trend and draft position. It does not know about summer moves, and it only counts seasons of 30 or more games.'],
-  ['Bust chance','The chance he averages 6 or more points a game worse next season than this one. Only for players at about 32 a game or better now.'],
-  ['Edge vs ADP','How many points a game better the preseason model expected him to be than his ESPN draft position implied.'],
-  ['Keeper rank','Where his keeper value ranks across the league (1 is the most valuable).'],
-  ['NBA trade odds','The chance his NBA team trades him by the date shown, from the prices people are trading at on Kalshi. The two numbers are the best offers to buy and to sell; the true market view sits between them. Updated each morning. Players without an active market show nothing.'],
-  ['Keeper value, best case','Keeper value if his development lands near the top of the likely range (90th percentile).'],
-  ['Waivers','A player another team just dropped. Claims run at about 3am ET, at least 24 hours after the drop, in waiver order; anyone unclaimed becomes a free agent you can add instantly.'],
-  ['Pts/wk','Average points per completed matchup. Matchups differ in length (the opener is 6 days, holiday weeks run longer), so compare within the same season.'],
-  ['Opp pts/wk','Average points scored against the team per completed matchup: the schedule luck it has faced.'],
-  ['All-play','The record a team would have if it played every other team every week. It measures strength without schedule luck.'],
-  ['Luck','Actual wins minus the wins its all-play record says it should have. Plus means a kind schedule; it tends to even out.'],
-  ['Proj pts/wk','Projected points per matchup over the next four full NBA weeks (weeks with far fewer games, like the NBA Cup break, are skipped), from the current rosters and NBA schedules.'],
-  ['Playoff pts/wk','Projected points per playoff matchup (weeks 20-22), from the current rosters and NBA schedules.'],
-  ['Starts per matchup','Average started games per completed matchup this season, on the 40-game cap scale. Teams well under 40 leave points on the table.'],
-  ['PO games','Games his NBA team plays in the fantasy playoffs (weeks 20-22), 9 to 12 across the league. A point in those weeks is worth far more to your title chances than a regular-season point.'],
-  ['Proj','Projected final regular-season record, from the season simulation (19 matchups).'],
-  ['PPS','Points per start: fantasy points divided by games started this season, including the matchup in progress. High means quality; a team can also win on volume.'],
-  ['Inj pts/wk','Points per week the team is missing to injuries: its best 10 players with everyone healthy, minus its best 10 once each injured player is scaled by how much of the next week he is expected to miss. A star out counts in full; a bench player out barely counts, because he would not start anyway.'],
-  ['Playoffs','Chance to make the playoffs, from simulating the rest of the season thousands of times.'],
-  ['Bye','Chance of a top-two seed and a first-round bye.'],
-  ['Title','Chance to win the league.'],
-  ['Title trend','Title chances over the last four weeks; the number is the change over the last 7 days.'],
-  ['Target score','How much to go after a player, 0 to 100. It starts from the best realistic deal that brings back only him: what that deal does for your title odds and your keepers, with his price and his fit in your lineup counted. Then it drops if the owner is less likely to say yes or the deal hurts the other team, moves a little for whether that team has cover for him, and follows what the owner has told you (a firm no makes it 0). Around 50 and up is worth an offer; 0 means no realistic deal for him alone helps you. Updated each morning.'],
-  ['League price','How many points a game above a replacement player the league seems to value him at. Young players count a little extra.'],
-  ['Priced like','The scoring level owners seem to value him at. Underpriced: DELCO is above it. Overpriced: DELCO is below it.'],
-  ['Keeper bargain','His keeper value is well above the usual for players at his league price. Keeper trap: well below it. Neither says anything about this season.'],
-  ['Acceptance','The trade finder\'s estimate of how likely the other owner is to say yes, fitted to this league\'s past trades and declined offers.'],
+/* THE GLOSSARY (rebuilt 2026-12-30): sections follow where the numbers appear. The same texts open from the info marks: a table heading that matches a term gets one
+   by itself (or set data-gloss). Every entry was checked against the code on 2026-12-30: change the entry in the same commit as the rule it describes. */
+const GLOSS_SEC=[
+  ["Where the numbers come from",[
+    ["DELCO","Our own projection model for every player. It follows each part of his game (points, rebounds, minutes and so on), updates after every game he plays, and knows how players usually rise and decline with age. Players new to the NBA start from a separate model built on college or overseas play, age and draft position."],
+    ["DARKO","A well-known public projection model that is not ours. Where you see DARKO for one game, it is his DARKO scoring rate times the minutes we expect. It is mixed half and half with DELCO for the next few days."],
+    ["Vegas","A projection built from DraftKings player props (points, rebounds, assists and so on) turned into league points. Any stat without a line is filled in from the minutes the lines imply. It is the most trusted number for one game, but it only exists once lines are posted."],
+    ["DailyFantasyFuel","Day-of projections that react to injury news. Used for a game that has been posted there when there is no Vegas number."],
+    ["Season simulation","The rest of the season played out 20,000 times from today's standings, rosters and NBA schedules. Every playoff, bye and title chance comes from it."],
+  ]],
+  ["Player points",[
+    ["Tonight","One game's projected points, named by where it comes from: DELCO (our model), DARKO, or Vegas (sportsbook player props). On another day the day replaces tonight."],
+    ["Projected","Points we expect from him in a game if he plays. The Vegas number comes first, then DailyFantasyFuel's when Vegas has none. For games without either, it is half DELCO (adjusted for his recent minutes, scoring and role) and half DARKO, then adjusted for the opponent, for teammates who are out, and for easing back in after a long absence. A small * marks a number with no Vegas or DailyFantasyFuel behind it. Free agents are marked down a little, because the ones who look best tend to disappoint."],
+    ["Expected","Projected points times his chance of playing. Used to total up a day or a week."],
+    ["Season DELCO","DELCO's projected points a game for the rest of this season. After an NBA trade it moves with how good his new team is (scoring tends to dip on a better team and rise on a worse one), and the change fades as he plays there."],
+    ["Proj PPG","Projected points a game for the rest of this season: the same number as Season DELCO, or ESPN's projection for any player DELCO does not cover. On the Redraft page the small number beside it is DARKO's."],
+    ["Season avg","Points a game he has actually scored this season. Last 3 and Last 10 are the same over his latest games."],
+    ["GP left","Games we expect him to play in the rest of the season, out of the games his NBA team has left. It counts his current injury and how often he usually misses games."],
+    ["Projected pts","Total points we expect over the rest of the season: Proj PPG times the games we expect him to play."],
+    ["90PCT PTS","His rest-of-season total if he does better than 9 in 10 players like him would: a very good outcome, not a forecast."],
+    ["Season value","How much he would add to YOUR title odds over the rest of the season. It takes his points above a free-agent-level player, times the games we expect him to play, and weights each week by how much a point then changes your title odds. Those weights are measured again every day from the season simulation. Playoff points nearly always count far more, and once your playoff spot is safe, regular-season points count for almost nothing."],
+    ["Injury risk","How likely he is to be listed out with an injury or illness for 20% or more of a season, compared with other regulars (24 or more minutes a game). The dot has five steps: Low is the safest 15%, then Below typical, Typical, Elevated, and High is the riskiest 15%. It uses the games he missed in the last three seasons, his age and his minutes."],
+  ]],
+  ["This week's plan",[
+    ["Chance to play","How likely he is to play in a given game. When the official injury report lists him, it uses how often players with that tag really played over the last five seasons, and for today it also looks at whether he played his last game. For regulars: available 94%, probable 92%, questionable 55% (81% if he played last game, 42% if he missed it), doubtful 3%, out 0%. A healthy player with no tag is 94% today. For later days, when injuries are not known yet, it is 85% for regulars, 81% for lower-end players and 61% for fringe players. The second night of a back-to-back takes off about 5 points, and a healthy player his coach has stopped using is marked down too."],
+    ["Cap","Only 40 started games count in a normal 7-day matchup. Weeks with days off from NBA games have a lower cap (34 with six game days), and the long All-Star matchup has a higher one. It is checked at the start of each day: start a day under the cap and every start that day counts, even past the cap; start it at or over and nothing counts."],
+    ["Starts","Started games used so far against this matchup's cap."],
+    ["Win chance","Your chance to win this matchup: the score so far, plus the points both teams should still add, set against how much matchups really swung last season with that many starts left. Expected leads are trusted at about 70% of face value, because they usually shrink. It updates live during games."],
+    ["Net gain","What a move is worth, in points. It adds this week's points, weighted by how much they change your chance of winning this matchup (about face value early in a close week, about double on a close last day, close to nothing once the week is decided). Near the end of a matchup, or when this week is nearly settled, it adds next week's points, weighted by how close next week looks. Then it takes off what the move can cost later: for a rental, the chance the player you drop is gone before you re-add him; for a keep, the season-long gap between the two players. Moves worth less than about 6 are left out."],
+    ["Clear win, Likely win, Coin flip","How sure a move is to leave you better off than doing nothing. Clear win is 85% or more, Likely win is 60 to 85%, Coin flip is under 60%. It does not change which moves are suggested. Moves made mostly for later weeks carry no label."],
+    ["Road ahead","Win chances for this matchup and the next few. Likely win is 75% or more, Toss-up is 40 to 60%, Long shot is 25% or less. A ~ marks a rough estimate."],
+    ["Waivers","A player another team just dropped. Claims run at about 3am ET, at least 24 hours after the drop, in waiver order; anyone unclaimed becomes a free agent you can add instantly. Players nobody has dropped lately are already free agents."],
+  ]],
+  ["Keeper and dynasty value",[
+    ["Keeper value","What he is worth as a keeper. For each coming season it takes how far he should score above the line that makes a player worth keeping, counting the chance he is out of the league or falls off by then. Next season is measured against a free-agent-level player, because you play him either way. Each later season counts 5% less than the one before. How many seasons count, and how many keepers a team has, are in Value settings on the Dynasty page. A team's keeper value adds up its best keepers."],
+    ["Keeper rank","Where his keeper value ranks among all players (1 is the most valuable)."],
+    ["Keeper value, best case","Keeper value if his career lands near the top of the likely range: better than 9 in 10 careers for players like him."],
+    ["Keeper trend (30d)","How his keeper value has moved over the last 30 days. The number is the change."],
+    ["VOR","Value over replacement: his projected points a game above a replacement player, added up season by season until he falls below that line. Unlike keeper value it follows one expected path and does not count the chance he beats or misses it."],
+    ["Peak PPG","His best projected season, in points a game, and the year it should come."],
+    ["Trajectory (5yr Δ)","The shape of his projected points a game over the coming seasons. Sorting uses the change from this season to four years later."],
+    ["MKT","Where other people rank him. On Dynasty it is Hashtag Basketball's crowd rankings for keeper leagues. On Redraft it is ESPN's points-league rankings averaged with ESPN's draft position. The small number is the gap to our rank: plus means we like him more than they do."],
+    ["Breakout chance",'The chance he averages 6 or more points a game better next season than this one. A player under about 32 a game now also has to reach about 31. Rebuilt every day from this season so far: his age, minutes, scoring, recent trend and draft position. It does not know about summer moves, and it only counts seasons of 30 or more games.'],
+    ["Bust chance",'The chance he averages 6 or more points a game worse next season than this one. Only for players at about 32 a game or better now.'],
+    ["Emerging, Already good","Which kind of breakout it would be. Emerging players are under about 32 points a game now, so they would be becoming useful. Already good players are at 32 or better, so they would be moving up a level."],
+    ["Preseason projection","What we expected him to average before the season began, locked on opening night. The small range is where 8 in 10 players like him finish."],
+    ["Edge vs ADP","How many points a game better the preseason model expected him to be than his ESPN draft position implied. Under the radar lists players with 2 or more."],
+  ]],
+  ["Standings",[
+    ["Proj","Projected final regular-season record, from the season simulation."],
+    ["Pts/wk",'Average points per completed matchup. Matchups differ (the opener is 6 days, holiday weeks have a lower cap, the All-Star matchup runs two weeks), so compare teams within the same season.'],
+    ["Opp pts/wk",'Average points scored against the team per completed matchup: the schedule luck it has faced.'],
+    ["All-play",'The record a team would have if it played every other team every week. It measures strength without schedule luck.'],
+    ["Luck",'Actual wins minus the wins its all-play record says it should have. Plus means a kind schedule; it tends to even out.'],
+    ["Proj pts/wk","Projected points per matchup over four NBA weeks, starting with this one, from the current rosters and NBA schedules. Weeks with far fewer games, like the NBA Cup break, are skipped."],
+    ["Playoff pts/wk","Projected points per playoff matchup (the last three weeks of the season), from the current rosters and NBA schedules."],
+    ["Starts per matchup","Average started games per completed matchup this season. Short and long weeks are scaled to the normal 40-game cap, so every week compares fairly. Teams well under 40 leave points on the table."],
+    ["PPS",'Points per start: fantasy points divided by games started this season, including the matchup in progress. High means quality; a team can also win on volume.'],
+    ["Inj this wk","Points the team is missing to injuries this week: its best 10 players with everyone healthy, minus its best 10 once each injured player is scaled by how much of the next 7 days he should miss, over a 4-game week. A star out counts in full; a bench player out barely counts, because he would not start anyway. A healthy player parked on injured reserve does not count."],
+    ["Inj rest/wk","The same injury cost averaged over every week left in the season, with each player coming back on his expected return date. An injured player with no return date counts as out for this week only."],
+    ["Playoffs","Chance to make the playoffs, from the season simulation."],
+    ["Bye",'Chance of a top-two seed and a first-round bye.'],
+    ["Title","Chance to win the league, from the season simulation."],
+    ["Title trend",'Title chances over the last four weeks; the number is the change over the last 7 days.'],
+    ["PO games","Games his NBA team plays in the three fantasy playoff weeks, usually 9 to 12. A point in those weeks is worth far more to your title chances than a regular-season point."],
+    ["Title week","Games his NBA team plays in the championship week, the last of the season. Four is the most common."],
+  ]],
+  ["Teams and roster fit",[
+    ["League median","The middle score that week: half the league scored more, half scored less. Used as the reference line because the cap changes from week to week."],
+    ["Points at a full week's cap","Points a start times starts a matchup, with every week scaled to a 40-game cap. The best single measure of how good a team has been, because it counts both quality and how many games they use."],
+    ["Top 10 players, combined","Projected points a game of the team's 10 best players who are not on injured reserve, added together."],
+    ["Age, best players count more","Average age with each player counted by how much he scores, so a 20-year-old star moves it more than a 20-year-old on the bench."],
+    ["Points from their top 3","The share of the top 10's points that comes from the best three. High means a team leans on a few stars."],
+    ["Short on","The kind of player (guards, forwards or centers) whose lineup spots are left empty most often on busy nights."],
+    ["Heavy at","The kind of player this team has more of than its lineup spots can use."],
+    ["Busy-night squeeze","How many starts the roster would lose over 10 busy nights because too many of its players fit the same lineup spots. It is simulated with 9 or more players in action, so schedule luck does not move it."],
+    ["Lost so far","Starts this team has really lost this season because players in action did not fit an open lineup spot, and the points left on the bench."],
+    ["Trade fit for you","Good match: they have extra where you are short, and are short where you have extra. Some: only one of those is true. Same need as you: you are both short at the same spot."],
+  ]],
+  ["Trades",[
+    ["Target score",'How much to go after a player, 0 to 100. It starts from the best realistic deal that brings back only him: what that deal does for your title odds and your keepers, with his price and his fit in your lineup counted. Then it drops if the owner is less likely to say yes or the deal hurts the other team, moves a little for whether that team has cover for him, and follows what the owner has told you (a firm no makes it 0). Around 50 and up is worth an offer; 0 means no realistic deal for him alone helps you. Updated each morning.'],
+    ["League price","How many points a game above a replacement player the league seems to value him at. It is the middle of six views of him: ESPN's projection, his season average, his last 10 games, his ESPN draft position, what he cost in our draft, and a mix of production and draft cost. Players 25 and under count 25% more, because this league pays extra for youth."],
+    ["Priced like","The scoring level owners seem to value him at, as a range from the same six views with the highest and lowest dropped. Underpriced: DELCO is at least 1 point a game above the whole range. Overpriced: DELCO is at least 1 point below it. Players under about 28 points a game are not labeled."],
+    ["Keeper bargain","His keeper value is well above the usual for players at his league price: among the 15% furthest above, and at least 20% higher. Keeper trap is the reverse. Neither says anything about this season."],
+    ["Acceptance","How likely the other owner is to say yes, judged by what the deal looks like at league prices to him. The best player in a deal counts in full and the rest count less, because owners do not trade stars for quantity, and his own likely keepers cost extra. Likely means he comes out at least 15% ahead by that view; possible means he at least breaks even. It rests on few past trades and declined offers, so treat it as a guide."],
+    ["On the block, Untouchable","What the owner marked on ESPN. On the block lowers his price a little for that owner. Untouchable raises it, but is not a no: owners do offer players they marked. Anything the owner has told you replaces the mark."],
+    ["Being shopped, In demand","Being shopped: his owner has offered him to other teams. In demand: other teams have tried to get him. Both come from offers ESPN shows after they end, plus lost waiver claims for In demand, so no tag means nothing was seen, not that nothing happened."],
+    ["Playoff target","A good player (25 or more a game) whose NBA team plays 12 games in the fantasy playoffs and is not expected to rest him."],
+    ["Title-week target, Title-week value","Target: plays 4 games in the championship week and is among the top 20 in projected points for it. Value: also 4 games that week, 30 or more points a game, but priced like a role player."],
+    ["Injury target","Out now, 30 or more points a game when healthy, and at least 75% likely to be back for the fantasy playoffs."],
+    ["Rising role","His minutes over the last 3 games are up by 4 or more. About a third of a jump like that usually lasts."],
+    ["Underperforming, Overperforming","His season average is 5 or more points under or over ESPN's preseason projection."],
+    ["Keeper asset, Their keeper","Keeper asset: among the 60 most valuable keepers in the league. Their keeper: one of that team's five best keepers, so expect to pay extra."],
+    ["Seller","His team looks like it is rebuilding: 25% or less to make the playoffs and 4% or less to win the title."],
+    ["NBA trade odds",'The chance his NBA team trades him by the date shown, from the prices people are trading at on Kalshi. The two numbers are the best offers to buy and to sell; the true market view sits between them. Updated each morning. Players without an active market show nothing.'],
+  ]],
+  ["Draft and keepers",[
+    ["Tier","Players in the same tier are about as good as each other this season. Lines are drawn where the drop to the next player is biggest."],
+    ["EDP","Estimated draft position: the pick he should go at. The rest of the draft is played out 400 times using each owner's own drafting habits, and it moves with every pick."],
+    ["Lasts","Chance he is still there at your next pick, from the same 400 drafts. Two picks in a row count as one turn."],
+    ["Lineup fit","Points he would add to your starting lineup over the season. Games in the playoffs and title week count extra. In the draft table it is the Fit column."],
+    ["Keepers added","How much he would raise the value of your best five keepers. In the draft table it is the Keep column."],
+    ["Draft score","Lineup fit and keepers added together, in points."],
+    ["Pick now","What you would give up by taking him instead of the best choice, counting who should still be there at your next turn. Best means nobody beats him. In the draft table it is the Now column."],
+    ["Must-target","The pick to take him by: the latest of your turns he still reaches in at least 70% of the simulated drafts."],
+  ]],
+  ["Watch list",[
+    ["Watch list signs","Strong signs and Early signs: his recent minutes, starting job and shots are moving the way you called it. It's happening: over 5 or more games since you tagged him he is at least 2 points a game better (or worse, if you called him down) than DELCO had him. DELCO caught up: our projection has moved 2 or more points your way. Not panning out and Going the other way are the reverse."],
+    ["Your calls","Each tag is graded after his next 10 games against what DELCO had when you made it: right if he beat it by 2 or more points a game your way, wrong if he went 2 or more the other way, even in between."],
+  ]],
 ];
+const GLOSS=GLOSS_SEC.flatMap(x=>x[1]);
 const GLOSS_MAP=Object.fromEntries(GLOSS);
-const GLOSS_ALIAS={'Projected pts':'Projected','Projected PPG':'Projected','Net':'Net gain','Net gain':'Net gain','Starters':'Starts','win chance':'Win chance','starts':'Starts'};
+const GLOSS_ALIAS={'Playoff games':'PO games','Inj pts/wk':'Inj this wk','Projected PPG':'Projected','Net':'Net gain','Net gain':'Net gain','Starters':'Starts','win chance':'Win chance','starts':'Starts'};
 const infoFor=t=>{ const k=String(t||'').trim(); return GLOSS_MAP[k]||GLOSS_MAP[GLOSS_ALIAS[k]]||null; };
 const ib=term=>{ const t=infoFor(term)||term; return `<span class="ib" role="button" tabindex="0" data-info="${esc(t)}" aria-label="What is ${esc(term)}?">ⓘ</span>`; };
 function addHeaderInfo(root){
@@ -6402,10 +6474,20 @@ async function renderAlerts(){
     ${days.length?days.map(g=>`<div class="alDay">${esc(g.d)}</div>${g.items.map(a=>`<div class="alRow${a.ok===false?' fail':''}"><span class="alT">${tm(a.ts)}</span><div><b>${esc(a.title)}</b>${a.body?`<small>${esc(a.body)}</small>`:''}${a.ok===false?'<small class="alF">Not delivered</small>':''}</div></div>`).join('')}`).join(''):'<div class="hint">No alerts in the last 30 days.</div>'}`;
   if(window.pushUI) window.pushUI(pn.querySelector('#pushBox'));
 }
+let glQ='';
 function renderAbout(){
-  const groups=[['Points numbers',['Tonight','Season DELCO','Proj PPG','Season avg']],['This week',['Projected','Expected','Chance to play','Cap','Starts','Win chance','Net gain','Waivers']],['Player value',['Season value','Keeper value','Keeper rank','Keeper value, best case','Breakout chance','Bust chance','Edge vs ADP','Priced like','League price','Keeper bargain','NBA trade odds']],['League',['PO games','Proj','Pts/wk','Opp pts/wk','All-play','Luck','Proj pts/wk','Playoff pts/wk','Starts per matchup','PPS','Inj pts/wk','Playoffs','Bye','Title','Title trend']],['Trades',['Target score','Acceptance']]];
-  document.getElementById('aboutPane').innerHTML=`<h2>Glossary</h2>${groups.map(([g,ks])=>`<h3 class="glH">${g}</h3><dl class="gloss">${ks.map(k=>`<div><dt>${esc(k)}</dt><dd>${esc(GLOSS_MAP[k])}</dd></div>`).join('')}</dl>`).join('')}
-    <h3 class="glH">Where the numbers come from</h3><dl class="gloss"><div><dt>DELCO</dt><dd>Our projection model for every player: per-stat aging curves updated against each game log, plus a pre-NBA model for rookies.</dd></div><div><dt>DailyFantasyFuel</dt><dd>Day-of projections that react to injury news; used for tonight's and tomorrow's games when there is no Vegas number.</dd></div></dl>`;
+  const pane=document.getElementById('aboutPane'), first=t=>{ const m=t.match(/^.*?[.:](?= )/); return m&&m[0].endsWith('.')?[m[0],t.slice(m[0].length)]:[t,'']; };
+  pane.innerHTML=`<h2>Glossary</h2>
+    <input type="search" id="glQ" placeholder="Search the glossary" aria-label="Search the glossary" value="${esc(glQ)}" autocomplete="off" enterkeyhint="search">
+    <div class="glNav">${GLOSS_SEC.map(([g],i)=>`<button type="button" class="tcF" data-gl="${i}">${esc(g)}</button>`).join('')}</div>
+    ${GLOSS_SEC.map(([g,es],i)=>`<section class="glS" id="gl${i}"><h3 class="glH">${esc(g)}</h3><dl class="gloss">${es.map(([k,t])=>{ const [a,b]=first(t); return `<div><dt>${esc(k)}</dt><dd><span>${esc(a)}</span>${esc(b)}</dd></div>`; }).join('')}</dl></section>`).join('')}
+    <p class="hint" id="glNone" hidden>Nothing matches.</p>`;
+  const run=()=>{ const w=glQ.trim().toLowerCase(); let any=false;
+    pane.querySelectorAll('.glS').forEach(x=>{ const ds=[...x.querySelectorAll('dl>div')], hit=ds.map(d=>!w||d.querySelector('dt').textContent.toLowerCase().includes(w)||(w.length>2&&d.textContent.toLowerCase().includes(w))); ds.forEach((d,i)=>{ d.hidden=!hit[i]; }); x.hidden=!hit.some(Boolean); any=any||!x.hidden; });
+    pane.querySelector('.glNav').hidden=!!w; pane.querySelector('#glNone').hidden=any; };
+  pane.querySelector('#glQ').addEventListener('input',e=>{ glQ=e.target.value; run(); });
+  pane.querySelector('.glNav').addEventListener('click',e=>{ const b=e.target.closest('[data-gl]'); if(b) document.getElementById('gl'+b.dataset.gl).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'}); });
+  run();
 }
 
 /* Two-level navigation: four groups on the bottom bar (phones) or top bar, and a row of sub-tabs for the active group.
