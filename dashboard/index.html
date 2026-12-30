@@ -502,6 +502,7 @@ select{background:var(--surface);color:var(--ink);border:1px solid var(--line-st
   .liveRow{font-size:.75rem;margin-top:.35rem}.liveAdv{font-size:.875rem;margin-top:.35rem;padding:.35rem .5rem;border-left:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
   .liveMore{margin-top:.4rem}
   .kSel td{background:color-mix(in srgb,var(--accent) 13%,transparent)}
+  .kTop{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;margin-bottom:.8rem}.kTop h2{margin:0}.kH{font-size:1rem;font-weight:600;margin:1.2rem 0 .5rem}
   .kSens,.kDraft>div{padding:.22rem 0;font-size:.875rem}
   .kTbl th.cbh,.kTbl td.cbc{width:1.8rem;text-align:center}
   .dgs{display:flex;flex-wrap:wrap;gap:.15rem .6rem;font-family:"Barlow Condensed",monospace;font-size:.75rem;color:var(--ink-soft)}.dgs .best{color:var(--good);font-weight:700}
@@ -5569,12 +5570,19 @@ function nextYear(p,e,rd){
   const seen=[e.avg,p.savg].filter(x=>x>0);                      // what owners will price him on: ESPN's number and his real average, a year older
   p.price=seen.length?seen.reduce((a,b)=>a+b,0)/seen.length+(t?t[1]-t[0]:0):p.lv;
   const miss=h?(h.injury_health_missed??h.injury_missed):null; p.av=miss!=null?Math.max(0.4,1-miss/82):0.8; p.ef=p.lv*p.av;
-  p.asset=p.asset5=later(5); p.vor=t?computeVOR(t.slice(1),DR.draft.keepers_now).vor:null;
+  p.asset=p.asset5=later(5); p.later=kh?Math.max(0,kh[hz][5]-kh[1][5])/0.9025:0; p.vor=t?computeVOR(t.slice(1),DR.draft.keepers_now).vor:null;
   if(p.age!=null) p.age+=(Date.UTC(DR.season-1,9,1)-Date.now())/315576e5;
   p.adp=null; p.g1=null; p.po=null; p.pt=null; p.kind=null;
   const bk=BKN&&BKN.season===DR.season&&h&&BKN.p[String(h.id).replace(/^c/,'')]||[]; p.bkt=bk[0]??null; p.bst=bk[1]??null;
   if(!(p.back&&p.back>=start)) p.status='ACTIVE';
   return p;
+}
+/* Who the other owners keep: his place among rostered players by keeper value and by DELCO right now, half each. Named 85% of the real keepers of 2024-26 against 81% for keeper value
+   alone, which leans too young (research/keeper_choice_study.py). */
+function keeperGuess(all,teams){
+  const l=teams.flatMap(t=>t.roster.map(r=>all.get(String(r.id)))).filter(Boolean), g=new Map(l.map(p=>[p.id,0]));
+  [p=>p.asset||0,p=>(p.now??p.ours)||0].forEach(f=>l.slice().sort((a,b)=>f(b)-f(a)).forEach((p,i)=>g.set(p.id,g.get(p.id)-Math.log(i+4)/2)));
+  return g;
 }
 function draftModel(){
   dManKey='draftManual'+(DR.next?'Next':DR.season);
@@ -5590,15 +5598,15 @@ function draftModel(){
     const slots=new Set(e.slots&&e.slots.length?e.slots:(h&&h.pos?String(h.pos).split(/[\/,]/).flatMap(t=>POSSLOTS[t.trim()]||[]):['UT']));
     slots.add('UT');
     const out={id:String(e.espn_id),name:e.name,team:e.team==='FA'?'FA':(h&&h.team||e.team||''),pos:h&&h.pos||[...slots].filter(x=>x!=='UT'&&x!=='G'&&x!=='F').join('/'),age:h?h.age:null,adp:rd?(rd.adp??null):(h&&h.adp!=null?h.adp:null),rk:e.redraft_rank||null,
-      vor:h&&h.trajectory?computeVOR(h.trajectory,K).vor:null,asset:h&&h.asset_k?h.asset_k[K]:0,asset5:h&&h.asset_k?h.asset_k[5]:0,mkt:h&&h.market_rank!=null?h.market_rank:null,bkt:h&&h.p_break!=null?h.p_break:null,bst:h&&h.p_bust!=null?h.p_bust:null,ours:h?h.year0_ppg:null,
+      vor:h&&h.trajectory?computeVOR(h.trajectory,K).vor:null,asset:h&&h.asset_k?h.asset_k[K]:0,asset5:h&&h.asset_k?h.asset_k[5]:0,later:h&&h.asset_kh?Math.max(0,h.asset_kh[Math.min(HZ,10)-1][5]-h.asset_kh[0][5])/0.95:0,after:h&&h.trajectory?h.trajectory[1]:null,mkt:h&&h.market_rank!=null?h.market_rank:null,bkt:h&&h.p_break!=null?h.p_break:null,bst:h&&h.p_bust!=null?h.p_bust:null,ours:h?h.year0_ppg:null,
       espn:e.avg||null,g1:e.g1==null?null:e.g1,eteam:e.team||'',ef,lv,av,po:poG(h&&h.team||e.team),pt:titleWeekG(h&&h.team||e.team),slots,...injNow(e,rd),hub:h,kind:h?h.kind:null}; return DR.next?nextYear(out,e,rd):out; };
   const all=new Map(); byEspn.forEach((e,id)=>all.set(id,mk(e)));
   if(DR.next) [...all.values()].filter(p=>p.price>0).sort((a,b)=>b.price*b.av-a.price*a.av).forEach((p,i)=>{ p.rk=i+1; });
-  // who is a keeper (real once ESPN fills the keeper picks; otherwise projected as each team's top-3 by asset)
+  // who is a keeper (real once ESPN fills the keeper picks; otherwise projected: keeperGuess for the other teams, keeper value for mine)
   const keptPicks=picks.filter(x=>x.player&&x.keeper);
   const real=keptPicks.length>0, kept=new Map(); // espnId -> teamId
   if(real) keptPicks.forEach(x=>kept.set(String(x.player),x.team));
-  else teams.forEach(t=>{ const ps=t.roster.map(r=>all.get(String(r.id))).filter(Boolean).sort((a,b)=>(b.asset||0)-(a.asset||0)); ps.slice(0,DR.draft.keepers_now??3).forEach(p=>kept.set(p.id,t.id)); });
+  else{ const g=keeperGuess(all,teams); teams.forEach(t=>{ const ps=t.roster.map(r=>all.get(String(r.id))).filter(Boolean).sort((a,b)=>t.id===myId?(b.asset||0)-(a.asset||0):g.get(b.id)-g.get(a.id)); ps.slice(0,DR.draft.keepers_now??3).forEach(p=>kept.set(p.id,t.id)); }); }
   const taken=new Map(); // espnId -> {team,n}
   picks.filter(x=>x.player&&!x.keeper).forEach(x=>taken.set(String(x.player),{team:x.team,n:x.n}));
   const man=DR.practice||roomLive()?{}:manualLoad();
@@ -5610,7 +5618,7 @@ function draftModel(){
 }
 /* How this league picks (draft_model.json, built by research/build_draft_model.py from this league's own drafts): each player has an appeal (p.u) from his ESPN draft position and his rank by
    ESPN's projected season total, more for rookies and the young, and more again for the young when the owner on the clock tends to draft them. p.lk = his place in that order. */
-let DM=null; fetch('draft_model.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(x=>{ if(x&&x.w){ DM=x; if(DR&&activeView()==='draft') setView('draft'); } }).catch(()=>{});
+let DM=null; fetch('draft_model.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(x=>{ if(x&&x.w){ DM=x; if(DR&&['draft','keepers'].includes(activeView())) setView(activeView()); } }).catch(()=>{});
 function leagueKeys(all,kept){
   const w=(DM&&DM.w)||{adp:1,noadp:0,tot:0,rook:0,deep:0,young:0};
   const cand=[...all.values()].filter(p=>!kept.has(p.id)); all.forEach(p=>{ p.lk=null; p.u=null; });
@@ -5639,8 +5647,8 @@ function dSchedule(n){
   const all=Object.values(SP.nba), avg=all.reduce((a,w)=>a+tot(w),0)/all.length;
   return p=>{ const w=SP.nba[TEAM_CANON[p.team]||p.team]; return w&&avg>0?tot(w,p)/avg:1; };
 }
-function dFit(mine,n){
-  const sch=dSchedule(n), val=p=>Math.max(0,p.lv-DSTREAM)*sch(p), rnd=krng(11), N=60, idx=new Map(), nights=[];
+function dFit(mine,n,N=60){
+  const sch=dSchedule(n), val=p=>Math.max(0,p.lv-DSTREAM)*sch(p), rnd=krng(11), idx=new Map(), nights=[];
   const slotsOf=p=>DSLOTS.map((s,i)=>p.slots.has(s)?i:-1).filter(i=>i>=0);
   const team=mine.map(p=>({v:val(p),av:p.av,s:slotsOf(p)}));
   for(let k=0;k<N;k++){
@@ -5693,14 +5701,6 @@ function draftPicksInfo(M){
   const turns=[]; mineLeft.forEach(x=>{ const i=picks.indexOf(x), g=turns[turns.length-1]; if(g&&g.i+g.l.length===i) g.l.push(x); else turns.push({i,l:[x]}); });   // back-to-back picks are one turn: one move
   turns.forEach(g=>{ g.t=g.l.map(x=>x.k+'.'+x.pos).join('/'); });
   return {sched,picks,mineLeft,turns,done:sched.length-remaining.length+manual,cur:picks[0]||null,total:sched.length};
-}
-/* Owner habits for the Keepers page's draft simulation. */
-function traitsFor(teamId){
-  if(!PROF) return null;
-  const ts=PROF.teams.filter(t=>t.seasons>=2); const t=PROF.teams.find(x=>x.id===teamId);
-  if(!t||t.seasons<2) return null;
-  const z=k=>{ const v=ts.map(x=>x.metrics[k]).filter(x=>x!=null); if(v.length<3||t.metrics[k]==null) return 0; const m=v.reduce((a,b)=>a+b,0)/v.length, sd=Math.sqrt(v.reduce((a,b)=>a+(b-m)*(b-m),0)/v.length)||1; return Math.max(-2,Math.min(2,(t.metrics[k]-m)/sd)); };
-  return {youth:-(z('age_mean')+z('age_early'))/2, rookie:z('rookie_share'), injury:z('injury_gamble')};
 }
 /* Who is gone after these teams have picked in turn: 400 simulated runs, each a list of the players taken. */
 let simCache=new Map();
@@ -6023,140 +6023,123 @@ function drawDraft(){
   on('tgAdd','click',()=>{ const l=(document.getElementById('tgNewL').value||'').trim(); if(!l) return; const T=tagsLoad(); T.custom.push({id:'c'+Date.now().toString(36),l:l.slice(0,24),i:'●',c:document.getElementById('tgNewC').value}); tagsSave(T); renderDraft(); });
   pane.querySelectorAll('.tgDel').forEach(b=>b.addEventListener('click',()=>{ const T=tagsLoad(); T.custom=T.custom.filter(x=>x.id!==b.dataset.del); Object.values(T.marks).forEach(m=>{ m.t=(m.t||[]).filter(x=>x!==b.dataset.del); }); tagsSave(T); if(dTagFilter===b.dataset.del) dTagFilter='all'; renderDraft(); }));
 }
-/* ===================== KEEPERS (Players > Keepers) =====================
-   Compares SETS of keepers for the user's roster. For each candidate set S (keepers cost only a roster slot; everyone else on the roster goes back into the draft pool):
-     season   = 73 x best-lineup value of S plus the players the set is expected to draft at the user's next picks (Monte Carlo draft: other teams pick by ADP with noise and
-                their owner tendencies, the user picks by lineup fit plus a dynasty term), each player discounted by his expected missed games
-     future   = sum of the top-5 next-year keeper assets (asset at 5 keepers) among S plus those draftees
-     total    = season + w x 73 x future          (w = the win-now / future slider)
-   Other teams' keepers are projected (each team's top 3 by asset) until ESPN shows the real ones. */
-let kSel=null, kW=0.25, kCache={sig:'',res:null}, kK=null;
-function kef(p){ const lvl=p.espn||p.ours||0, h=p.hub; const miss=(h&&h.injury_missed!=null)?h.injury_missed:(p.kind==='prospect'?10:20), f=Math.min(0.9,miss/82); return lvl*(1-f)+DREPL*f; }   // games he misses are covered by a replacement-level player
-function kmiss(p){ const h=p.hub; return (h&&h.injury_missed!=null)?h.injury_missed:null; }
 function krng(seed){ let a=seed>>>0; return ()=>{ a=(a+0x6D2B79F5)|0; let t=Math.imul(a^(a>>>15),1|a); t=(t+Math.imul(t^(t>>>7),61|t))^t; return ((t^(t>>>14))>>>0)/4294967296; }; }
-const ktop5=a=>a.map(x=>x.asset5||0).sort((x,y)=>y-x).slice(0,5).reduce((s,v)=>s+v,0);
-function kAdpOrd(p){ return p.lk!=null?p.lk:(p.adp!=null?p.adp:(p.rk?p.rk*1.15:900)); }
-
-function kDraftSim(M,S,w,N,seed){
-  const myId=DR.my_id, sched=draftSchedule();
-  const mine=sched.filter(x=>x.team===myId).slice(0,6); if(!mine.length) return null;
-  const lastN=mine[mine.length-1].n, seq=sched.filter(x=>x.n<=lastN);
-  const skeys=new Set(S.map(p=>p.id));
-  const pool=[...M.all.values()].filter(p=>!(M.kept.has(p.id)&&M.kept.get(p.id)!==myId)&&!skeys.has(p.id)&&p.slots).map(p=>Object.assign({},p,{ef:kef(p)})).sort((a,b)=>kAdpOrd(a)-kAdpOrd(b));
-  const released=DR.teams.find(t=>t.id===myId).roster.map(r=>M.all.get(String(r.id))).filter(p=>p&&!skeys.has(p.id));   // my roster players not kept go back into the pool
-  const rnd=krng(seed), gum=()=>-Math.log(-Math.log(rnd()+1e-12)+1e-12);
-  const tr=new Map(); seq.forEach(x=>{ if(x.team!==myId&&!tr.has(x.team)) tr.set(x.team,traitsFor(x.team)); });
-  const base=pool.map(p=>({p,yn:p.age==null?0:Math.max(-1,Math.min(1,(26-p.age)/6)),rk:p.kind==='prospect',inj:p.status&&p.status!=='ACTIVE'}));
-  const mineBase=S.map(p=>Object.assign({},p,{ef:kef(p)}));
-  let seasonSum=0, futureSum=0; const pickFreq=mine.map(()=>new Map()), avail=new Map(), availN=[0,0,0];
-  for(let s=0;s<N;s++){
-    const gone=new Uint8Array(base.length), goneO=new Uint8Array(base.length); const my=mineBase.slice(); let mi=0;
-    for(const x of seq){
-      if(x.team===myId){
-        let lv0=lineupValue(withRepl(my)).value, t0=ktop5(my), bestI=-1, bv=-1e9, seen=0;
-        for(let i=0;i<base.length&&seen<30;i++){ if(gone[i]) continue; seen++; const p=base[i].p;
-          const v=73*(lineupValue(withRepl(my.concat([p]))).value-lv0)+w*73*(ktop5(my.concat([p]))-t0);
-          if(v>bv){bv=v;bestI=i;} }
-        if(mi<3) released.forEach(r=>{ const idx=base.findIndex(b=>b.p.id===r.id); const rec=avail.get(r.id)||[0,0,0]; if(idx<0||!goneO[idx]) rec[mi]++; avail.set(r.id,rec); });
-        if(bestI>=0){ gone[bestI]=1; my.push(base[bestI].p); const f=pickFreq[mi]; f.set(base[bestI].p.name,(f.get(base[bestI].p.name)||0)+1); }
-        mi++;
-      } else {
-        const T=tr.get(x.team)||null; let bi=-1,bv=-1e9,seen=0;
-        for(let i=0;i<base.length&&seen<40;i++){ if(gone[i]) continue; seen++; const b=base[i];
-          let u=-seen; if(T){ u+=3.0*T.youth*b.yn+2.0*T.rookie*(b.rk?1:0)+2.0*T.injury*(b.inj?1:0); }
-          u+=gum()*(1.5+0.12*seen); if(u>bv){bv=u;bi=i;} }
-        if(bi>=0){ gone[bi]=1; goneO[bi]=1; }
-      }
-    }
-    seasonSum+=73*lineupValue(withRepl(my)).value; futureSum+=ktop5(my);
+/* ===================== KEEPERS (Players > Keepers) =====================
+   Compares SETS of keepers for the draft the Draft tab is showing (nextDraft: its order, keeper count, next season's numbers, league odds and score). Everyone not kept goes back into the
+   pool. For each set the draft is played out: the other owners pick as in the Draft tab's odds, I pick by its score.
+     season = points over a streamer from the best lineup each night, keepers plus those picks      later = keeper value of the best five of them in the seasons after that one
+     total  = season + w x 73 x later
+   Every set meets the same luck (noise belongs to the player and the run), so the gaps between sets are steadier than the totals.
+   Replaying past keeper choices (research/keeper_choice_study.py) could not tell the ways of weighing the two apart. */
+let kSel=null, kW=null, kCache={sig:'',res:null}, kK=null, kRun=0;
+const KRUNS=120, KNIGHTS=60, KBLOCKS=6, KPICKS=6; let kSalt=0;
+const kKey=()=>'keepSel'+DR.season, kSig=S=>S.map(p=>p.id).sort().join(','), kLater=l=>l.map(p=>p.later||0).sort((a,b)=>b-a).slice(0,5).reduce((a,b)=>a+b,0);
+function kSeed(id,n){ let h=2166136261^n; for(const c of String(id)) h=Math.imul(h^c.charCodeAt(0),16777619); return Math.imul(h^(h>>>15),2246822519); }
+const kLuck=new Map();
+function kNoise(id){ if(!kLuck.has(id)){ const a=krng(kSeed(id,1+kSalt)), b=krng(kSeed(id,1e4+kSalt)), u=[];
+  for(let k=0;k<KBLOCKS;k++){ const z=Array.from({length:KNIGHTS},(_,i)=>(i+0.5)/KNIGHTS); for(let i=KNIGHTS-1;i>0;i--){ const j=Math.floor(b()*(i+1)); [z[i],z[j]]=[z[j],z[i]]; } u.push(...z); }      // every block has him playing exactly his share of nights: only who is out together is luck
+  kLuck.set(id,{g:Array.from({length:KRUNS},()=>-Math.log(-Math.log(a()+1e-12)+1e-12)),u}); } return kLuck.get(id); }
+/* season points over a streamer: the best lineup on sample nights (a team plays about half of them) */
+function kSeason(team,block){
+  const from=block==null?0:block*KNIGHTS, N=block==null?KNIGHTS*KBLOCKS:KNIGHTS;
+  const l=team.map(p=>({v:Math.max(0,p.lv-DSTREAM),a:0.5*p.av,u:kNoise(p.id).u,s:DSLOTS.map((x,i)=>p.slots.has(x)?i:-1).filter(i=>i>=0)})).filter(p=>p.v>0).sort((a,b)=>b.v-a.v);
+  let sum=0;
+  for(let k=0;k<N;k++){ const m={}, it=l.filter(p=>p.u[from+k]<p.a);
+    const go=(i,seen)=>{ for(const s of it[i].s){ if(seen.has(s)) continue; seen.add(s); if(m[s]===undefined||go(m[s],seen)){ m[s]=i; return true; } } return false; };
+    it.forEach((p,i)=>{ if(go(i,new Set())) sum+=p.v; }); }
+  return 146*sum/N;
+}
+/* the draft with this set kept: players the others keep are gone, my other players are in the pool */
+function kModel(M,S){
+  const me=DR.my_id, kept=new Map([...M.kept].filter(([,t])=>t!==me)); S.forEach(p=>kept.set(p.id,me)); leagueKeys(M.all,kept);
+  return {...M,kept,taken:new Map(),mine:S.slice(),pool:[...M.all.values()].filter(p=>!kept.has(p.id)&&(p.hub||p.espn))};
+}
+function kDraftSim(M,S,sched){
+  const me=DR.my_id, X=kModel(M,S), mineAt=sched.map((x,i)=>x.team===me?i:-1).filter(i=>i>=0).slice(0,KPICKS); if(!mineAt.length) return {season:kSeason(S),later:kLater(S),top:[]};
+  const pool=X.pool.filter(p=>p.u!=null), last=mineAt[mineAt.length-1], yo=(DM&&DM.w&&DM.w.young_owner)||0, hab=t=>yo*((DM&&DM.young&&DM.young[t])||0);
+  const quick=(p,w)=>73*(Math.max(0,p.lv-DSTREAM)*p.av+w*(p.asset5||0)), byE=pool.slice().sort((a,b)=>quick(b,dWEarly)-quick(a,dWEarly)), byL=pool.slice().sort((a,b)=>quick(b,dWLate)-quick(a,dWLate));
+  let season=0, later=0; const freq=mineAt.map(()=>new Map()), fits=new Map();
+  for(let r=0;r<KRUNS;r++){
+    const ord=pool.map(p=>({p,k:p.u+kNoise(p.id).g[r]})).sort((a,b)=>b.k-a.k), gone=new Set(), my=S.slice(); let mi=0;
+    for(let i=0;i<=last;i++){ const t=sched[i].team; let best=null, bv=-Infinity;
+      if(t===me){ const early=mi<dDynPicks, w=early?dWEarly:dWLate, b0=dTop5(my), key=kSig(my), n=0; let f=fits.get(key); if(!f){ f=dFit(my,i+1+M.kept.size-36,24); fits.set(key,f); }
+        let c=0; for(const p of (early?byE:byL)){ if(gone.has(p.id)) continue; if(++c>16) break; const v=f(p)+w*73*(dTop5(my.concat([p]))-b0); if(v>bv){ bv=v; best=p; } }
+        if(best){ my.push(best); freq[mi].set(best,(freq[mi].get(best)||0)+1); } mi++; }
+      else{ const h=hab(t); let c=0; for(const x of ord){ if(gone.has(x.p.id)) continue; if(++c>25) break; const v=x.k+h*x.p.yg; if(v>bv){ bv=v; best=x.p; } } }
+      if(best) gone.add(best.id); }
+    season+=kSeason(my,r%KBLOCKS); later+=kLater(my);
   }
-  const top=pickFreq.map(f=>[...f.entries()].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([n,c])=>({name:n,pct:c/N})));
-  const av={}; avail.forEach((v,k)=>{ av[k]=v.map(c=>c/N); });
-  return {season:seasonSum/N,future:futureSum/N,top,avail:av,picks:mine.map(x=>`Rd ${x.k}.${x.pos}`)};
+  return {season:season/KRUNS,later:later/KRUNS,top:freq.map(f=>[...f].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([p,c])=>({name:p.name,pct:c/KRUNS})))};
 }
 function kCombos(arr,k){ const out=[]; const go=(st,cur)=>{ if(cur.length===k){ out.push(cur.slice()); return; } for(let i=st;i<arr.length;i++){ cur.push(arr[i]); go(i+1,cur); cur.pop(); } }; go(0,[]); return out; }
-
-function kCompute(M,K,w,forceSet){
-  const myTeam=DR.teams.find(t=>t.id===DR.my_id);
-  const roster=myTeam.roster.map(r=>M.all.get(String(r.id))).filter(Boolean).map(p=>Object.assign({},p,{ef:kef(p)}));
-  const cand=roster.slice().sort((a,b)=>(b.ef*0.6+(b.asset5||0)*0.25)-(a.ef*0.6+(a.asset5||0)*0.25)).slice(0,Math.max(K+5,11));
-  const sets=kCombos(cand,K).map(S=>({S,quick:73*lineupValue(withRepl(S)).value+w*73*ktop5(S)})).sort((a,b)=>b.quick-a.quick);
-  const chosen=sets.slice(0,8); const sig=x=>x.S.map(p=>p.id).sort().join(',');
-  if(forceSet&&!chosen.some(x=>sig(x)===forceSet.map(p=>p.id).sort().join(','))) chosen.push({S:forceSet,quick:0});
-  chosen.forEach((x,i)=>{ x.sim=kDraftSim(M,x.S,w,28,1000+i); x.total=x.sim?x.sim.season+w*73*x.sim.future:x.quick; });
-  chosen.sort((a,b)=>b.total-a.total);
-  return {roster,chosen};
+const kTotal=(x,w)=>x.sim.season+w*73*x.sim.later;
+/* The sets worth playing out: the best on paper at several weights, so moving the slider does not need a new search. */
+async function kCompute(M,K,forced,alive){
+  const roster=DR.teams.find(t=>t.id===DR.my_id).roster.map(r=>M.all.get(String(r.id))).filter(Boolean), sched=draftSchedule(), real=DR;
+  const own=p=>73*(Math.max(0,p.lv-DSTREAM)*p.av+0.4*(p.later||0)), cand=roster.slice().sort((a,b)=>own(b)-own(a)).slice(0,Math.max(K+5,10));
+  const sets=kCombos(cand,Math.min(K,cand.length)).map(S=>({S,s:kSeason(S,0),l:73*kLater(S)})), pick=new Map();
+  [0,0.25,0.5].forEach(w=>sets.slice().sort((a,b)=>b.s+w*b.l-a.s-w*a.l).slice(0,8).forEach(x=>pick.set(kSig(x.S),x)));
+  if(forced&&forced.length===K&&!pick.has(kSig(forced))) pick.set(kSig(forced),{S:forced});
+  const chosen=[...pick.values()];
+  for(const x of chosen){ await new Promise(r=>setTimeout(r,0)); if(!alive()) return null; const was=DR; DR=real; try{ x.sim=kDraftSim(M,x.S,sched); }finally{ DR=was; } }
+  return {roster,chosen,sched};
 }
-
-function renderKeepers(){
-  const pane=document.getElementById('keepersPane');
-  const M=draftModel();
-  const K=kK||(DR.draft.keepers_now??3);
-  const myTeam=DR.teams.find(t=>t.id===DR.my_id);
-  const roster=myTeam.roster.map(r=>M.all.get(String(r.id))).filter(Boolean);
-  const real=M.real&&roster.some(p=>M.kept.get(p.id)===DR.my_id);
-  if(kSel===null){ try{ kSel=JSON.parse(localStorage.getItem('keepSel')||'null'); }catch(e){ kSel=null; } }
-  const sel=(kSel||[]).filter(id=>roster.some(p=>p.id===id)).slice(0,K);
-  const dl=DR.draft.keeper_deadline_ms, left=dl?(dl-Date.now()):null;
-  const dlTxt=dl?(left>0?`due ${new Date(dl).toLocaleString([], {weekday:'short',month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})} (${left>3600000?Math.floor(left/3600000)+' hours left':Math.max(1,Math.floor(left/60000))+' minutes left'})`:'the keeper deadline has passed'):'';
-  const selKey=sel.slice().sort().join(',');
-  const sig=[K,kW,selKey,M.kept.size,M.real,roster.length].join('|');
-  pane.innerHTML=`<div class="controls"><span class="hint">Keepers ${dlTxt}. ${M.real?'ESPN shows the real keepers now.':'Other teams\' keepers are <b>projected</b> (each team\'s top 3 by asset) until ESPN records them.'}</span></div>
-    <div class="hint" style="padding:1rem">Simulating drafts for each keeper set…</div>`;
-  const run=()=>{
-    let res=kCache.sig===sig?kCache.res:null;
-    if(!res){ const forceSet=sel.length===K?sel.map(id=>roster.find(p=>p.id===id)).map(p=>Object.assign({},p,{ef:kef(p)})):null; res=kCompute(M,K,kW,forceSet); kCache={sig,res}; }
-    const best=res.chosen[0];
-    const active=(sel.length===K?res.chosen.find(x=>x.S.map(p=>p.id).sort().join(',')===selKey):null)||best;
-    const activeIds=new Set(active.S.map(p=>p.id)), checked=sel.length?new Set(sel):activeIds;
-    const INJL=['Low','Below typical','Typical','Elevated','High'];
-    const fmt=(v,d=0)=>v==null?'<span class="hint">—</span>':Number(v).toFixed(d);
-    const av=active.sim?active.sim.avail:{};
-    const pickNs=active.sim?active.sim.picks:[];
-    const rows=res.roster.slice().sort((a,b)=>(b.asset5||0)-(a.asset5||0)).map(p=>{
-      const h=p.hub, tier=h&&h.injury_tier!=null?h.injury_tier:null, miss=kmiss(p);
-      const a=av[p.id];
-      const chip=tier!=null?`<span class="injTier t${tier}" title="${esc(((h.injury_tags||[]).join('; '))||'')}">${INJL[tier]}</span> <span class="hint">~${miss} g</span>`:'<span class="hint">—</span>';
-      const draftNote=activeIds.has(p.id)?'<span class="hint">kept</span>':(a?`${a.map((v,i)=>`${pickNs[i]}: <b>${Math.round(v*100)}%</b>`).join(' · ')}`:'<span class="hint">—</span>');
-      return `<tr class="${activeIds.has(p.id)?'kSel':''}"><td class="cbc"><input type="checkbox" class="kcb" data-id="${p.id}" ${checked.has(p.id)?'checked':''} ${real?'disabled':''}/></td>
-        <td style="text-align:left"><b>${esc(p.name)}</b>${p.kind==='prospect'?' <span class="kind rookie">ROOKIE</span>':''} <span class="hint">${esc(p.team)}</span></td>
-        <td class="num">${p.age!=null?p.age.toFixed(1):'—'}</td><td>${esc(p.pos||'')}</td><td class="num">${fmt(p.espn||p.ours,1)}</td><td class="num">${fmt(kef(p),1)}</td>
-        <td class="num">${p.asset5?p.asset5.toFixed(0):'—'}</td><td class="num">${p.mkt!=null?'#'+p.mkt:'—'}</td><td style="text-align:left">${chip}</td><td style="text-align:left;white-space:normal">${draftNote}</td></tr>`;}).join('');
-    const setRows=res.chosen.slice(0,8).map((x,i)=>{
-      const isSel=x===active;
-      return `<tr class="${isSel?'kSel':''}"><td class="num">${i+1}</td><td style="text-align:left;white-space:normal">${x.S.map(p=>esc(p.name)).join(' + ')}${i===0?' <span class="liveStatus">best</span>':''}${isSel&&i!==0?' <span class="liveStatus" title="your selection">yours</span>':''}</td>
-        <td class="num">${x.sim?x.sim.season.toFixed(0):'—'}</td><td class="num">${x.sim?x.sim.future.toFixed(0):'—'}</td><td class="num"><b>${x.total.toFixed(0)}</b></td><td class="num ${x.total-best.total<-0.5?'':'hint'}">${(x.total-best.total).toFixed(0)}</td></tr>`;}).join('');
-    // sensitivity: same simulated sets, different weight on the future
-    const sens=[0.05,0.25,0.5].map(w=>{ const bs=res.chosen.slice().sort((a,b)=>(b.sim.season+w*73*b.sim.future)-(a.sim.season+w*73*a.sim.future))[0]; return `<div class="kSens"><b>${w===0.05?'Win-now (0.05)':w===0.25?'Balanced (0.25)':'Future-heavy (0.50)'}</b>: ${bs.S.map(p=>esc(p.name)).join(' + ')}</div>`; }).join('');
-    const top=active.sim?active.sim.top:[];
-    const draftHtml=top.length?`<div class="kDraft">${top.map((t,i)=>`<div><b>${pickNs[i]}</b> <span class="hint">most likely:</span> ${t.map(x=>`${esc(x.name)} <span class="hint">${Math.round(x.pct*100)}%</span>`).join(', ')}</div>`).join('')}</div>`:'';
-    const gap=active.total-best.total;
-    pane.innerHTML=`<div class="controls"><span class="hint">Keepers ${dlTxt}. ${M.real?'ESPN shows the real keepers now.':'Other teams\' keepers are <b>projected</b> (each team\'s top 3 by asset) until ESPN records them.'}</span></div>
-      <div class="controls" style="gap:1rem"><label class="kbox" style="gap:.5rem"><span>Keepers to choose:</span><select id="kK">${[3,5].map(n=>`<option value="${n}" ${n===K?'selected':''}>${n}${n===(DR.draft.keepers_now??3)?' (this year)':' (future years)'}</option>`).join('')}</select></label>
-        <label class="kbox" style="gap:.5rem;flex:1;min-width:220px"><span>Win now</span><input type="range" id="kW" min="0" max="0.6" step="0.05" value="${kW}" style="flex:1"/><span>Future</span><b id="kWv">${kW.toFixed(2)}</b></label>
-        ${sel.length?'<button class="dbtn" id="kReset" type="button">Use the recommended set</button>':''}</div>
-      <div class="statbar" style="margin-bottom:1rem"><div><b>${active.sim?active.sim.season.toFixed(0):'—'}</b>expected season points (with the draft)</div><div><b>${active.sim?active.sim.future.toFixed(0):'—'}</b>next-year top-5 asset total</div>
-        <div><b>${active.total.toFixed(0)}</b>total (w = ${kW.toFixed(2)})</div><div><b style="color:${gap<-0.5?'var(--warn)':'var(--good)'}">${gap<-0.5?gap.toFixed(0):'best'}</b>${gap<-0.5?'vs the best set':'your set is the best found'}</div></div>
-      ${sel.length&&sel.length<K?`<div class="legend keep" style="margin:0 0 1rem">You have ${sel.length} of ${K} ticked: tick ${K-sel.length} more to see your set compared with the best. Until then the numbers above are for the best set.</div>`:''}
-      ${sel.length===K&&active!==best?`<div class="legend keep" style="margin:0 0 1rem"><b>Your set vs the best:</b> ${active.S.map(p=>esc(p.name)).join(', ')} is ${Math.abs(gap).toFixed(0)} points behind ${best.S.map(p=>esc(p.name)).join(', ')} on this weighting.</div>`:''}
-      <div style="font-family:'Barlow Condensed',monospace;font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);margin:.4rem 0">Your roster: tick ${K} to keep</div>
-      <div class="tablewrap" style="margin-bottom:1.2rem"><table class="kTbl"><thead><tr><th class="cbh">Keep</th><th style="text-align:left">Player</th><th>Age</th><th style="text-align:left">Pos</th><th>ESPN proj</th><th>Adj proj</th><th>Keeper value</th><th>MKT</th><th style="text-align:left">Injury risk</th><th style="text-align:left">If not kept: chance other teams leave him at your pick</th></tr></thead><tbody>${rows}</tbody></table></div>
-      <div style="font-family:'Barlow Condensed',monospace;font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);margin:.4rem 0">Best keeper sets (each with a simulated draft)</div>
-      <div class="tablewrap" style="margin-bottom:1rem"><table><thead><tr><th>Rank</th><th style="text-align:left">Keepers</th><th>Season pts</th><th>Future assets</th><th>Total</th><th>Gap</th></tr></thead><tbody>${setRows}</tbody></table></div>
-      <div style="font-family:'Barlow Condensed',monospace;font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);margin:.4rem 0">Does the answer change with the weighting?</div>
-      <div class="irBox">${sens}</div>
-      ${draftHtml?`<div style="font-family:'Barlow Condensed',monospace;font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);margin:.4rem 0">Who this set drafts (simulated)</div><div class="irBox">${draftHtml}</div>`:''}
-      <div class="legend" style="margin-top:1rem"><b>How to use this page.</b> Tick the keepers you are considering (the page starts from the best set it found). <b>Adj proj</b> is ESPN's projected points per game times the games he is expected to be available (injury tier model). <b>Season pts</b> = your best lineup (10 slots, position-eligible) from the keepers plus the players a simulated draft gives you at your picks, times 73 games. <b>Future assets</b> = the top-5 next-year keeper asset values in that group. <b>Total</b> adds season points and the future weight (the slider: the same 1 asset point = 73 points of output used elsewhere). "Chance other teams leave him at your pick" is for a player you would NOT keep: whether you could draft him back (it counts only the other teams' picks). Pick labels are draft round and slot: Rd 1.1 is your first pick. If he is likely gone, keeping him is the only way to hold him. Other teams' keepers are projected until ESPN shows them, so re-check after the deadline; the simulation uses each owner's draft tendencies but cannot know surprises.</div>`;
-    document.getElementById('kK').addEventListener('change',e=>{ kK=+e.target.value; kSel=null; try{localStorage.removeItem('keepSel');}catch(_){} renderKeepers(); });
-    const kw=document.getElementById('kW'); kw.addEventListener('input',e=>{ document.getElementById('kWv').textContent=(+e.target.value).toFixed(2); });
-    kw.addEventListener('change',e=>{ kW=+e.target.value; renderKeepers(); });
-    const rs=document.getElementById('kReset'); if(rs) rs.addEventListener('click',()=>{ kSel=null; try{localStorage.removeItem('keepSel');}catch(_){} renderKeepers(); });
-    pane.querySelectorAll('.kcb').forEach(cb=>cb.addEventListener('change',e=>{
-      const cur=new Set(sel.length?sel:active.S.map(p=>p.id)); if(e.target.checked) cur.add(e.target.dataset.id); else cur.delete(e.target.dataset.id);
-      kSel=[...cur].slice(0,K); if(cur.size>K){ kSel=[...cur].slice(-K); } try{localStorage.setItem('keepSel',JSON.stringify(kSel));}catch(_){} renderKeepers(); }));
-    mobileTables(pane); collapseLegends(pane);
-  };
-  setTimeout(run,30);
+/* Chance each of my players is still there at my next turns if I let him go. A player in the set is let go for the next man in line. */
+function kBack(M,S,roster,next,sched){
+  const turns=[]; sched.forEach((x,i)=>{ if(x.team!==DR.my_id) return; const g=turns[turns.length-1]; if(g&&g.i+g.n===i){ g.n++; g.t+='/'+x.k+'.'+x.pos; } else turns.push({i,n:1,q:turns.reduce((a,z)=>a+z.n,0),t:x.k+'.'+x.pos}); });
+  const T=turns.slice(0,2), out=new Map(), ask=(set,ps)=>{ const X=kModel(M,set); draftEdp(X,{picks:sched,done:0}); ps.forEach(p=>out.set(p.id,{edp:p.edp,at:p.edp==null?null:T.map(g=>g.q<6?(p.at?p.at[g.q]:0):null)})); };
+  ask(S,roster.filter(p=>!S.includes(p))); S.forEach(p=>ask(S.filter(x=>x!==p).concat(next?[next]:[]),[p]));
+  return {T,out};
+}
+function renderKeepers(){ const real=DR; DR=nextDraft()||DR; try{ drawKeepers(); }finally{ DR=real; } }
+function drawKeepers(){
+  const pane=document.getElementById('keepersPane'), now=DR.draft.keepers_now??5, K=kK||now, run=++kRun, view=K===now?DR:{...DR,draft:{...DR.draft,keepers_now:K}};
+  if(kW===null) kW=dWEarly;
+  const withDR=f=>{ const was=DR; DR=view; try{ return f(); }finally{ DR=was; } };
+  const M=withDR(draftModel), nx=!!view.next, roster=view.teams.find(t=>t.id===view.my_id).roster.map(r=>M.all.get(String(r.id))).filter(Boolean), realKept=M.real?roster.filter(p=>M.kept.get(p.id)===view.my_id):[];
+  if(kSel===null){ try{ kSel=JSON.parse(localStorage.getItem(withDR(kKey))||'[]'); }catch(e){ kSel=[]; } }
+  const sel=(realKept.length?realKept.map(p=>p.id):kSel).filter(id=>roster.some(p=>p.id===id)).slice(0,K), full=sel.length===K, forced=full?sel.map(id=>M.all.get(id)):null;
+  const dl=view.draft.keeper_deadline_ms, left=dl?dl-Date.now():null;
+  const dlTxt=dl?(left>0?`Due ${new Date(dl).toLocaleString([],{weekday:'short',month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})}`:'The deadline has passed'):'';
+  const head=`<div class="kTop"><h2 class="todayH">${view.season-1} keepers</h2>${M.real?'':'<span class="tag t-caution">Order and other keepers projected</span>'}</div>${dlTxt?`<div class="hint" style="margin:0 0 .8rem">${dlTxt}</div>`:''}`;
+  const sig=[view.season,K,M.kept.size,M.real,view.generated,RD&&RD.generated,D&&D.generated,HZ,dWEarly,dWLate,dDynPicks,!!DM,!!ODDS,!!RD,sel.length===K?sel.slice().sort().join():''].join('|');
+  const show=res=>withDR(()=>kShow(pane,{M,K,now,nx,roster,sel,full,realKept,head,res}));
+  if(kCache.sig===sig){ show(kCache.res); return; }
+  pane.innerHTML=head+'<div class="hint" style="padding:1rem 0">Playing out drafts for each set of keepers…</div>';
+  const was=DR; DR=view; let job; try{ job=kCompute(M,K,forced,()=>run===kRun&&activeView()==='keepers'); }finally{ DR=was; }
+  job.then(res=>{ if(res&&run===kRun){ kCache={sig,res}; show(res); } });
+}
+function kShow(pane,o){
+  const {M,K,roster,sel,full,realKept,head,res}=o, by=w=>res.chosen.slice().sort((a,b)=>kTotal(b,w)-kTotal(a,w)), list=by(kW), best=list[0], key=full?sel.slice().sort().join(','):'';
+  const active=(full&&list.find(x=>kSig(x.S)===key))||best, inSet=new Set(active.S.map(p=>p.id)), ticked=sel.length?new Set(sel):inSet, alt=list.find(x=>x!==active), next=alt&&alt.S.find(p=>!inSet.has(p.id));
+  const B=active.back||(active.back=kBack(M,active.S,roster,next,res.sched)), num=(v,d=0)=>v==null||!isFinite(v)?'<span class="hint">—</span>':Number(v).toFixed(d), sg=v=>`${v>=0.5?'+':v<=-0.5?'−':''}${Math.abs(v).toFixed(0)}`;
+  const pc1=v=>v==null?'—':v<0.03?'&lt;3%':Math.round(v*100)+'%', names=S=>S.slice().sort((a,b)=>b.lv-a.lv).map(p=>esc(p.name)).join(', '), H=t=>`<h3 class="kH">${t}</h3>`;
+  const rows=roster.slice().sort((a,b)=>inSet.has(b.id)-inSet.has(a.id)||(b.asset5||0)-(a.asset5||0)).map(p=>{ const b=B.out.get(p.id)||{};
+    return `<tr class="${inSet.has(p.id)?'kSel':''}"><td class="cbc"><input type="checkbox" class="kcb" aria-label="Keep ${esc(p.name)}" data-id="${p.id}" ${ticked.has(p.id)?'checked':''} ${realKept.length||(ticked.size>=K&&!ticked.has(p.id))?'disabled':''}/></td>
+      <td style="text-align:left">${pc(p.name)} <span class="hint">${esc(p.team)}</span></td><td class="num">${num(p.age,1)}</td><td>${esc(p.pos||'')}</td><td class="num">${num(p.lv,1)}</td><td class="num">${num(p.after,1)}</td>
+      <td class="num">${num(p.av*82)}</td><td class="num">${num(p.asset5)}</td><td class="num">${num(b.edp)}</td>${B.T.map((_,i)=>`<td class="num">${b.at?pc1(b.at[i]):'—'}</td>`).join('')}</tr>`; }).join('');
+  const setRow=(x,i)=>`<tr class="${x===active?'kSel':''}"><td class="num">${i+1}</td><td style="text-align:left;white-space:normal">${names(x.S)}${x===active&&full?' <span class="tag">Yours</span>':''}</td>
+      <td class="num">${x===best?'Best':sg(x.sim.season-best.sim.season)}</td><td class="num">${x===best?'Best':sg(x.sim.later-best.sim.later)}</td><td class="num"><b>${x===best?'—':sg(kTotal(x,kW)-kTotal(best,kW))}</b></td></tr>`;
+  const shown=list.slice(0,8); if(!shown.includes(active)) shown.push(active);
+  const n0=by(0)[0], l0=res.chosen.slice().sort((a,b)=>b.sim.later-a.sim.later)[0], turns=res.sched.filter(x=>x.team===DR.my_id).slice(0,active.sim.top.length);
+  const ks=[...new Set([3,5,o.now])].sort((a,b)=>a-b);
+  pane.innerHTML=`${head}
+    <div class="controls" style="gap:1rem"><label class="kbox" style="gap:.5rem"><span>Keepers per team</span><select id="kK">${ks.map(n=>`<option value="${n}" ${n===K?'selected':''}>${n}</option>`).join('')}</select></label>
+      <label class="kbox" style="gap:.5rem;flex:1;min-width:220px"><span>Next season</span><input type="range" id="kW" aria-label="Next season against later years" min="0" max="0.8" step="0.05" value="${kW}" style="flex:1"/><span>Later years</span></label>
+      ${sel.length&&!realKept.length?'<button class="dbtn" id="kReset" type="button">Use the best set</button>':''}</div>
+    ${sel.length&&!full&&!realKept.length?`<div class="legend keep" style="margin:0 0 1rem">${sel.length} of ${K} ticked. Tick ${K-sel.length} more to compare your set.</div>`:''}
+    ${H(`Your roster: tick ${K} to keep`)}
+    <div class="tablewrap" style="margin-bottom:1.2rem"><table class="kTbl"><thead><tr><th class="cbh">Keep</th><th style="text-align:left">Player</th><th>Age</th><th style="text-align:left">Pos</th><th>${o.nx?'Next season':'PPG'}</th><th>Year after</th><th>Games</th><th>Keeper value</th><th>EDP</th>${B.T.map(g=>`<th>Back at ${g.t}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
+    ${H('Best sets, after the draft')}
+    <div class="tablewrap" style="margin-bottom:1rem"><table><thead><tr><th>Rank</th><th style="text-align:left">Keepers</th><th>Season points</th><th>Later keeper value</th><th>Overall</th></tr></thead><tbody>${shown.map(x=>setRow(x,list.indexOf(x))).join('')}</tbody></table></div>
+    <div class="irBox"><div class="kSens"><b>Best for next season:</b> ${names(n0.S)}</div><div class="kSens"><b>Best for later years:</b> ${names(l0.S)}</div></div>
+    ${turns.length?`${H('Who you would likely draft')}<div class="irBox"><div class="kDraft">${active.sim.top.map((t,i)=>`<div><b>${turns[i].k}.${turns[i].pos}</b> ${t.map(x=>`${esc(x.name)} <span class="hint">${Math.round(x.pct*100)}%</span>`).join(', ')}</div>`).join('')}</div></div>`:''}`;
+  const store=v=>{ kSel=v; try{ v.length?localStorage.setItem(key0,JSON.stringify(v)):localStorage.removeItem(key0); }catch(_){} renderKeepers(); }, key0=kKey();
+  document.getElementById('kK').addEventListener('change',e=>{ kK=+e.target.value; store([]); });
+  document.getElementById('kW').addEventListener('change',e=>{ kW=+e.target.value; renderKeepers(); });
+  const rs=document.getElementById('kReset'); if(rs) rs.addEventListener('click',()=>store([]));
+  pane.querySelectorAll('.kcb').forEach(cb=>cb.addEventListener('change',e=>{ const cur=(sel.length?sel:active.S.map(p=>p.id)).filter(id=>id!==e.target.dataset.id); if(e.target.checked){ if(cur.length>=K){ e.target.checked=false; return; } cur.push(e.target.dataset.id); } store(cur); }));
+  mobileTables(pane);
 }
 
 let dLimit=60;
@@ -6759,7 +6742,7 @@ async function loadLive(){
   }
 }
 loadLive(); setInterval(loadLive,120000);
-fetch('playoff_odds.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(x=>{ if(x&&x.teams){ODDS=x; if(['week','standings','sched','draft'].includes(activeView())) setView(activeView()); if(activeView()==='redraft'&&RD) renderRedraft(); if(activeView()==='teams') renderTeams();} }).catch(()=>{});
+fetch('playoff_odds.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(x=>{ if(x&&x.teams){ODDS=x; if(['week','standings','sched','draft','keepers'].includes(activeView())) setView(activeView()); if(activeView()==='redraft'&&RD) renderRedraft(); if(activeView()==='teams') renderTeams();} }).catch(()=>{});
 fetch('redraft_data.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(x=>{ if(x&&x.players){RD=x; if(DR&&activeView()==='draft') setView('draft'); renderNav(); renderStamp(); if(activeView()==='nbatrades') setView('nbatrades'); if(activeView()==='week'&&W) renderWeek(); if(activeView()==='standings') renderStandings(); if(activeView()==='redraft') renderRedraft(); if(activeView()==='daily') renderDaily(); if(activeView()==='teams'&&L&&D) renderTeams();} }).catch(()=>{});
 fetch('schedule_plan.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(x=>{ if(x&&x.nba){SP=x; if(DR&&activeView()==='draft') setView('draft'); if(activeView()==='sched'||activeView()==='week') setView(activeView()); if(activeView()==='redraft'&&RD) renderRedraft(); if(activeView()==='teams'&&L&&D) renderTeams();} }).catch(()=>{});
 fetch('hub_data.json',{cache:'no-cache'}).then(r=>r.json()).then(data=>{
