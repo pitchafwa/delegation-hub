@@ -157,6 +157,7 @@ try:
         run("pull_player_news", "pull_player_news.py")    # news blurbs for the player card (also runs in the game-day workflow); non-critical
         run("watch_signs", "build_watch_signs.py")        # the watch list's recent-change scores for every player (2026-12-24); non-critical
         run("espn_crowd", "pull_espn_crowd.py")           # start %, roster %, auction prices (2026-12-24): private data/espn_crowd/, for the league price; non-critical
+        run("adp_trend", "build_adp_trend.py")            # two-week move in ESPN draft position, for the Draft tab (2026-12-30); non-critical
         run("trade_odds", "pull_trade_odds.py")           # Kalshi's NBA trade markets (2026-12-23): private, data/trade_odds/ only; refresh-model.yml copies it to R2; non-critical
         run("trade_marks", "pull_trade_marks.py")         # "on the block" / "untouchable" marks managers set on ESPN (2026-12-28): private, same route; non-critical
         run("trade_offers", "pull_trade_offers.py")       # offers other owners made (2026-12-28): private, same route; non-critical
@@ -194,7 +195,7 @@ try:
     else:
         def git(*g):
             return subprocess.run(["git", *g], cwd=REPO, capture_output=True, text=True, encoding="utf-8", errors="replace")
-        _paths = ["dashboard/redraft_data.json", "dashboard/season_calendar.json", "dashboard/player_news.json", "dashboard/form_split.json", "dashboard/watch_signs.json", "dashboard/team_matchup.json", "dashboard/hub_data.json", "dashboard/keeper_history.json", "dashboard/trade_ideas.json", "dashboard/breakout_history.json", "dashboard/breakout_next.json", "ingest/research/data/breakout_ledger", "ingest/research/data/breakout_validation.json",
+        _paths = ["dashboard/redraft_data.json", "dashboard/season_calendar.json", "dashboard/player_news.json", "dashboard/form_split.json", "dashboard/watch_signs.json", "dashboard/team_matchup.json", "dashboard/hub_data.json", "dashboard/keeper_history.json", "dashboard/trade_ideas.json", "dashboard/breakout_history.json", "dashboard/breakout_next.json", "dashboard/adp_trend.json", "ingest/research/data/breakout_ledger", "ingest/research/data/breakout_validation.json",
             "ingest/research/data/rookie_breakout_validation.json", "ingest/research/espn_id_map.json",
             "dashboard/local_refresh_status.json", "dashboard/rotation_status.json", "dashboard/trade_context.json", "dashboard/trade_market.json", "dashboard/trade_ideas_v2.json", "dashboard/trade_board.json",
             "dashboard/cloud_test_box.json", "dashboard/cloud_test_dff.json", "ingest/research/espn_id_map_learned.json"]
