@@ -296,6 +296,43 @@ async function draftLive(req, env) {
   return json({ ok: true });
 }
 
+// POST /api/draft-tags {doc} -> {doc} (2026-12-30): Tommy's draft tags and notes, the same on every device. The device sends what it has, the answer is that merged with the stored copy:
+// mark by mark, the later change wins; marks from before syncing (at 0) are added together. Private (R2 private/draft_tags.json), never in the repo.
+// doc = {marks: {espnId: {t: [tag ids], n: note, at: ms}}, custom: {tagId: {l, i, c, at, del?}}}. dashboard/index.html has the same tagMerge.
+const TAGS_KEY = 'private/draft_tags.json';
+function tagMerge(a, b) {
+  const pick = (x, y) => {
+    if (!x || !y) return x || y;
+    if (Math.max(x.at, y.at) > 1 || !x.t || !y.t) return y.at > x.at ? y : x;
+    const t = [...new Set([...x.t, ...y.t])].sort(), n = x.n === y.n || !y.n ? x.n : !x.n ? y.n : x.n.includes(y.n) ? x.n : y.n.includes(x.n) ? y.n : `${x.n} / ${y.n}`.slice(0, 400);
+    return { t, n, at: 1 };
+  };
+  const all = k => Object.fromEntries([...new Set([...Object.keys(a[k]), ...Object.keys(b[k])])].sort().map(id => [id, pick(a[k][id], b[k][id])]));
+  return { marks: all('marks'), custom: all('custom') };
+}
+function tagsClean(d) {
+  if (!d || typeof d.marks !== 'object' || !d.marks || typeof d.custom !== 'object' || !d.custom) return null;
+  const at = v => Math.min(Math.max(0, Number(v) || 0), Date.now() + 60000), out = { marks: {}, custom: {} };
+  for (const [id, m] of Object.entries(d.marks)) if (/^\d{1,12}$/.test(id) && m && Array.isArray(m.t)) out.marks[id] = { t: [...new Set(m.t.map(String))].slice(0, 30).sort(), n: String(m.n || '').slice(0, 400), at: at(m.at) };
+  for (const [id, c] of Object.entries(d.custom)) if (/^[a-z0-9]{1,24}$/.test(id) && c) out.custom[id] = { l: String(c.l || '').slice(0, 24), i: String(c.i || '').slice(0, 4), c: /^#[0-9a-f]{6}$/i.test(c.c) ? c.c : '#8b93a0', at: at(c.at), ...(c.del ? { del: 1 } : {}) };
+  return out;
+}
+async function draftTags(req, env) {
+  if (!env.DATA) return json({ error: 'not found' }, 404);
+  if (req.method !== 'POST') return json({ error: 'Use POST' }, 405);
+  const text = await req.text();
+  if (text.length > 400000) return json({ error: 'Too big' }, 413);
+  let mine; try { mine = tagsClean(JSON.parse(text).doc); } catch (e) { mine = null; }
+  if (!mine) return json({ error: 'Bad tags' }, 400);
+  for (let n = 0; n < 5; n++) {
+    const o = await env.DATA.get(TAGS_KEY), had = o ? await o.json() : { marks: {}, custom: {} }, doc = tagMerge(had, mine), body = JSON.stringify(doc);
+    if (o && body === JSON.stringify(had)) return json({ doc });
+    const put = await env.DATA.put(TAGS_KEY, body, { onlyIf: o ? { etagMatches: o.etag } : { etagDoesNotMatch: '*' }, httpMetadata: { contentType: 'application/json' } });
+    if (put) return json({ doc });
+  }
+  return json({ error: 'Busy, try again' }, 409);
+}
+
 // GET /api/injuries (2026-12-29): ESPN's public injury list as it stands now (kept 5 minutes), for the Draft tab. {at, p: {espnId: [status, body part, expected return]}}
 let injCache = { at: 0, body: null };
 async function injuries(req) {
@@ -333,6 +370,7 @@ export default {
     if (url.pathname === '/api/trade-offers') return offers(request, env);
     if (url.pathname === '/api/watch-counts') return privateFile(request, env, 'private/watch_counts.json');
     if (url.pathname === '/api/injuries') return injuries(request);
+    if (url.pathname === '/api/draft-tags') return draftTags(request, env);
     if (url.pathname === '/api/draft-live') return draftLive(request, env);
     if (url.pathname === '/api/claims') return privateFile(request, env, 'private/claims.json');
     if (url.pathname === '/api/trade-marks') return privateFile(request, env, 'private/trade_marks.json');

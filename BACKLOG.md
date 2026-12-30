@@ -7,7 +7,7 @@ Pending features/improvements, not yet built. Approve one at a time.
 **Draft tab shows the NEXT draft (2027) since 2026-12-30 (Tommy asked).** Rules in DECISIONS "Draft tab moves on by itself". Tommy is spot-checking it for changes he wants.
 - 2026-12-30, Tommy's first notes BUILT: short headers, EDP, separate Lasts sort (it used to sort by an order that ignored owner habits), columns for games played, playoff, title week and week 1 games (these three show once next season's NBA schedule exists; until then keeper value takes a column), orange lines at his picks. EDP itself has not been graded on past drafts; the odds under it were.
 - 2026-12-30: breakout and bust chance are back on the Draft tab, for next season (`breakout_next.py`, daily in the cloud).
-- BUILT 2026-12-30 (Tommy approved all four): Draft tab player news, must-target watch, tiers + position drop-offs, ESPN draft trend in the open row. Tags still live in one browser only (phone and laptop keep separate lists).
+- BUILT 2026-12-30 (Tommy approved all four): Draft tab player news, must-target watch, tiers + position drop-offs, ESPN draft trend in the open row. Same day: tags sync across devices, and back-to-back picks are treated as one turn.
 - WATCH in August-September 2027: when the data switches to the new ESPN season, check the tab still opens if ESPN has no pick board yet, and that 2027 rookies appear.
 - For the Keepers refresh: reuse `nextDraft()` (pick 12, 5 keepers).
 

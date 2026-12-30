@@ -5690,7 +5690,9 @@ function draftPicksInfo(M){
   const remaining=sched.filter(x=>!filled.has(x.n));
   const picks=remaining.slice(manual);                      // manual marks advance the clock one pick each
   const mineLeft=picks.filter(x=>x.team===DR.my_id);
-  return {sched,picks,mineLeft,done:sched.length-remaining.length+manual,cur:picks[0]||null,total:sched.length};
+  const turns=[]; mineLeft.forEach(x=>{ const i=picks.indexOf(x), g=turns[turns.length-1]; if(g&&g.i+g.l.length===i) g.l.push(x); else turns.push({i,l:[x]}); });   // back-to-back picks are one turn: one move
+  turns.forEach(g=>{ g.t=g.l.map(x=>x.k+'.'+x.pos).join('/'); });
+  return {sched,picks,mineLeft,turns,done:sched.length-remaining.length+manual,cur:picks[0]||null,total:sched.length};
 }
 /* Owner habits for the Keepers page's draft simulation. */
 function traitsFor(teamId){
@@ -5748,13 +5750,23 @@ function draftPlan(M,PI){
   let b=a; while(b<P.length&&P[b].team===me) b++;
   let c=b; while(c<P.length&&P[c].team!==me) c++;
   const between=c<P.length?simPicks(M,P.slice(b,c).map(x=>x.team)):null;
-  M.odds=a>0?simPicks(M,P.slice(0,a).map(x=>x.team)):between;
+  M.between=between; M.odds=a>0?simPicks(M,P.slice(0,a).map(x=>x.team)):between;
   const w2=M.myDrafted+(b-a)<dDynPicks?dWEarly:dWLate, later=p=>p.fit+w2*73*p.dyn;
   const byLater=M.pool.slice().sort((x,y)=>later(y)-later(x)).slice(0,60), T=new Map();
   if(between){ const best=between.runs.map(r=>{ const z=[]; for(const p of byLater){ if(!r.has(p.id)){ z.push(p); if(z.length===2) break; } } return z; });
     M.pool.forEach(p=>T.set(p.id,p.score+best.reduce((t,z)=>t+(z[0]===p?(z[1]?later(z[1]):0):(z[0]?later(z[0]):0)),0)/best.length)); }
   else M.pool.forEach(p=>T.set(p.id,p.score));
   const top=Math.max(...T.values()); M.pool.forEach(p=>{ p.plan=T.get(p.id)-top; });
+}
+/* Two picks in a row are one move: the best two together (they can crowd the same spot), counting the best player likely left at the turn after. */
+function draftPair(M,cand){
+  const wOf=k=>M.myDrafted+k<dDynPicks?dWEarly:dWLate, w1=wOf(0), w2=wOf(1), w3=wOf(2), b0=dTop5(M.mine), l=cand.slice(0,16), best=new Map(); let top=null;
+  const lat=p=>p.fit+w3*73*p.dyn, by=M.pool.slice().sort((x,y)=>lat(y)-lat(x)).slice(0,60), runs=M.between?M.between.runs.map(r=>by.filter(p=>!r.has(p.id)).slice(0,3)):[];
+  l.forEach((p,i)=>{ const mine=M.mine.concat([p]), f=dFit(mine,M.n); l.slice(i+1).forEach(q=>{
+    const k=dTop5(mine.concat([q]))-b0, rest=runs.length?runs.reduce((t,z)=>{ const x=z.find(y=>y!==p&&y!==q); return t+(x?lat(x):0); },0)/runs.length:0;
+    const v=p.fit+f(q)+(w1+w2)/2*73*k+rest; if(!top||v>top.v) top={v,l:[p,q]}; [p,q].forEach(x=>{ if(!best.has(x)||best.get(x)<v) best.set(x,v); }); }); });
+  if(!top) return null; const third=[...best].filter(([p])=>!top.l.includes(p)).sort((x,y)=>y[1]-x[1])[0];
+  return {l:top.l.sort((x,y)=>y.plan-x.plan),third:third?{p:third[0],d:top.v-third[1]}:null};
 }
 /* Tiers (research/tier_study.py): this season's points over a streamer, cut where the real gaps are. In four past drafts players a few places apart in the same tier finished level, and a line
    between them was worth about 190 points. Worked out on everyone who is not kept, so the tiers stand still while the draft runs. */
@@ -5776,19 +5788,18 @@ function draftDrops(M,PI){
   const top=(l,S)=>{ if(!S) return {v:l[0]?l[0].tv:0,p:l[0]}; let v=0; const n=new Map(); S.runs.forEach(g=>{ const q=l.find(x=>!g.has(x.id)); if(q){ v+=q.tv; n.set(q,(n.get(q)||0)+1); } }); return {v:v/S.runs.length,p:[...n].sort((x,y)=>y[1]-x[1]).map(x=>x[0])[0]}; };
   return ['PG','SG','SF','PF','C'].map(s=>{ const l=M.pool.filter(p=>p.slots.has(s)&&p.tv>0).sort((x,y)=>y.tv-x.tv).slice(0,80), x=top(l,A), y=top(l,B); return {s,d:x.v-y.v,now:x.p,then:y.p}; }).filter(x=>x.d>=DDROP&&x.now&&x.then&&x.now!==x.then).sort((x,y)=>y.d-x.d);
 }
-/* Must-targets: when to take each one. The latest of your picks he should still reach (70% or better) is the time to take him. */
+/* Must-targets: when to take each one. The latest of your turns he should still reach (70% or better) is the time to take him. */
 function targetWatch(M,PI,T){
-  const ids=Object.keys(T.marks).filter(id=>(T.marks[id].t||[]).includes('target')&&M.all.has(id)), L=PI.mineLeft, me=PI.cur&&PI.cur.team===DR.my_id, lab=x=>x.k+'.'+x.pos, at=L.map(x=>PI.picks.indexOf(x));
-  let turn=1; while(turn<L.length&&at[turn]===at[turn-1]+1) turn++;       // back-to-back picks are one turn
+  const ids=Object.keys(T.marks).filter(id=>(T.marks[id].t||[]).includes('target')&&M.all.has(id)), L=PI.turns, me=!!L.length&&L[0].i===0;
   return ids.map(id=>{ const p=M.all.get(id), tk=M.taken.get(id), kt=M.kept.get(id);
     if(tk||kt!=null) return {p,off:true,mine:tk&&tk.team===DR.my_id||kt===DR.my_id,team:tk?tk.team:kt,kept:!tk};
     if(!L.length) return {p,off:true,left:true};
-    let lo=1; const c=L.slice(0,6).map((x,i)=>{ let v=me&&i<turn?1:(p.at?p.at[i]:(p.u==null?1:0)); if(i===(me?turn:0)&&p.left!=null) v=p.left; return {x,v:lo=Math.min(lo,v)}; });
+    let lo=1, q=0; const c=[]; L.forEach((g,i)=>{ if(q<6){ let v=me&&i===0?1:(p.at?p.at[q]:(p.u==null?1:0)); if(i===(me?1:0)&&p.left!=null) v=p.left; c.push({x:g,v:lo=Math.min(lo,v)}); } q+=g.l.length; });
     let k=-1; c.forEach((z,i)=>{ if(z.v>=0.7) k=i; });
-    const o={p,c:c.filter((z,i)=>me?i>=turn&&(i===turn||at[i]>at[i-1]+1):(i===0||at[i]>at[i-1]+1)).slice(0,2)};
-    if(me&&k<turn) return {...o,o:0,l:c.length<=turn?'Last chance':'Now or never',tone:'t-warn'};
-    if(k<0) return {...o,o:c[0].v<0.3?2:1,l:c[0].v<0.3?'Likely gone before '+lab(L[0]):'Take at '+lab(L[0])+' if he lasts',tone:'t-warn'};
-    return {...o,o:3+k,l:(me||k>0?'Can wait to ':'Take at ')+lab(c[k].x),tone:me||k>0?'t-good':'t-caution'};
+    const o={p,c:c.slice(me?1:0,(me?1:0)+2)};
+    if(me&&k<1) return {...o,o:0,l:c.length<2?'Last chance':(L[0].l.length>1?'This turn or never':'Now or never'),tone:'t-warn'};
+    if(k<0) return {...o,o:c[0].v<0.3?2:1,l:c[0].v<0.3?'Likely gone before '+L[0].t:'Take at '+L[0].t+' if he lasts',tone:'t-warn'};
+    return {...o,o:3+k,l:(k>0?'Can wait to ':'Take at ')+c[k].x.t,tone:k>0?'t-good':'t-caution'};
   }).sort((x,y)=>(x.off?9:x.o)-(y.off?9:y.o)||(x.p.edp||999)-(y.p.edp||999));
 }
 /* News worth a draft pick: trades, long injuries and role changes get a marker for ten days; game recaps and one-night statuses are left to the player card. */
@@ -5809,13 +5820,46 @@ function adpTrend(p){
   if(!ADPT||DR.next||ADPT.season!==DR.season) return DR.next?'Starts in September':'—';
   const x=ADPT.p[p.id]; if(!x) return '—'; const d=x[1]-x[0]; return Math.abs(d)<1?'Steady':`<span class="${d>0?'up':'dn'}">${d>0?'Up':'Down'} ${Math.abs(d).toFixed(0)}</span> in ${ADPT.days} days`;
 }
-/* ---------------- My draft tags: private labels and notes on players (likes, upside bets, bust risks...), stored in this browser ---------------- */
+/* ---------------- My draft tags: private labels and notes on players (likes, upside bets, bust risks...) ---------------- */
 const DTAG_DEFAULT=[{id:'like',l:'Like',i:'♥',c:'#e5566d'},{id:'target',l:'Must-target',i:'◎',c:'#14a3a3'},{id:'upside',l:'Upside bet',i:'▲',c:'#2fa36b'},{id:'value',l:'Value for cost',i:'$',c:'#3b82c4'},{id:'sleeper',l:'Sleeper',i:'★',c:'#c9a227'},
   {id:'bust',l:'Bust risk',i:'▼',c:'#d9822b'},{id:'injury',l:'Injury worry',i:'✚',c:'#b05fc9'},{id:'dislike',l:'Dislike / avoid',i:'✕',c:'#8b93a0'}];
 const DTAG_COLORS=['#e5566d','#d9822b','#c9a227','#2fa36b','#14a3a3','#3b82c4','#7c6fd6','#b05fc9','#8b93a0'];
 let dTagFilter='all';
-function tagsLoad(){ try{ const j=JSON.parse(localStorage.getItem('draftTags')||'null'); if(j&&j.marks) return {custom:j.custom||[],marks:j.marks}; }catch(e){} return {custom:[],marks:{}}; }
-function tagsSave(t){ try{ localStorage.setItem('draftTags',JSON.stringify(t)); }catch(e){} }
+/* Tags are the same on every device (/api/draft-tags, private). This browser keeps its own copy, so tagging works offline; every change carries its time and the two copies are merged
+   mark by mark, the later change winning (tagMerge, also in src/worker.js). Marks made before syncing existed have no time: those of two devices are added together. */
+let TG_SYNC={busy:false,again:false,at:0,ok:null,timer:null};
+function tagsRaw(){ let j=null; try{ j=JSON.parse(localStorage.getItem('draftTags')||'null'); }catch(e){}
+  const o={marks:{},custom:{}}; if(!j||!j.marks) return o;
+  Object.entries(j.marks).forEach(([id,m])=>{ o.marks[id]={t:(m.t||[]).slice().sort(),n:m.n||'',at:m.at||0}; });
+  (Array.isArray(j.custom)?j.custom.map(c=>[c.id,c]):Object.entries(j.custom||{})).forEach(([id,c])=>{ o.custom[id]={l:c.l,i:c.i,c:c.c,at:c.at||0,...(c.del?{del:1}:{})}; }); return o; }
+function tagsStore(o){ try{ localStorage.setItem('draftTags',JSON.stringify(o)); }catch(e){} }
+function tagsLoad(){ const o=tagsRaw(); return {custom:Object.entries(o.custom).filter(([,c])=>!c.del).map(([id,c])=>({id,l:c.l,i:c.i,c:c.c})),marks:Object.fromEntries(Object.entries(o.marks).filter(([,m])=>m.t.length||m.n).map(([id,m])=>[id,{t:m.t,n:m.n}]))}; }
+function tagsSave(T){
+  const o=tagsRaw(), now=Date.now(), cu=new Map(T.custom.map(c=>[c.id,c]));
+  new Set([...Object.keys(o.marks),...Object.keys(T.marks)]).forEach(id=>{ const a=o.marks[id]||{t:[],n:''}, m=T.marks[id]||{t:[],n:''}, t=(m.t||[]).slice().sort(), n=m.n||''; if(t.join()!==a.t.join()||n!==a.n) o.marks[id]={t,n,at:now}; });
+  new Set([...Object.keys(o.custom),...cu.keys()]).forEach(id=>{ const a=o.custom[id], c=cu.get(id); if(c&&(!a||a.del)) o.custom[id]={l:c.l,i:c.i,c:c.c,at:now}; else if(!c&&a&&!a.del) o.custom[id]={...a,at:now,del:1}; });
+  tagsStore(o); clearTimeout(TG_SYNC.timer); TG_SYNC.timer=setTimeout(()=>tagsSync(true),500);
+}
+function tagMerge(a,b){
+  const pick=(x,y)=>{ if(!x||!y) return x||y; if(Math.max(x.at,y.at)>1||!x.t||!y.t) return y.at>x.at?y:x;
+    return {t:[...new Set([...x.t,...y.t])].sort(),n:x.n===y.n||!y.n?x.n:(!x.n?y.n:(x.n.includes(y.n)?x.n:(y.n.includes(x.n)?y.n:`${x.n} / ${y.n}`.slice(0,400)))),at:1}; };
+  const all=k=>Object.fromEntries([...new Set([...Object.keys(a[k]),...Object.keys(b[k])])].sort().map(id=>[id,pick(a[k][id],b[k][id])]));
+  return {marks:all('marks'),custom:all('custom')};
+}
+async function tagsSync(force){
+  if(TG_SYNC.busy){ TG_SYNC.again=TG_SYNC.again||force; return; } if(!force&&Date.now()-TG_SYNC.at<15000) return;
+  TG_SYNC.busy=true; TG_SYNC.at=Date.now(); const was=TG_SYNC.ok;
+  try{ const x=await fetch('/api/draft-tags',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({doc:tagsRaw()})}); if(!x.ok) throw 0; const j=await x.json();
+    const seen=()=>JSON.stringify(tagsLoad()), before=seen(); tagsStore(tagMerge(tagsRaw(),j.doc)); TG_SYNC.ok=true;
+    if(seen()!==before) tgRefreshSoon(); }catch(e){ TG_SYNC.ok=false; }
+  TG_SYNC.busy=false; if(was!==TG_SYNC.ok){ const el=document.getElementById('tgSt'); if(el) el.textContent=tagsStat(); }
+  if(TG_SYNC.again){ TG_SYNC.again=false; tagsSync(true); }
+}
+const tagsStat=()=>TG_SYNC.ok===false?'Not synced right now. Your changes are safe on this device and will sync later.':(TG_SYNC.ok?'Synced to all your devices':'');
+function tgRefreshSoon(){ const a=document.activeElement; if(a&&/^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName)&&a.type!=='checkbox'&&a.closest('#draftPane,#playerCard')){ a.addEventListener('blur',()=>setTimeout(tgRefresh,50),{once:true}); return; } tgRefresh(); }
+setTimeout(()=>tagsSync(true),1500);
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) tagsSync(false); }); window.addEventListener('online',()=>tagsSync(true));
+setInterval(()=>{ if(!document.hidden&&activeView()==='draft') tagsSync(false); },30000);
 const tagDefs=(t)=>DTAG_DEFAULT.concat((t||tagsLoad()).custom);
 function tagChips(pid){
   const T=tagsLoad(), m=T.marks[pid]; if(!m||(!(m.t||[]).length&&!m.n)) return '';
@@ -5831,12 +5875,11 @@ function tagManager(){
   const T=tagsLoad(), defs=tagDefs(T), counts={};
   Object.values(T.marks).forEach(m=>(m.t||[]).forEach(id=>counts[id]=(counts[id]||0)+1));
   const tagged=Object.values(T.marks).filter(m=>(m.t||[]).length||m.n).length;
-  return `<details class="dSet"><summary class="hint" style="cursor:pointer;padding:.3rem 0">Edit or back up tags (${tagged} player${tagged===1?'':'s'} tagged)</summary><div class="tgMgr">
+  return `<details class="dSet"><summary class="hint" style="cursor:pointer;padding:.3rem 0">Edit tags (${tagged} player${tagged===1?'':'s'} tagged)</summary><div class="tgMgr">
     <div class="tgList">${defs.map(d=>`<span class="tgRow"><span class="tg" style="--tc:${d.c}">${esc(d.i)}</span> ${esc(d.l)} <span class="hint">${counts[d.id]||0}</span>${T.custom.some(x=>x.id===d.id)?` <button type="button" class="tgDel" data-del="${d.id}" title="delete this tag">×</button>`:''}</span>`).join('')}</div>
     <div class="controls" style="gap:.5rem;margin:.4rem 0"><input type="text" id="tgNewL" placeholder="New tag name (e.g. Podcast pick)" maxlength="24" style="min-width:190px"/>
       <select id="tgNewC">${DTAG_COLORS.map(c=>`<option value="${c}" style="color:${c}">● ${c}</option>`).join('')}</select><button class="dbtn" id="tgAdd" type="button">Add tag</button></div>
-    <div class="hint">Tags live only in this browser (your phone and computer keep separate lists). To move them: <button class="dbtn" id="tgExp" type="button">Show backup text</button> then paste it into <button class="dbtn" id="tgImp" type="button">Restore from pasted text</button> on the other device.</div>
-    <textarea id="tgBox" rows="3" style="display:none;width:100%;margin-top:.4rem;font-size:.75rem" placeholder="Paste a backup here, then press Restore"></textarea></div></details>`;
+    <div class="hint" id="tgSt">${tagsStat()}</div></div></details>`;
 }
 
 function tgRefresh(){
@@ -5896,22 +5939,23 @@ function drawDraft(){
   const when=d.date_ms&&!d.in_progress&&!d.drafted?new Date(d.date_ms).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
   const early=!!when&&d.date_ms>Date.now();
   const kNote=DR.practice?'':(nx?'<span class="tag t-caution">Order and keepers projected</span>':(M.real?`${M.kept.size} keepers in`:`<span class="tag t-caution">Keepers projected</span>${d.keeper_deadline_ms&&!d.drafted?' until '+new Date(d.keeper_deadline_ms).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'}):''}`));
-  const nxt=me?'following':(nx?'first':'next');
+  const T0=PI.turns[0], T1=PI.turns[1], two=!!T0&&T0.l.length>1, turny=PI.turns.some(g=>g.l.length>1), stop=turny?'turn':'pick', nxt=me&&!turny?'following':(nx&&!me&&PI.done===0?'first':'next');
+  const ovr=g=>g.l.map(x=>PI.sched.indexOf(x)+1), ovrT=g=>g.l.length>1?`Picks ${ovr(g).join(' and ')} overall`:`Pick ${ovr(g)[0]} overall`;
   const recent=d.picks.filter(x=>x.player&&!x.keeper).sort((a,b)=>b.n-a.n).slice(0,phone?3:6), sc=new Map(PI.sched.map(x=>[x.n,x]));
-  const clock=nx&&!over&&PI.done===0?`<div class="drClock"><div><span>Your first pick</span><b>${next?next.k+'.'+next.pos:'—'}</b><em>${next?`Pick ${PI.sched.indexOf(next)+1} overall`:''}</em></div><div><span>Then</span><b>${PI.mineLeft[1]?PI.mineLeft[1].k+'.'+PI.mineLeft[1].pos:'—'}</b><em>${PI.mineLeft[1]?`Pick ${PI.sched.indexOf(PI.mineLeft[1])+1} overall`:''}</em></div><div><span>Your picks</span><b>${PI.mineLeft.length}</b><em>October ${DR.season-1}</em></div></div>`
+  const clock=nx&&!over&&PI.done===0?`<div class="drClock"><div><span>Your first ${stop}</span><b>${T0?T0.t:'—'}</b><em>${T0?ovrT(T0):''}</em></div><div><span>Then</span><b>${T1?T1.t:'—'}</b><em>${T1?ovrT(T1):''}</em></div><div><span>Your picks</span><b>${PI.mineLeft.length}</b><em>October ${DR.season-1}</em></div></div>`
     :over?`<div class="drClock"><div><span>Draft</span><b>Over</b></div><div><span>Your team</span><b>${M.mine.length} players</b></div></div>`
-    :`<div class="drClock${me&&!early?' me':''}"><div><span>${early?'First up':'On the clock'}</span><b>${me?'You':esc(teamName(PI.cur.team))}</b><em>Round ${PI.cur.k}, pick ${PI.cur.pos}</em></div>
-      <div><span>${me?'Your pick after this':'You pick'}</span><b>${me?(PI.mineLeft[1]?`In ${PI.picks.indexOf(PI.mineLeft[1])}`:'Last one'):(next?`In ${gap}`:'—')}</b><em>${(me?PI.mineLeft[1]:next)?`Round ${(me?PI.mineLeft[1]:next).k}, pick ${(me?PI.mineLeft[1]:next).pos}`:''}</em></div>
+    :`<div class="drClock${me&&!early?' me':''}"><div><span>${early?'First up':'On the clock'}</span><b>${me?'You':esc(teamName(PI.cur.team))}</b><em>${me&&two?`${T0.t}, two picks in a row`:`Round ${PI.cur.k}, pick ${PI.cur.pos}`}</em></div>
+      <div><span>${me?`Your next ${stop}`:'You pick'}</span><b>${me?(T1?`In ${T1.i}`:'None left'):(next?`In ${gap}`:'—')}</b><em>${(g=>!g?'':(g.l.length>1?g.t:`Round ${g.l[0].k}, pick ${g.l[0].pos}`))(me?T1:T0)}</em></div>
       <div><span>Picks left</span><b>${PI.mineLeft.length}</b><em>${PI.mineLeft.length===1?'Your streaming spot':(when||`of ${PI.sched.filter(x=>x.team===DR.my_id).length}`)}</em></div></div>`;
   // ---- the three best choices, and who will not wait
-  const byPlan=over||!next?[]:M.pool.filter(p=>p.plan!=null).sort((a,b)=>b.plan-a.plan), soon=nx&&!me?byPlan.filter(p=>left(p)>=0.4):byPlan, top=soon.slice(0,3);
-  const why=p=>{ const l=left(p), o=[`<span><b>${num(p.lv,1)}</b> a game</span>`,`<span>${fills(p)}</span>`]; if(p.tier) o.push(`<span class="${M.tierLeft.get(p.tier)===1?'dn':''}"><b>Tier ${p.tier}</b>, ${M.tierLeft.get(p.tier)===1?'last one':M.tierLeft.get(p.tier)+' left'}</span>`); if(hasPo(p)) o.push(`<span class="${poCls(p)}"><b>${p.po}</b> playoff games</span>`); if(p.dyn>0) o.push(`<span>Keeper for ${DR.season}</span>`); if(l!=null) o.push(`<span class="${l<0.35?'dn':''}"><b>${pct(l)}</b> to last to your ${nxt} pick</span>`); return o.join(''); };
-  const topHtml=top.length?`<h2 class="secT">${nx&&!me?'Likely there at your first pick':(me&&!early?'Your best choices':'Best choices right now')}</h2><div class="drTop">${top.map((p,i)=>`<div class="drCard${i?'':' best'}">${hsImg(nbaOf(p),p.id)}<div class="drBody"><div class="drNm">${pc(p.name)} <span>${esc(p.team)}, ${esc(p.pos)}</span></div><div class="drTags">${tags(p)}</div><div class="drWhy">${why(p)}</div></div><div class="drGap"><b>${i?Math.abs(p.plan-top[0].plan).toFixed(0):'Best'}</b>${i?'<span>points behind</span>':''}</div></div>`).join('')}</div>`:'';
-  const risk=M.odds&&!over?M.pool.filter(p=>p.u!=null&&!top.slice(0,1).includes(p)).sort((a,b)=>b.score-a.score).slice(0,25).filter(p=>M.odds.left(p.id)<0.5).slice(0,phone?5:8):[];
-  const riskHtml=risk.length?`<div class="drLine"><b>Probably gone by your ${nxt} pick</b><div>${risk.map(p=>`<span>${pc(p.name)} <em>${pct(M.odds.left(p.id))}</em></span>`).join('')}</div></div>`:'';
+  const byPlan=over||!next?[]:M.pool.filter(p=>p.plan!=null).sort((a,b)=>b.plan-a.plan), soon=nx&&!me?byPlan.filter(p=>left(p)>=0.4):byPlan, pair=two?draftPair(M,soon):null, top=pair?[...pair.l,...(pair.third?[pair.third.p]:[])]:soon.slice(0,3), behind=i=>pair?(i<2?0:pair.third.d):top[0].plan-top[i].plan;
+  const why=p=>{ const l=left(p), o=[`<span><b>${num(p.lv,1)}</b> a game</span>`,`<span>${fills(p)}</span>`]; if(p.tier) o.push(`<span class="${M.tierLeft.get(p.tier)===1?'dn':''}"><b>Tier ${p.tier}</b>, ${M.tierLeft.get(p.tier)===1?'last one':M.tierLeft.get(p.tier)+' left'}</span>`); if(hasPo(p)) o.push(`<span class="${poCls(p)}"><b>${p.po}</b> playoff games</span>`); if(p.dyn>0) o.push(`<span>Keeper for ${DR.season}</span>`); if(l!=null) o.push(`<span class="${l<0.35?'dn':''}"><b>${pct(l)}</b> to last to your ${nxt} ${stop}</span>`); return o.join(''); };
+  const topHtml=top.length?`<h2 class="secT">${pair?(nx&&!me?`Best two likely there at ${T0.t}`:(me&&!early?`Your best two for ${T0.t}`:'Best two right now')):(nx&&!me?`Likely there at your ${nxt} pick`:(me&&!early?'Your best choices':'Best choices right now'))}</h2><div class="drTop">${top.map((p,i)=>`<div class="drCard${i&&!(pair&&i<2)?'':' best'}">${hsImg(nbaOf(p),p.id)}<div class="drBody"><div class="drNm">${pc(p.name)} <span>${esc(p.team)}, ${esc(p.pos)}</span></div><div class="drTags">${tags(p)}</div><div class="drWhy">${why(p)}</div></div><div class="drGap"><b>${i&&!(pair&&i<2)?Math.abs(behind(i)).toFixed(0):'Best'}</b>${i&&!(pair&&i<2)?`<span>point${Math.abs(behind(i)).toFixed(0)==='1'?'':'s'} behind</span>`:(pair?'<span>pair</span>':'')}</div></div>`).join('')}</div>`:'';
+  const risk=M.odds&&!over?M.pool.filter(p=>p.u!=null&&!top.slice(0,pair?2:1).includes(p)).sort((a,b)=>b.score-a.score).slice(0,25).filter(p=>M.odds.left(p.id)<0.5).slice(0,phone?5:8):[];
+  const riskHtml=risk.length?`<div class="drLine"><b>Probably gone by your ${nxt} ${stop}</b><div>${risk.map(p=>`<span>${pc(p.name)} <em>${pct(M.odds.left(p.id))}</em></span>`).join('')}</div></div>`:'';
   const TW=over&&!next?[]:targetWatch(M,PI,TG), offT=t=>t.mine?'yours':(t.team===-1?'taken':(t.kept?(M.real?'kept by ':'likely kept by '):'to ')+esc(teamName(t.team)));
-  const twHtml=over?'':`<h2 class="secT">Your must-targets</h2>${TW.some(t=>!t.off)?`<div class="drTw">${TW.filter(t=>!t.off).map(t=>`<div class="drT${t.o===0?' now':''}"><div class="drNm">${pc(t.p.name)} <span>${esc(t.p.team)}, ${esc(t.p.pos)}</span></div><span class="tag ${t.tone}">${t.l}</span><div class="drTc"><span>EDP <b>${edp(t.p)??'—'}</b></span>${t.p.tier?`<span>Tier <b>${t.p.tier}</b></span>`:''}${t.c.map(z=>`<span>${z.x.k}.${z.x.pos} <b class="${z.v<0.35?'dn':(z.v>=0.7?'up':'')}">${pct(z.v)}</b></span>`).join('')}</div></div>`).join('')}</div>`:(TW.length?'':'<div class="drLine">Open a player below and tick Must-target to watch him here.</div>')}${TW.some(t=>t.off)?`<div class="drLine"><b>Off the board</b><div>${TW.filter(t=>t.off).map(t=>`<span>${pc(t.p.name)} <em>${offT(t)}</em></span>`).join('')}</div></div>`:''}`;
-  const drops=over?[]:draftDrops(M,PI), dropHtml=drops.length?`<div class="drLine"><b>${me?'If you pass on the position now':`If you pass on the position at ${next.k}.${next.pos}`}</b><div class="drDrops">${drops.map(x=>`<span><b>${x.s}</b> <em class="dn">−${Math.round(x.d/10)*10} points</em> ${pc(x.now.name)}, then likely ${pc(x.then.name)}</span>`).join('')}</div></div>`:'';
+  const twHtml=over?'':`<h2 class="secT">Your must-targets</h2>${TW.some(t=>!t.off)?`<div class="drTw">${TW.filter(t=>!t.off).map(t=>`<div class="drT${t.o===0?' now':''}"><div class="drNm">${pc(t.p.name)} <span>${esc(t.p.team)}, ${esc(t.p.pos)}</span></div><span class="tag ${t.tone}">${t.l}</span><div class="drTc"><span>EDP <b>${edp(t.p)??'—'}</b></span>${t.p.tier?`<span>Tier <b>${t.p.tier}</b></span>`:''}${t.c.map(z=>`<span>${z.x.t} <b class="${z.v<0.35?'dn':(z.v>=0.7?'up':'')}">${pct(z.v)}</b></span>`).join('')}</div></div>`).join('')}</div>`:(TW.length?'':'<div class="drLine">Open a player below and tick Must-target to watch him here.</div>')}${TW.some(t=>t.off)?`<div class="drLine"><b>Off the board</b><div>${TW.filter(t=>t.off).map(t=>`<span>${pc(t.p.name)} <em>${offT(t)}</em></span>`).join('')}</div></div>`:''}`;
+  const drops=over?[]:draftDrops(M,PI), dropHtml=drops.length?`<div class="drLine"><b>${me?'If you pass on the position now':`If you pass on the position at ${T0.t}`}</b><div class="drDrops">${drops.map(x=>`<span><b>${x.s}</b> <em class="dn">−${Math.round(x.d/10)*10} points</em> ${pc(x.now.name)}, then likely ${pc(x.then.name)}</span>`).join('')}</div></div>`:'';
   const recHtml=recent.length&&!over?`<div class="drLine"><b>Latest picks</b><div>${recent.map(x=>{ const p=M.all.get(String(x.player)), s2=sc.get(x.n); return `<span>${s2?s2.k+'.'+s2.pos+' ':''}${esc(teamName(x.team))} ${p?pc(p.name):'a player we don\'t list'}</span>`; }).join('')}</div></div>`:'';
   const r1=PI.sched.slice(0,DR.teams.length), keptBy=id=>[...M.kept].filter(([,t])=>t===id).map(([p])=>M.all.get(p)).filter(Boolean).sort((a,b)=>b.asset5-a.asset5);
   const projHtml=nx?`<details class="drProj" id="dProj" ${dProj?'open':''}><summary><b>Projected order and keepers</b><span>${r1.map(x=>esc(teamName(x.team))).join(', ')}</span></summary>
@@ -5947,13 +5991,13 @@ function drawDraft(){
   const more=rows.length>dLimit?`<button id="dMore" class="btn drMore" type="button">Show more (${rows.length-dLimit} left)</button>`:'', none='<div class="drNone">No players match</div>';
   const odd=v=>v==null?'—':(v<0.01?'&lt;1%':Math.round(v*100)+'%'), bkCls=p=>p.bkt>=0.2?'up':'', bsCls=p=>p.bst>=0.35?'dn':'';
   // your coming picks, drawn into the list where the draft should have got to by then
-  const byEdp=dsort.k==='adp'&&!dsort.asc, marks=byEdp?PI.mineLeft.map(x=>({n:PI.done+PI.picks.indexOf(x)+1,t:`Your pick ${x.k}.${x.pos}`})).filter(x=>x.n>PI.done+1):[];
+  const byEdp=dsort.k==='adp'&&!dsort.asc, marks=byEdp?PI.turns.filter(g=>g.i>0).map(g=>({n:PI.done+g.i+1,t:`Your pick${g.l.length>1?'s':''} ${g.t}`})):[];
   const linesAt=(p,f)=>{ let o=''; while(marks.length&&p.edp!=null&&p.edp>=marks[0].n) o+=f(marks.shift().t); return o; };
   let lastT=null; const byTier=dsort.k==='tier', tierAt=(p,f)=>{ if(!byTier||p.tier===lastT) return ''; lastT=p.tier; return p.tier?f(`Tier ${p.tier}`,`${M.tierLeft.get(p.tier)||0} left`):f('Below the tiers',''); };
   let list;
   if(phone) list=`<div class="drList">${shown.map(p=>{ const G=gone.has(p.id), l=left(p), k=(!over&&dsort.k==='plan')?[G?null:planTxt(p),'Pick now']:(KEY[dsort.k]||KEY.score)(p);
       return linesAt(p,t=>`<div class="drMyPick"><span>${t}</span></div>`)+tierAt(p,(a,b)=>`<div class="drTier"><b>${a}</b> ${b}</div>`)+`<div class="drRow${G?' off':''}" data-id="${p.id}">${plRow({name:p.name,nba:nbaOf(p),espn:p.id,team:p.team==='FA'?null:p.team,where:p.team==='FA'?'Free agent':'',pos:p.pos,age:p.age,chips:[' '+tags(p)],stats:[['lv',num(p.lv,1),'PPG'],['tier',p.tier,'Tier'],['adp',edp(p),'EDP'],['left',l==null?null:pct(l),'Lasts',l!=null&&l<0.35?'dn':''],['po',hasPo(p)?p.po:null,'PO',poCls(p)],['pt',hasPo(p)?p.pt:null,'Title',ptCls(p)],['g1',p.g1,'Wk 1',g1Cls(p)],['bkt',p.bkt>=0.2?odd(p.bkt):null,'Breakout','up'],['bst',p.bst>=0.35?odd(p.bst):null,'Bust','dn']].filter(x=>x[0]!==dsort.k).map(x=>x.slice(1)),key:{v:k[0],l:k[1],cls:k[0]==='Best'?'up':''}})}${dOpen===p.id?`<div class="drDet">${detail(p)}</div>`:''}</div>`; }).join('')||none}</div>${more}`;
-  else { const sp=spReady(), wk=g1s.length>0, cols=[['name','Player'],['tier','Tier','Players in the same tier are about as good as each other this season'],['lv','PPG',nx?'Projected points a game next season':'Projected points a game'],['av','GP','Games he should play in a full season'],...(sp?[['po','PO','Games in the three playoff weeks'],['pt','Title','Games in title week']]:[]),...(wk?[['g1','Wk 1','Games in the first matchup']]:[]),...(nx?[['asset','Value','Keeper value']]:[]),['bkt','Brk','Chance of a breakout: 6 or more points a game better'],['bst','Bust','Chance of a bust: 6 or more points a game worse. Only for players at 32 or better'],['adp','EDP','Estimated draft position: the pick he should go at, from where the draft stands now'],['left','Lasts','Chance he is still there at your next pick'],['fit','Fit','Points he adds to your starting lineup this season'],['dyn','Keep','Keeper value he adds to your best five'],['score','Score','Lineup and keeper value together'],['plan','Now','What you give up against the best choice, counting who should still be there at your next pick']], nc=cols.length+(live?0:1);
+  else { const sp=spReady(), wk=g1s.length>0, cols=[['name','Player'],['tier','Tier','Players in the same tier are about as good as each other this season'],['lv','PPG',nx?'Projected points a game next season':'Projected points a game'],['av','GP','Games he should play in a full season'],...(sp?[['po','PO','Games in the three playoff weeks'],['pt','Title','Games in title week']]:[]),...(wk?[['g1','Wk 1','Games in the first matchup']]:[]),...(nx?[['asset','Value','Keeper value']]:[]),['bkt','Brk','Chance of a breakout: 6 or more points a game better'],['bst','Bust','Chance of a bust: 6 or more points a game worse. Only for players at 32 or better'],['adp','EDP','Estimated draft position: the pick he should go at, from where the draft stands now'],['left','Lasts',`Chance he is still there at your next ${stop}`],['fit','Fit','Points he adds to your starting lineup this season'],['dyn','Keep','Keeper value he adds to your best five'],['score','Score','Lineup and keeper value together'],['plan','Now','What you give up against the best choice, counting who should still be there at your next turn']], nc=cols.length+(live?0:1);
     list=`<div class="tablewrap"><table id="drTbl"><thead><tr>${cols.map(([k,t,tip])=>`<th data-k="${k}" ${tip?`title="${esc(tip)}"`:''} class="${k==='name'?'':'num '}${dsort.k===k?'sorted '+(dsort.asc?'asc':''):''}">${t}</th>`).join('')}${live?'':'<th></th>'}</tr></thead><tbody>${shown.map(p=>{ const G=gone.get(p.id), l=left(p);
       return linesAt(p,t=>`<tr class="drMyPick"><td colspan="${nc}"><span>${t}</span></td></tr>`)+tierAt(p,(a,b)=>`<tr class="drTier"><td colspan="${nc}"><b>${a}</b> ${b}</td></tr>`)+`<tr data-id="${p.id}" class="${G?'off':''}${dOpen===p.id?' open':''}"><td><div class="drP">${hsImg(nbaOf(p),p.id)}<div><div class="drNm">${pc(p.name)} ${injDotHtml(p).replace('<span class="hint">—</span>','')} ${tags(p)}</div><div class="drMeta">${esc(p.team==='FA'?'Free agent':p.team)}, ${esc(p.pos)}${p.age!=null?', '+Math.floor(p.age):''}</div></div></div></td>
         <td class="num">${p.tier??'—'}</td><td class="num"><b>${num(p.lv,1)}</b></td><td class="num">${num(p.av*82)}</td>${sp?`<td class="num"><span class="${poCls(p)}">${hasPo(p)?p.po:'—'}</span></td><td class="num"><span class="${ptCls(p)}">${hasPo(p)?p.pt:'—'}</span></td>`:''}${wk?`<td class="num"><span class="${g1Cls(p)}">${p.g1??'—'}</span></td>`:''}${nx?`<td class="num">${p.asset?num(p.asset):'—'}</td>`:''}<td class="num"><span class="${bkCls(p)}">${odd(p.bkt)}</span></td><td class="num"><span class="${bsCls(p)}">${odd(p.bst)}</span></td><td class="num"><b>${edp(p)??'—'}</b></td><td class="num">${l==null?'—':`<span class="${l<0.35?'dn':''}">${pct(l)}</span>`}</td>
@@ -5978,9 +6022,6 @@ function drawDraft(){
   pane.removeEventListener('change',tgChange); pane.addEventListener('change',tgChange);
   on('tgAdd','click',()=>{ const l=(document.getElementById('tgNewL').value||'').trim(); if(!l) return; const T=tagsLoad(); T.custom.push({id:'c'+Date.now().toString(36),l:l.slice(0,24),i:'●',c:document.getElementById('tgNewC').value}); tagsSave(T); renderDraft(); });
   pane.querySelectorAll('.tgDel').forEach(b=>b.addEventListener('click',()=>{ const T=tagsLoad(); T.custom=T.custom.filter(x=>x.id!==b.dataset.del); Object.values(T.marks).forEach(m=>{ m.t=(m.t||[]).filter(x=>x!==b.dataset.del); }); tagsSave(T); if(dTagFilter===b.dataset.del) dTagFilter='all'; renderDraft(); }));
-  const bx=document.getElementById('tgBox');
-  on('tgExp','click',()=>{ bx.style.display=''; bx.value=JSON.stringify(tagsLoad()); bx.select(); });
-  on('tgImp','click',()=>{ if(bx.style.display==='none'){ bx.style.display=''; bx.value=''; bx.focus(); return; } try{ const j=JSON.parse(bx.value); if(!j||typeof j.marks!=='object') throw 0; tagsSave({custom:j.custom||[],marks:j.marks}); renderDraft(); }catch(err){ bx.value='That did not look like a tags backup. Copy the whole text from "Show backup text" on the other device.'; } });
 }
 /* ===================== KEEPERS (Players > Keepers) =====================
    Compares SETS of keepers for the user's roster. For each candidate set S (keepers cost only a roster slot; everyone else on the roster goes back into the draft pool):
