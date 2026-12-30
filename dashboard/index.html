@@ -502,9 +502,6 @@ select{background:var(--surface);color:var(--ink);border:1px solid var(--line-st
   .liveRow{font-size:.75rem;margin-top:.35rem}.liveAdv{font-size:.875rem;margin-top:.35rem;padding:.35rem .5rem;border-left:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
   .liveMore{margin-top:.4rem}
   .kSel td{background:color-mix(in srgb,var(--accent) 13%,transparent)}
-  .kTop{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;margin-bottom:.8rem}.kTop h2{margin:0}.kH{font-size:1rem;font-weight:600;margin:1.2rem 0 .5rem}
-  .kSens,.kDraft>div{padding:.22rem 0;font-size:.875rem}
-  .kTbl th.cbh,.kTbl td.cbc{width:1.8rem;text-align:center}
   .dgs{display:flex;flex-wrap:wrap;gap:.15rem .6rem;font-family:"Barlow Condensed",monospace;font-size:.75rem;color:var(--ink-soft)}.dgs .best{color:var(--good);font-weight:700}
   /* NBA games-per-week grid: same table look as everywhere else (global th/td/thead styles), with the column quirks of the other tables switched off */
   table.heat th,table.heat td{padding:.32rem .3rem;text-align:center;border-right:0}
@@ -1242,7 +1239,7 @@ sup.ours{font-size:.7em;color:var(--accent);margin-left:1px;font-weight:600;curs
   .drTags{display:flex;flex-wrap:wrap;gap:var(--sp1);margin-top:var(--sp1)}.drTags:empty{display:none}
   .drWhy{display:flex;flex-direction:column;gap:2px;margin-top:var(--sp2);font-size:.875rem;color:var(--ink-soft)}.drWhy b{color:var(--ink)}
   .drGap{grid-column:1/-1;display:flex;align-items:baseline;gap:var(--sp1);font-size:.875rem;color:var(--ink-soft)}.drGap b{font-size:1.125rem;color:var(--ink)}.drCard.best .drGap b{color:var(--good)}
-  #draftPane .up,#draftPane .up b{color:var(--good)}#draftPane .dn,#draftPane .dn b{color:var(--warn)}
+  #draftPane .up,#draftPane .up b,#keepersPane .up,#keepersPane .up b{color:var(--good)}#draftPane .dn,#draftPane .dn b,#keepersPane .dn,#keepersPane .dn b{color:var(--warn)}
   .drLine{margin-bottom:var(--sp4);font-size:.875rem}.drLine>b{display:block;margin-bottom:var(--sp1);color:var(--ink-soft);font-weight:600}.drLine>div{display:flex;flex-wrap:wrap;gap:var(--sp1) var(--sp4)}.drLine em{font-style:normal;color:var(--ink-soft)}
   .drLine+.secT,.drTop+.secT{margin-top:var(--sp5)}
   .drTitle{margin:0 0 var(--sp2)}
@@ -1262,7 +1259,7 @@ sup.ours{font-size:.7em;color:var(--accent);margin-left:1px;font-weight:600;curs
   .drP{display:flex;align-items:center;gap:var(--sp3);min-width:190px}.drP .plHs{width:40px;height:40px;flex:none}.drMeta{font-size:.875rem;color:var(--ink-soft)}
   .drDetR>td,.drDet{background:var(--surface-2);padding:var(--sp4) !important;white-space:normal !important}
   .drFacts{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:var(--sp3) var(--sp4);margin-bottom:var(--sp4)}.drFacts span{display:block;font-size:.75rem;color:var(--ink-soft)}.drFacts b{font-size:.875rem}
-  #draftPane .plSort{min-width:0}#draftPane .plSort select{flex:1 1 0;min-width:0;width:0}#draftPane .drTeam summary{padding:0}
+  #draftPane .plSort{min-width:0}#draftPane .plSort select{flex:1 1 0;min-width:0;width:0}#draftPane .drTeam summary,#keepersPane .drTeam summary{padding:0}
   .drMyPick span{position:absolute;right:var(--sp3);top:-9px;padding:0 var(--sp2);border-radius:8px;font-size:.75rem;font-weight:700;line-height:16px;color:#14100b;background:var(--accent)}
   #drTbl .drMyPick td{position:relative;height:0;padding:0 !important;border:0 !important;border-top:2px solid var(--accent) !important;line-height:0}div.drMyPick{position:relative;border-top:2px solid var(--accent)}
   .drList .plSt{flex-wrap:wrap;row-gap:2px}.drList .plSt span{white-space:nowrap}
@@ -1272,11 +1269,23 @@ sup.ours{font-size:.7em;color:var(--accent);margin-left:1px;font-weight:600;curs
   .drMore{width:100%;margin-top:var(--sp3);min-height:44px;justify-content:center}.drNone{padding:var(--sp5);text-align:center;color:var(--ink-soft)}
   .drSet{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:var(--sp3);margin-bottom:var(--sp3)}.drSet label{display:flex;flex-direction:column;gap:var(--sp1);font-size:.875rem;color:var(--ink-soft)}
   .drSet input,.drSet select{min-height:44px;padding:0 var(--sp3);border:1px solid var(--line-strong);border-radius:var(--radius);background:var(--surface);color:var(--ink);font:inherit;font-size:1rem;width:100%;box-sizing:border-box}
+  /* Keepers tab (2026-12-30): the Draft tab's parts, plus swap buttons and the other sets */
+  #kTbl{width:100%}#kTbl td{padding:var(--sp2);white-space:nowrap;vertical-align:middle}#kTbl td:first-child{white-space:normal;padding-left:var(--sp3)}#kTbl th{white-space:nowrap}#kTbl th:first-child{padding-left:var(--sp3)}
+  #kTbl tbody tr[data-id]{cursor:pointer}#kTbl tr.open td{background:var(--surface-2)}#kTbl .drTier td{padding:var(--sp2) var(--sp3);background:var(--surface-2);font-size:.875rem}#kTbl .btn{min-height:36px;padding:0 var(--sp3);min-width:72px}
+  .kHd{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp2) var(--sp4)}.kHd label{display:inline-flex;align-items:center;gap:var(--sp2)}.kHd select{min-height:44px;padding:0 var(--sp3);border:1px solid var(--line-strong);border-radius:var(--radius);background:var(--surface);color:var(--ink);font:inherit;font-size:1rem}
+  .kClock b span{display:inline;font-size:inherit;color:inherit}.kClock b.up{color:var(--good)}.kClock b.dn{color:var(--warn)}.kClock em span{display:inline}
+  .kMsg{margin:0 0 var(--sp4)}#keepersPane .secT{margin:var(--sp5) 0 var(--sp3)}#keepersPane .drTeam .secT{margin:0}.kSplit b,.kSplit span{color:var(--ink-soft)}.kSplit b{color:var(--ink)}
+  .kSwap{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp2);font-size:.875rem;color:var(--ink-soft)}.kSwapR td{background:var(--surface-2);white-space:normal !important}
+  .kAlts{background:var(--surface);border-radius:var(--radius);overflow:hidden}.kAltR{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto;align-items:center;gap:var(--sp2) var(--sp4);padding:var(--sp3) var(--sp4)}.kAltR+.kAltR{border-top:1px solid var(--line)}.kAltR .drTc{margin:0}
+  .drT .kWho{display:flex;flex-direction:column;gap:2px;margin:var(--sp2) 0 var(--sp3);font-size:.875rem;color:var(--ink-soft)}.kWho b{color:var(--ink)}.drT:has([data-kt]){display:flex;flex-direction:column}.drT [data-kt]{margin-top:auto;align-self:flex-start}
+  .kPk{display:grid;grid-template-columns:40px minmax(0,1fr);gap:var(--sp2);padding:2px 0}.drSub .kPk b{color:var(--accent)}
+  .kRow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding-right:var(--sp2)}.kRow>.btn{padding:0 var(--sp2);min-width:60px}.drRow>.kSwap{padding:var(--sp3);background:var(--surface-2)}
   @media(max-width:1100px){.drCols{grid-template-columns:minmax(0,1fr)}.drCols aside{position:static;order:-1}}
   @media(max-width:720px){
     .drClock{grid-template-columns:repeat(3,auto);gap:var(--sp3);padding:var(--sp3) var(--sp4);margin-bottom:var(--sp4)}.drClock b{font-size:1.125rem}.drClock span,.drClock em{font-size:.75rem}
     .drTop{grid-template-columns:minmax(0,1fr);gap:var(--sp2)}.drCard{grid-template-columns:48px minmax(0,1fr) auto;padding:var(--sp3)}.drCard .plHs{width:48px;height:48px}.drGap{grid-column:3;grid-row:1;flex-direction:column;align-items:flex-end;gap:0;font-size:.75rem}
     .drWhy{flex-direction:row;flex-wrap:wrap;gap:0 var(--sp3)}.drTeam{margin-bottom:var(--sp5)}
+    .kClock{grid-template-columns:repeat(2,minmax(0,1fr))}.kClock>div:last-child{grid-column:1/-1}.kAltR{grid-template-columns:minmax(0,1fr) auto;padding:var(--sp3)}.kAltR .drTc{grid-column:1/-1;grid-row:2}#keepersPane .drTeam{margin:var(--sp4) 0 0}#keepersPane select{font-size:16px !important}
     #draftPane input,#draftPane select,#draftPane textarea{font-size:16px !important}
   }
 </style>
@@ -2722,7 +2731,7 @@ const GLOSS_ALIAS={'Projected pts':'Projected','Projected PPG':'Projected','Net'
 const infoFor=t=>{ const k=String(t||'').trim(); return GLOSS_MAP[k]||GLOSS_MAP[GLOSS_ALIAS[k]]||null; };
 const ib=term=>{ const t=infoFor(term)||term; return `<span class="ib" role="button" tabindex="0" data-info="${esc(t)}" aria-label="What is ${esc(term)}?">ⓘ</span>`; };
 function addHeaderInfo(root){
-  root.querySelectorAll('thead th').forEach(h=>{ if(h.querySelector('.ib')||h.closest('#drTbl')) return; const txt=h.textContent.trim(); const t=infoFor(h.dataset.gloss||txt)||h.getAttribute('title'); if(!t) return;
+  root.querySelectorAll('thead th').forEach(h=>{ if(h.querySelector('.ib')||h.closest('#drTbl,#kTbl')) return; const txt=h.textContent.trim(); const t=infoFor(h.dataset.gloss||txt)||h.getAttribute('title'); if(!t) return;
     h.insertAdjacentHTML('beforeend',' '+`<span class="ib" role="button" tabindex="0" data-info="${esc(t)}" aria-label="What is ${esc(txt)}?">ⓘ</span>`); h.removeAttribute('title'); });
 }
 (function(){
@@ -5552,15 +5561,23 @@ function injNow(e,rd){
 const injTagsNow=h=>(h.injury_tags||[]).filter(t=>!RD||RD.preseason||!/^returning/.test(t));       // "still out at the end of last season" only says something before the season
 /* Once a draft is over the tab moves on to the next one: ESPN has no board for it yet, so the order, the keepers and next season's numbers are projected until it does.
    Order: worst record first, the rule of the last three drafts. */
+/* Rosters as they stand once agreed trades still in review go through: week_plan.json marks who leaves ("until") and who arrives ("from"). The newer of the two files has the rosters. */
+function settled(teams){
+  if(!W||!W.teams) return {teams}; const wk=new Map(W.teams.map(t=>[t.abbrev,t.roster||[]])), newer=Date.parse(W.generated)>Date.parse(DR0&&DR.generated||0), moved={in:[],out:[]};
+  return {moved,teams:teams.map(t=>{ const l=wk.get(t.abbrev); if(!l||!l.length) return t; const come=l.filter(p=>p.from&&!p.until), go=new Set(l.filter(p=>p.until&&!come.some(c=>c.id===p.id)).map(p=>String(p.id)));
+    const base=(newer?l.filter(p=>!p.from).map(p=>({id:p.id,name:p.name,slot:p.slot})):t.roster), here=new Set(base.map(r=>String(r.id)));
+    if(t.id===DR.my_id&&W.pending_trades&&W.pending_trades.length){ moved.in=come.map(p=>String(p.id)); moved.out=[...go].filter(id=>here.has(id)); }
+    return {...t,roster:base.filter(r=>!go.has(String(r.id))).concat(come.filter(p=>!here.has(String(p.id))).map(p=>({id:p.id,name:p.name,slot:p.slot})))}; })};
+}
 function nextDraft(){
   if(!DR||DR.practice||!DR0||!DR0.drafted||Date.now()-DR0.date_ms<3*864e5||(ROOM&&!ROOM.doc.practice&&Date.now()-ROOM.seen<ROOM_KEEP)) return null;
   const rank=ODDS&&ODDS.teams?ODDS.teams.slice().sort((a,b)=>a.exp_wins-b.exp_wins||a.pf-b.pf).map(t=>t.id):[], ids=DR.teams.map(t=>t.id);
   const order=rank.length===ids.length&&ids.every(i=>rank.includes(i))?rank:ids, N=order.length, rounds=Math.max(...DR0.picks.map(x=>x.r));
-  return {...DR,season:DR.season+1,next:true,draft:{...DR0,date_ms:null,keeper_deadline_ms:null,keepers_now:DR0.keepers_future??5,drafted:false,in_progress:false,trades:DR0.trades_next||[],
+  return {...DR,...settled(DR.teams),season:DR.season+1,next:true,draft:{...DR0,date_ms:null,keeper_deadline_ms:null,keepers_now:DR0.keepers_future??5,drafted:false,in_progress:false,trades:DR0.trades_next||[],
     picks:Array.from({length:rounds*N},(_,i)=>{ const k=Math.floor(i/N); return {n:i+1,r:k+1,team:order[k%2?N-1-i%N:i%N],player:null,keeper:false}; })}};
 }
 /* next season's breakout and bust chance, from this season so far (research/breakout_next.py); blank when there is none */
-let BKN=null; fetch('breakout_next.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(x=>{ if(x&&x.p){ BKN=x; if(DR&&activeView()==='draft') setView('draft'); } }).catch(()=>{});
+let BKN=null; fetch('breakout_next.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(x=>{ if(x&&x.p){ BKN=x; if(DR&&['draft','keepers'].includes(activeView())) setView(activeView()); } }).catch(()=>{});
 /* a player as he should be next October */
 function nextYear(p,e,rd){
   const h=p.hub, t=h&&h.trajectory, start=`${DR.season-1}-09`, kh=h&&h.asset_kh, hz=Math.min(HZ,9);
@@ -5829,7 +5846,7 @@ let dTagFilter='all';
    mark by mark, the later change winning (tagMerge, also in src/worker.js). Marks made before syncing existed have no time: those of two devices are added together. */
 let TG_SYNC={busy:false,again:false,at:0,ok:null,timer:null};
 function tagsRaw(){ let j=null; try{ j=JSON.parse(localStorage.getItem('draftTags')||'null'); }catch(e){}
-  const o={marks:{},custom:{}}; if(!j||!j.marks) return o;
+  const o={marks:{},custom:{},keep:{}}; if(!j||!j.marks) return o; Object.entries(j.keep||{}).forEach(([y,x])=>{ o.keep[y]={ids:(x.ids||[]).map(String),at:x.at||0}; });
   Object.entries(j.marks).forEach(([id,m])=>{ o.marks[id]={t:(m.t||[]).slice().sort(),n:m.n||'',at:m.at||0}; });
   (Array.isArray(j.custom)?j.custom.map(c=>[c.id,c]):Object.entries(j.custom||{})).forEach(([id,c])=>{ o.custom[id]={l:c.l,i:c.i,c:c.c,at:c.at||0,...(c.del?{del:1}:{})}; }); return o; }
 function tagsStore(o){ try{ localStorage.setItem('draftTags',JSON.stringify(o)); }catch(e){} }
@@ -5844,13 +5861,14 @@ function tagMerge(a,b){
   const pick=(x,y)=>{ if(!x||!y) return x||y; if(Math.max(x.at,y.at)>1||!x.t||!y.t) return y.at>x.at?y:x;
     return {t:[...new Set([...x.t,...y.t])].sort(),n:x.n===y.n||!y.n?x.n:(!x.n?y.n:(x.n.includes(y.n)?x.n:(y.n.includes(x.n)?y.n:`${x.n} / ${y.n}`.slice(0,400)))),at:1}; };
   const all=k=>Object.fromEntries([...new Set([...Object.keys(a[k]),...Object.keys(b[k])])].sort().map(id=>[id,pick(a[k][id],b[k][id])]));
-  return {marks:all('marks'),custom:all('custom')};
+  const keep={}; [a.keep||{},b.keep||{}].forEach(k=>Object.keys(k).sort().forEach(y=>{ if(!keep[y]||k[y].at>keep[y].at) keep[y]=k[y]; }));      // my keepers, one entry per draft: the later change wins
+  return {marks:all('marks'),custom:all('custom'),keep};
 }
 async function tagsSync(force){
   if(TG_SYNC.busy){ TG_SYNC.again=TG_SYNC.again||force; return; } if(!force&&Date.now()-TG_SYNC.at<15000) return;
   TG_SYNC.busy=true; TG_SYNC.at=Date.now(); const was=TG_SYNC.ok;
   try{ const x=await fetch('/api/draft-tags',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({doc:tagsRaw()})}); if(!x.ok) throw 0; const j=await x.json();
-    const seen=()=>JSON.stringify(tagsLoad()), before=seen(); tagsStore(tagMerge(tagsRaw(),j.doc)); TG_SYNC.ok=true;
+    const seen=()=>JSON.stringify([tagsLoad(),tagsRaw().keep]), before=seen(); tagsStore(tagMerge(tagsRaw(),j.doc)); TG_SYNC.ok=true;
     if(seen()!==before) tgRefreshSoon(); }catch(e){ TG_SYNC.ok=false; }
   TG_SYNC.busy=false; if(was!==TG_SYNC.ok){ const el=document.getElementById('tgSt'); if(el) el.textContent=tagsStat(); }
   if(TG_SYNC.again){ TG_SYNC.again=false; tagsSync(true); }
@@ -5859,7 +5877,7 @@ const tagsStat=()=>TG_SYNC.ok===false?'Not synced right now. Your changes are sa
 function tgRefreshSoon(){ const a=document.activeElement; if(a&&/^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName)&&a.type!=='checkbox'&&a.closest('#draftPane,#playerCard')){ a.addEventListener('blur',()=>setTimeout(tgRefresh,50),{once:true}); return; } tgRefresh(); }
 setTimeout(()=>tagsSync(true),1500);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) tagsSync(false); }); window.addEventListener('online',()=>tagsSync(true));
-setInterval(()=>{ if(!document.hidden&&activeView()==='draft') tagsSync(false); },30000);
+setInterval(()=>{ if(!document.hidden&&['draft','keepers'].includes(activeView())) tagsSync(false); },30000);
 const tagDefs=(t)=>DTAG_DEFAULT.concat((t||tagsLoad()).custom);
 function tagChips(pid){
   const T=tagsLoad(), m=T.marks[pid]; if(!m||(!(m.t||[]).length&&!m.n)) return '';
@@ -5886,6 +5904,7 @@ function tgRefresh(){
   const pcEl=document.getElementById('playerCard');
   if(pcEl&&pcEl.classList.contains('open')&&PC_OPEN){ const scroll=pcEl.querySelector('.pcPanel').scrollTop; openPlayerCard(PC_OPEN,false); pcEl.querySelector('.pcPanel').scrollTop=scroll; }
   const dp=document.getElementById('draftPane'); if(dp&&dp.style.display!=='none'&&DR) renderDraft();
+  if(activeView()==='keepers'&&DR) renderKeepers();
 }
 function tgChange(e){
     const cb=e.target.closest('.tgcb'); if(cb){ const T=tagsLoad(), m=T.marks[cb.dataset.pid]||{t:[],n:''}; m.t=(m.t||[]).filter(x=>x!==cb.dataset.tag); if(cb.checked) m.t.push(cb.dataset.tag); if(!m.t.length&&!m.n) delete T.marks[cb.dataset.pid]; else T.marks[cb.dataset.pid]=m; tagsSave(T); tgRefresh(); return; }
@@ -5898,6 +5917,12 @@ function injDotHtml(p){
   const tip=`Injury risk: ${INJL5[h.injury_tier]} vs other regulars (24+ min a game)${h.injury_p!=null?` · about ${(h.injury_p*100).toFixed(0)}% chance of being listed out with an injury or illness in 20%+ of the season's games`:''}${(h.injury_health_missed!=null?h.injury_health_missed:h.injury_missed)!=null?`, roughly ${h.injury_health_missed!=null?h.injury_health_missed:h.injury_missed} games`:''}${injTagsNow(h).length?' · '+injTagsNow(h).join('; '):''}`;
   return `<span class="injDot t${h.injury_tier}" style="margin-left:0;width:9px;height:9px" role="img" aria-label="${esc(tip)}" title="${esc(tip)}"></span>`;
 }
+
+const dNba=p=>p.hub&&/^c\d+$/.test(p.hub.id)?p.hub.id.slice(1):null;
+const dDay=d=>new Date(d+'T12:00:00').toLocaleDateString([],{month:'short',day:'numeric'});
+const dInjTag=p=>!p.status||p.status==='ACTIVE'?'':`<span class="tag t-warn" title="${esc([p.injWhat,p.back?'expected back '+dDay(p.back):''].filter(Boolean).join(', '))}">${esc(stTxt(p.status))}${p.back&&p.status!=='DAY_TO_DAY'?', back '+dDay(p.back):''}</span>`;
+const dNewsTag=p=>{ const b=draftNews(p.id).big; return b?`<span class="tag t-neutral" title="${esc(b.h)}">${b.k}</span>`:''; };
+function dNewsHtml(p){ const nw=draftNews(p.id).l; return `<div class="drNews"><b>News</b>${nw.length?nw.map(x=>`<div>${x.u?`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.h)}</a>`:esc(x.h)}<em>${esc(x.src)}, ${newsAgo(x.t)}</em>${x.s&&x.k?`<p>${esc(x.s)}</p>`:''}</div>`).join(''):`<div>${NEWS?'Nothing beyond game recaps lately.':'Loading'}</div>`}</div>`; }
 
 /* a practice room has its own board: the league's draft data is swapped out only while the tab draws */
 function renderDraft(){ const real=DR; if(roomPractice()) DR=ROOM.dr; else DR=nextDraft()||DR; try{ drawDraft(); }finally{ DR=real; } }
@@ -5923,11 +5948,9 @@ function drawDraft(){
     if(k==='inj'){ const h=p.hub; return h&&h.injury_p!=null?h.injury_p:(h&&h.injury_tier!=null?h.injury_tier/5:null); } return p[k]; };
   const low=['adp','left','rk','mkt'].includes(dsort.k);       // for ranks, best first means smallest first
   rows.sort((a,b)=>{ const x=val(a), y=val(b); if(x==null||y==null) return x==null&&y==null?b.score-a.score:(x==null?1:-1); if(typeof x==='string') return dsort.asc?x.localeCompare(y):y.localeCompare(x); return (dsort.asc!==low?x-y:y-x)||(dsort.k==='left'?(dsort.asc?-1:1)*((a.edp||999)-(b.edp||999)):0)||b.score-a.score; });
-  const nbaOf=p=>p.hub&&/^c\d+$/.test(p.hub.id)?p.hub.id.slice(1):null;
+  const nbaOf=dNba;
   const pct=v=>v>=0.97?'&gt;97%':(v<=0.03?'&lt;3%':Math.round(v*100)+'%'), left=p=>gone.has(p.id)?null:p.left, edp=p=>p.edp!=null&&p.edp<=PI.total?p.edp:null;
-  const day=d=>new Date(d+'T12:00:00').toLocaleDateString([],{month:'short',day:'numeric'});
-  const injTag=p=>!p.status||p.status==='ACTIVE'?'':`<span class="tag t-warn" title="${esc([p.injWhat,p.back?'expected back '+day(p.back):''].filter(Boolean).join(', '))}">${esc(stTxt(p.status))}${p.back&&p.status!=='DAY_TO_DAY'?', back '+day(p.back):''}</span>`;
-  const nws=p=>{ const b=draftNews(p.id).big; return b?`<span class="tag t-neutral" title="${esc(b.h)}">${b.k}</span>`:''; };
+  const injTag=dInjTag, nws=dNewsTag;
   const tags=p=>[p.kind==='prospect'?'<span class="tag t-intl">Rookie</span>':'',injTag(p),!gone.has(p.id)&&p.kb?`<span class="tag t-${p.kb==='bargain'?'good':'caution'}">Keeper ${p.kb}</span>`:'',gone.has(p.id)?`<span class="tag">${esc(gone.get(p.id).tag)}</span>`:'',nws(p)].filter(Boolean).join(' ')+tagChips(p.id);
   const num=(v,d=0)=>v==null?'—':Number(v).toFixed(d), sgn=v=>(v>0?'+':(v<-0.5?'−':''))+Math.abs(v).toFixed(0);
   const planTxt=p=>p.plan==null?'—':(p.plan>-0.5?'Best':'−'+Math.abs(p.plan).toFixed(0));
@@ -5984,8 +6007,8 @@ function drawDraft(){
       <div class="tcBtnsR">${manualN?`<button class="btn" id="dReset" type="button">Clear my ${manualN} mark${manualN===1?'':'s'}</button>`:''}<button type="button" class="btn primary" id="dFDone">Show ${rows.length} player${rows.length===1?'':'s'}</button></div></div></div>`;
   const factsNext=p=>[['Tier',p.tier?`${p.tier}, ${M.tierLeft.get(p.tier)||0} left`:'—'],['Next season',num(p.lv,1)],['Year after',num(p.after,1)],['DELCO now',num(p.now,1)],['Average so far',num(p.savg,1)],['ESPN',num(p.espn,1)],['Games',num(p.av*82)],['EDP',num(edp(p))],['ESPN draft trend',adpTrend(p)],['VOR',num(p.vor)],['Keeper value',p.asset?num(p.asset):'—'],['Dynasty market',p.mkt!=null?'#'+p.mkt:'—'],['Breakout chance',odd(p.bkt)],['Bust chance',odd(p.bst)],['Injury risk',p.hub&&p.hub.injury_tier!=null?INJL5[p.hub.injury_tier]:'—']];
   const facts=p=>[['Tier',p.tier?`${p.tier}, ${M.tierLeft.get(p.tier)||0} left`:'—'],['DELCO',num(p.ours,1)],['ESPN',num(p.espn,1)],['Games',num(p.av*82)],['Playoffs',hasPo(p)?`${p.po} games, ${p.pt} title week`:'—'],['Week 1',p.g1==null?'—':p.g1+' games'],['EDP',num(edp(p))],['ESPN ADP',num(p.adp,1)],['ESPN draft trend',adpTrend(p)],['Redraft rank',p.rk||'—'],['VOR',num(p.vor)],['Keeper value',p.asset?num(p.asset):'—'],['Dynasty market',p.mkt!=null?'#'+p.mkt:'—'],['Breakout chance',odd(p.bkt)],['Bust chance',odd(p.bst)],['Injury risk',p.hub&&p.hub.injury_tier!=null?INJL5[p.hub.injury_tier]:'—'],...(p.status&&p.status!=='ACTIVE'&&p.injWhat?[['Injury',esc(p.injWhat)]]:[])];
-  const detail=p=>{ const G=gone.get(p.id), man=G&&G.manual, nw=draftNews(p.id).l; return `<div class="drFacts">${(nx?factsNext:facts)(p).map(([l,v])=>`<div><span>${l}</span><b>${v}</b></div>`).join('')}</div>
-    <div class="drNews"><b>News</b>${nw.length?nw.map(x=>`<div>${x.u?`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.h)}</a>`:esc(x.h)}<em>${esc(x.src)}, ${newsAgo(x.t)}</em>${x.s&&x.k?`<p>${esc(x.s)}</p>`:''}</div>`).join(''):`<div>${NEWS?'Nothing beyond game recaps lately.':'Loading'}</div>`}</div>
+  const detail=p=>{ const G=gone.get(p.id), man=G&&G.manual; return `<div class="drFacts">${(nx?factsNext:facts)(p).map(([l,v])=>`<div><span>${l}</span><b>${v}</b></div>`).join('')}</div>
+    ${dNewsHtml(p)}
     ${live||(G&&!man)?'':`<div class="drMark">${man?`<button class="btn" type="button" data-mk="clear" data-id="${p.id}">Put him back</button>`:`<button class="btn tonal" type="button" data-mk="mine" data-id="${p.id}">I drafted him</button><button class="btn" type="button" data-mk="other" data-id="${p.id}">Someone else did</button>`}</div>`}${tagEditor(p)}`; };
   const shown=rows.slice(0,dLimit), KEY={tier:p=>[p.tier,'Tier'],score:p=>[num(p.score),'Score'],fit:p=>[sgn(p.fit),'Lineup'],dyn:p=>[sgn(p.dyn),'Keepers'],lv:p=>[num(p.lv,1),nx?'Next season':'Proj PPG'],adp:p=>[edp(p),'EDP'],left:p=>[left(p)==null?null:pct(left(p)),'Lasts'],av:p=>[num(p.av*82),'Games'],pt:p=>[hasPo(p)?p.pt:null,'Title week'],po:p=>[hasPo(p)?p.po:null,'Playoffs'],g1:p=>[p.g1,'Week 1'],asset:p=>[p.asset?num(p.asset):null,'Keeper value'],mkt:p=>[p.mkt!=null?'#'+p.mkt:null,'Market'],rk:p=>[p.rk?'#'+p.rk:null,'Redraft'],vor:p=>[num(p.vor),'VOR'],inj:p=>[p.hub&&p.hub.injury_p!=null?(p.hub.injury_p*100).toFixed(0)+'%':null,'Injury risk'],bkt:p=>[p.bkt!=null?(p.bkt*100).toFixed(0)+'%':null,'Breakout'],bst:p=>[p.bst!=null?(p.bst*100).toFixed(0)+'%':null,'Bust'],age:p=>[p.age!=null?num(p.age,1):null,'Age']};
   const more=rows.length>dLimit?`<button id="dMore" class="btn drMore" type="button">Show more (${rows.length-dLimit} left)</button>`:'', none='<div class="drNone">No players match</div>';
@@ -6028,12 +6051,12 @@ function krng(seed){ let a=seed>>>0; return ()=>{ a=(a+0x6D2B79F5)|0; let t=Math
    Compares SETS of keepers for the draft the Draft tab is showing (nextDraft: its order, keeper count, next season's numbers, league odds and score). Everyone not kept goes back into the
    pool. For each set the draft is played out: the other owners pick as in the Draft tab's odds, I pick by its score.
      season = points over a streamer from the best lineup each night, keepers plus those picks      later = keeper value of the best five of them in the seasons after that one
-     total  = season + w x 73 x later
+     total  = season + w x 73 x later      (w = the Draft tab's keeper weight for early picks)
    Every set meets the same luck (noise belongs to the player and the run), so the gaps between sets are steadier than the totals.
    Replaying past keeper choices (research/keeper_choice_study.py) could not tell the ways of weighing the two apart. */
-let kSel=null, kW=null, kCache={sig:'',res:null}, kK=null, kRun=0;
+let kAlt=[], kSwap=null, kOpen=null, kCache={sig:'',res:null}, kK=null, kRun=0;
 const KRUNS=120, KNIGHTS=60, KBLOCKS=6, KPICKS=6; let kSalt=0;
-const kKey=()=>'keepSel'+DR.season, kSig=S=>S.map(p=>p.id).sort().join(','), kLater=l=>l.map(p=>p.later||0).sort((a,b)=>b-a).slice(0,5).reduce((a,b)=>a+b,0);
+const kSig=S=>S.map(p=>p.id).sort().join(','), kLater=l=>l.map(p=>p.later||0).sort((a,b)=>b-a).slice(0,5).reduce((a,b)=>a+b,0);
 function kSeed(id,n){ let h=2166136261^n; for(const c of String(id)) h=Math.imul(h^c.charCodeAt(0),16777619); return Math.imul(h^(h>>>15),2246822519); }
 const kLuck=new Map();
 function kNoise(id){ if(!kLuck.has(id)){ const a=krng(kSeed(id,1+kSalt)), b=krng(kSeed(id,1e4+kSalt)), u=[];
@@ -6073,7 +6096,7 @@ function kDraftSim(M,S,sched){
 }
 function kCombos(arr,k){ const out=[]; const go=(st,cur)=>{ if(cur.length===k){ out.push(cur.slice()); return; } for(let i=st;i<arr.length;i++){ cur.push(arr[i]); go(i+1,cur); cur.pop(); } }; go(0,[]); return out; }
 const kTotal=(x,w)=>x.sim.season+w*73*x.sim.later;
-/* The sets worth playing out: the best on paper at several weights, so moving the slider does not need a new search. */
+/* The sets worth playing out: the best on paper at several weights, so the best for next season alone and for later years are among them. */
 async function kCompute(M,K,forced,alive){
   const roster=DR.teams.find(t=>t.id===DR.my_id).roster.map(r=>M.all.get(String(r.id))).filter(Boolean), sched=draftSchedule(), real=DR;
   const own=p=>73*(Math.max(0,p.lv-DSTREAM)*p.av+0.4*(p.later||0)), cand=roster.slice().sort((a,b)=>own(b)-own(a)).slice(0,Math.max(K+5,10));
@@ -6091,55 +6114,77 @@ function kBack(M,S,roster,next,sched){
   ask(S,roster.filter(p=>!S.includes(p))); S.forEach(p=>ask(S.filter(x=>x!==p).concat(next?[next]:[]),[p]));
   return {T,out};
 }
+/* My five live with the draft tags (tagsRaw().keep, one entry per draft), so they are the same on every device. None saved = the best five found. Trying another keeper count is not saved. */
+const kPicks=(K,now)=>K!==now?kAlt:((tagsRaw().keep[DR.season]||{}).ids||[]);
+function kStore(ids,K,now){ kSwap=null; if(K!==now) kAlt=ids; else { const o=tagsRaw(); o.keep[DR.season]={ids:ids.slice(),at:Date.now()}; tagsStore(o); clearTimeout(TG_SYNC.timer); TG_SYNC.timer=setTimeout(()=>tagsSync(true),500); } }
 function renderKeepers(){ const real=DR; DR=nextDraft()||DR; try{ drawKeepers(); }finally{ DR=real; } }
 function drawKeepers(){
+  if(!NEWS&&!NEWS_P) loadNews().then(j=>{ if(j&&activeView()==='keepers') renderKeepers(); });
   const pane=document.getElementById('keepersPane'), now=DR.draft.keepers_now??5, K=kK||now, run=++kRun, view=K===now?DR:{...DR,draft:{...DR.draft,keepers_now:K}};
-  if(kW===null) kW=dWEarly;
   const withDR=f=>{ const was=DR; DR=view; try{ return f(); }finally{ DR=was; } };
-  const M=withDR(draftModel), nx=!!view.next, roster=view.teams.find(t=>t.id===view.my_id).roster.map(r=>M.all.get(String(r.id))).filter(Boolean), realKept=M.real?roster.filter(p=>M.kept.get(p.id)===view.my_id):[];
-  if(kSel===null){ try{ kSel=JSON.parse(localStorage.getItem(withDR(kKey))||'[]'); }catch(e){ kSel=[]; } }
-  const sel=(realKept.length?realKept.map(p=>p.id):kSel).filter(id=>roster.some(p=>p.id===id)).slice(0,K), full=sel.length===K, forced=full?sel.map(id=>M.all.get(id)):null;
-  const dl=view.draft.keeper_deadline_ms, left=dl?dl-Date.now():null;
-  const dlTxt=dl?(left>0?`Due ${new Date(dl).toLocaleString([],{weekday:'short',month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})}`:'The deadline has passed'):'';
-  const head=`<div class="kTop"><h2 class="todayH">${view.season-1} keepers</h2>${M.real?'':'<span class="tag t-caution">Order and other keepers projected</span>'}</div>${dlTxt?`<div class="hint" style="margin:0 0 .8rem">${dlTxt}</div>`:''}`;
-  const sig=[view.season,K,M.kept.size,M.real,view.generated,RD&&RD.generated,D&&D.generated,HZ,dWEarly,dWLate,dDynPicks,!!DM,!!ODDS,!!RD,sel.length===K?sel.slice().sort().join():''].join('|');
-  const show=res=>withDR(()=>kShow(pane,{M,K,now,nx,roster,sel,full,realKept,head,res}));
+  const M=withDR(draftModel), me=view.my_id, roster=view.teams.find(t=>t.id===me).roster.map(r=>M.all.get(String(r.id))).filter(Boolean), realKept=M.real?roster.filter(p=>M.kept.get(p.id)===me):[];
+  const sel=(realKept.length?realKept.map(p=>p.id):withDR(()=>kPicks(K,now))).filter(id=>roster.some(p=>p.id===id)).slice(0,K), full=sel.length===K;
+  const sig=[view.season,K,[...M.kept].map(x=>x.join(':')).join(),roster.map(p=>p.id).join(),M.real,view.generated,RD&&RD.generated,D&&D.generated,HZ,dWEarly,dWLate,dDynPicks,!!DM,draftOrderSig(view)].join('|');
+  const show=res=>withDR(()=>{ res.chosen.forEach(x=>{ x.S=x.S.map(p=>M.all.get(p.id)); });       // every draw has fresh player objects
+    if(full){ const S=sel.map(id=>M.all.get(id)), k=kSig(S); if(!res.chosen.some(x=>kSig(x.S)===k)) res.chosen.push({S,sim:kDraftSim(M,S,res.sched)}); }
+    kShow(pane,{M,K,now,view,roster,sel,full,realKept,res}); });
   if(kCache.sig===sig){ show(kCache.res); return; }
-  pane.innerHTML=head+'<div class="hint" style="padding:1rem 0">Playing out drafts for each set of keepers…</div>';
-  const was=DR; DR=view; let job; try{ job=kCompute(M,K,forced,()=>run===kRun&&activeView()==='keepers'); }finally{ DR=was; }
+  if(!pane.querySelector('.kList')) pane.innerHTML=`<h2 class="pgT drTitle">${view.season-1} keepers</h2><div class="hint" style="padding:1rem 0">Playing out drafts for each set of keepers…</div>`;
+  const was=DR; DR=view; let job; try{ job=kCompute(M,K,null,()=>run===kRun&&activeView()==='keepers'); }finally{ DR=was; }
   job.then(res=>{ if(res&&run===kRun){ kCache={sig,res}; show(res); } });
 }
+const draftOrderSig=v=>v.draft.picks.slice(0,v.teams.length).map(x=>x.team).join('.')+JSON.stringify(v.draft.trades||[]);
 function kShow(pane,o){
-  const {M,K,roster,sel,full,realKept,head,res}=o, by=w=>res.chosen.slice().sort((a,b)=>kTotal(b,w)-kTotal(a,w)), list=by(kW), best=list[0], key=full?sel.slice().sort().join(','):'';
-  const active=(full&&list.find(x=>kSig(x.S)===key))||best, inSet=new Set(active.S.map(p=>p.id)), ticked=sel.length?new Set(sel):inSet, alt=list.find(x=>x!==active), next=alt&&alt.S.find(p=>!inSet.has(p.id));
-  const B=active.back||(active.back=kBack(M,active.S,roster,next,res.sched)), num=(v,d=0)=>v==null||!isFinite(v)?'<span class="hint">—</span>':Number(v).toFixed(d), sg=v=>`${v>=0.5?'+':v<=-0.5?'−':''}${Math.abs(v).toFixed(0)}`;
-  const pc1=v=>v==null?'—':v<0.03?'&lt;3%':Math.round(v*100)+'%', names=S=>S.slice().sort((a,b)=>b.lv-a.lv).map(p=>esc(p.name)).join(', '), H=t=>`<h3 class="kH">${t}</h3>`;
-  const rows=roster.slice().sort((a,b)=>inSet.has(b.id)-inSet.has(a.id)||(b.asset5||0)-(a.asset5||0)).map(p=>{ const b=B.out.get(p.id)||{};
-    return `<tr class="${inSet.has(p.id)?'kSel':''}"><td class="cbc"><input type="checkbox" class="kcb" aria-label="Keep ${esc(p.name)}" data-id="${p.id}" ${ticked.has(p.id)?'checked':''} ${realKept.length||(ticked.size>=K&&!ticked.has(p.id))?'disabled':''}/></td>
-      <td style="text-align:left">${pc(p.name)} <span class="hint">${esc(p.team)}</span></td><td class="num">${num(p.age,1)}</td><td>${esc(p.pos||'')}</td><td class="num">${num(p.lv,1)}</td><td class="num">${num(p.after,1)}</td>
-      <td class="num">${num(p.av*82)}</td><td class="num">${num(p.asset5)}</td><td class="num">${num(b.edp)}</td>${B.T.map((_,i)=>`<td class="num">${b.at?pc1(b.at[i]):'—'}</td>`).join('')}</tr>`; }).join('');
-  const setRow=(x,i)=>`<tr class="${x===active?'kSel':''}"><td class="num">${i+1}</td><td style="text-align:left;white-space:normal">${names(x.S)}${x===active&&full?' <span class="tag">Yours</span>':''}</td>
-      <td class="num">${x===best?'Best':sg(x.sim.season-best.sim.season)}</td><td class="num">${x===best?'Best':sg(x.sim.later-best.sim.later)}</td><td class="num"><b>${x===best?'—':sg(kTotal(x,kW)-kTotal(best,kW))}</b></td></tr>`;
-  const shown=list.slice(0,8); if(!shown.includes(active)) shown.push(active);
-  const n0=by(0)[0], l0=res.chosen.slice().sort((a,b)=>b.sim.later-a.sim.later)[0], turns=res.sched.filter(x=>x.team===DR.my_id).slice(0,active.sim.top.length);
-  const ks=[...new Set([3,5,o.now])].sort((a,b)=>a-b);
-  pane.innerHTML=`${head}
-    <div class="controls" style="gap:1rem"><label class="kbox" style="gap:.5rem"><span>Keepers per team</span><select id="kK">${ks.map(n=>`<option value="${n}" ${n===K?'selected':''}>${n}</option>`).join('')}</select></label>
-      <label class="kbox" style="gap:.5rem;flex:1;min-width:220px"><span>Next season</span><input type="range" id="kW" aria-label="Next season against later years" min="0" max="0.8" step="0.05" value="${kW}" style="flex:1"/><span>Later years</span></label>
-      ${sel.length&&!realKept.length?'<button class="dbtn" id="kReset" type="button">Use the best set</button>':''}</div>
-    ${sel.length&&!full&&!realKept.length?`<div class="legend keep" style="margin:0 0 1rem">${sel.length} of ${K} ticked. Tick ${K-sel.length} more to compare your set.</div>`:''}
-    ${H(`Your roster: tick ${K} to keep`)}
-    <div class="tablewrap" style="margin-bottom:1.2rem"><table class="kTbl"><thead><tr><th class="cbh">Keep</th><th style="text-align:left">Player</th><th>Age</th><th style="text-align:left">Pos</th><th>${o.nx?'Next season':'PPG'}</th><th>Year after</th><th>Games</th><th>Keeper value</th><th>EDP</th>${B.T.map(g=>`<th>Back at ${g.t}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
-    ${H('Best sets, after the draft')}
-    <div class="tablewrap" style="margin-bottom:1rem"><table><thead><tr><th>Rank</th><th style="text-align:left">Keepers</th><th>Season points</th><th>Later keeper value</th><th>Overall</th></tr></thead><tbody>${shown.map(x=>setRow(x,list.indexOf(x))).join('')}</tbody></table></div>
-    <div class="irBox"><div class="kSens"><b>Best for next season:</b> ${names(n0.S)}</div><div class="kSens"><b>Best for later years:</b> ${names(l0.S)}</div></div>
-    ${turns.length?`${H('Who you would likely draft')}<div class="irBox"><div class="kDraft">${active.sim.top.map((t,i)=>`<div><b>${turns[i].k}.${turns[i].pos}</b> ${t.map(x=>`${esc(x.name)} <span class="hint">${Math.round(x.pct*100)}%</span>`).join(', ')}</div>`).join('')}</div></div>`:''}`;
-  const store=v=>{ kSel=v; try{ v.length?localStorage.setItem(key0,JSON.stringify(v)):localStorage.removeItem(key0); }catch(_){} renderKeepers(); }, key0=kKey();
-  document.getElementById('kK').addEventListener('change',e=>{ kK=+e.target.value; store([]); });
-  document.getElementById('kW').addEventListener('change',e=>{ kW=+e.target.value; renderKeepers(); });
-  const rs=document.getElementById('kReset'); if(rs) rs.addEventListener('click',()=>store([]));
-  pane.querySelectorAll('.kcb').forEach(cb=>cb.addEventListener('change',e=>{ const cur=(sel.length?sel:active.S.map(p=>p.id)).filter(id=>id!==e.target.dataset.id); if(e.target.checked){ if(cur.length>=K){ e.target.checked=false; return; } cur.push(e.target.dataset.id); } store(cur); }));
-  mobileTables(pane);
+  const {M,K,now,view,roster,sel,full,realKept,res}=o, w=dWEarly, me=DR.my_id, phone=isMobile(), done=realKept.length>0;
+  const list=res.chosen.slice().sort((a,b)=>kTotal(b,w)-kTotal(a,w)), best=list[0], key=full?sel.slice().sort().join(','):'', active=(full&&list.find(x=>kSig(x.S)===key))||best;
+  const editing=sel.length>0&&!full&&!done, custom=active!==best&&full, keep=new Set(sel.length?sel:active.S.map(p=>p.id)), has=(S,p)=>S.some(x=>x.id===p.id), minus=(A,B)=>A.filter(p=>!has(B,p)).sort((a,b)=>b.lv-a.lv);
+  const alt=list.find(x=>x!==active), nextIn=alt&&minus(alt.S,active.S)[0], B=active.back||(active.back=kBack(M,active.S,roster,nextIn,res.sched));
+  const num=(v,d=0)=>v==null||!isFinite(v)?'—':Number(v).toFixed(d), sg=v=>`<b class="${v>=0.5?'up':v<=-0.5?'dn':''}">${v>=0.5?'+':v<=-0.5?'−':''}${Math.abs(v).toFixed(0)}</b>`, pct=v=>v==null?'—':v>=0.97?'&gt;97%':v<=0.03?'&lt;3%':Math.round(v*100)+'%', odd=v=>v==null?'—':v<0.01?'&lt;1%':Math.round(v*100)+'%';
+  const nm=l=>l.map(p=>pc(p.name)).join(' and '), dS=x=>x.sim.season-active.sim.season, dL=x=>x.sim.later-active.sim.later, diff=x=>`<span>${sg(dS(x))} points next season</span><span>${sg(dL(x))} keeper value later</span>`;
+  // ---- how settled is it: a projected gap under 100 points has been a coin flip here, 200-300 right about 62% of the time (tier_study.py)
+  const gap=alt?kTotal(active,w)-kTotal(alt,w):null, lastIn=alt?minus(active.S,alt.S):[], close=gap==null?'':gap<100?'Toss-up':gap<300?'Close':'Clear';
+  const strip=done?'':custom?`<div class="drClock kClock"><div><span>Next season</span>${sg(active.sim.season-best.sim.season)}<em>points against the best ${K}</em></div><div><span>Later years</span>${sg(active.sim.later-best.sim.later)}<em>keeper value</em></div><div><span>Best ${K} has</span><b>${nm(minus(best.S,active.S))}</b><em>instead of ${nm(minus(active.S,best.S))}</em></div></div>`
+    :editing||!alt?'':`<div class="drClock kClock"><div><span>Last spot</span><b>${nm(lastIn)}</b><em>${lastIn.map(p=>num(p.lv,1)).join(' and ')} a game next season</em></div><div><span>Next in line</span><b>${nm(minus(alt.S,active.S))}</b><em>${minus(alt.S,active.S).map(p=>num(p.lv,1)).join(' and ')} a game next season</em></div><div><span>How close</span><b>${close}</b><em>${(s=>Math.abs(s)<0.5?'Level next season':`${s>0?'+':'−'}${Math.abs(s).toFixed(0)} points next season with ${esc(minus(alt.S,active.S).map(p=>p.name.split(' ').slice(1).join(' ')||p.name).join(' and '))}`)(dS(alt))}</em></div></div>`;
+  const top=f=>res.chosen.slice().sort((a,b)=>f(b)-f(a))[0], n0=top(x=>x.sim.season), l0=top(x=>x.sim.later), nOnly=minus(n0.S,l0.S), lOnly=minus(l0.S,n0.S);
+  const split=!done&&nOnly.length?`<div class="drLine kSplit"><div><span>Best for next season: <b>${nm(nOnly)}</b></span><span>Best for later years: <b>${nm(lOnly)}</b></span></div></div>`:'';
+  // ---- an agreed trade still in review
+  const mv=DR.moved||{}, mIn=(mv.in||[]).map(id=>M.all.get(id)).filter(Boolean), mOut=(mv.out||[]).map(id=>M.all.get(id)).filter(Boolean);
+  const trade=mIn.length||mOut.length?`<div class="drLine kTrade"><b>Agreed trade counted</b><div>${mIn.length?`<span>In: ${mIn.map(p=>pc(p.name)).join(', ')}</span>`:''}${mOut.length?`<span>Out: ${mOut.map(p=>pc(p.name)).join(', ')}</span>`:''}</div></div>`:'';
+  // ---- the roster, in two groups
+  const byVal=(a,b)=>(b.asset5||0)-(a.asset5||0)||b.lv-a.lv, inn=roster.filter(p=>keep.has(p.id)).sort(byVal), out=roster.filter(p=>!keep.has(p.id)).sort((a,b)=>(b===nextIn)-(a===nextIn)||byVal(a,b));
+  const back=(p,i)=>{ const b=B.out.get(p.id); return b&&b.at?b.at[i]:null; }, inj=p=>p.hub&&p.hub.injury_tier!=null?INJL5[p.hub.injury_tier]:'—', tags=p=>[p.kind==='prospect'?'<span class="tag t-intl">Rookie</span>':'',dInjTag(p),!editing&&p===nextIn&&!keep.has(p.id)?'<span class="tag t-neutral">Next in line</span>':'',mIn.includes(p)?'<span class="tag t-neutral">Arriving</span>':'',dNewsTag(p)].filter(Boolean).join(' ');
+  const btn=p=>done?'':keep.has(p.id)?`<button class="btn ghost" type="button" data-kd="${p.id}" aria-label="Let ${esc(p.name)} go">Let go</button>`:`<button class="btn tonal" type="button" data-ka="${p.id}" aria-expanded="${kSwap===p.id}" aria-label="Keep ${esc(p.name)}">Keep</button>`;
+  const swap=p=>kSwap===p.id&&!keep.has(p.id)&&keep.size>=K?`<div class="kSwap"><span>Instead of</span>${inn.map(x=>`<button class="btn" type="button" data-kx="${x.id}" data-for="${p.id}">${esc(x.name)}</button>`).join('')}</div>`:'';
+  const facts=p=>[['Next season',num(p.lv,1)],['Year after',num(p.after,1)],['DELCO now',num(p.now??p.ours,1)],['Average so far',num(p.savg,1)],['Games',num(p.av*82)],['Keeper value',num(p.asset5)],['Best case',p.hub&&p.hub.ceil_asset_k?num(p.hub.ceil_asset_k[5]):'—'],['Dynasty market',p.mkt!=null?'#'+p.mkt:'—'],['Breakout chance',odd(p.bkt)],['Bust chance',odd(p.bst)],['Injury risk',inj(p)],['EDP if let go',num((B.out.get(p.id)||{}).edp)],...B.T.map((g,i)=>[`There at ${g.t}`,pct(back(p,i))])];
+  const detail=p=>`<div class="drFacts">${facts(p).map(([l,v])=>`<div><span>${l}</span><b>${v}</b></div>`).join('')}</div>${dNewsHtml(p)}`;
+  const cols=[['Player'],['PPG','Projected points a game next season'],['After','Projected points a game the year after'],['GP','Games he should play in a full season'],['Value','Keeper value from next season on'],['Brk','Chance of a breakout: 6 or more points a game better'],['Bust','Chance of a bust: 6 or more points a game worse. Only for players at 32 or better'],...B.T.map(g=>[g.t,`Chance he is still there at ${g.t} if you let him go`])], nc=cols.length+(done?0:1);
+  const bk=p=>p.bkt>=0.2?'up':'', bs=p=>p.bst>=0.35?'dn':'', bc=v=>v==null?'':v<0.35?'dn':v>=0.7?'up':'';
+  const groups=[[done?`Kept ${inn.length}`:editing?`Keeping ${inn.length} of ${K}`:`Keeping ${K}`,inn],['Letting go',out]].filter(g=>g[1].length);
+  const body=phone?`<div class="drList kList">${groups.map(([t,l])=>`<div class="drTier"><b>${t}</b></div>`+l.map(p=>`<div class="drRow" data-id="${p.id}"><div class="kRow">${plRow({name:p.name,nba:dNba(p),espn:p.id,team:p.team==='FA'?null:p.team,where:p.team==='FA'?'Free agent':'',pos:p.pos,age:p.age,chips:[' '+tags(p)],stats:[[num(p.asset5),'Value'],[p.bkt>=0.2?odd(p.bkt):null,'Breakout','up'],[p.bst>=0.35?odd(p.bst):null,'Bust','down'],...(keep.has(p.id)?[]:[[back(p,0)==null?null:pct(back(p,0)),`at ${B.T[0]?B.T[0].t:''}`,back(p,0)<0.35?'down':'']])].filter(Boolean),key:{v:num(p.lv,1),l:'Next season'}})}${btn(p)}</div>${swap(p)}${kOpen===p.id?`<div class="drDet">${detail(p)}</div>`:''}</div>`).join('')).join('')}</div>`
+    :`<div class="tablewrap kList"><table id="kTbl"><thead><tr>${cols.map(([t,tip],i)=>`<th ${tip?`title="${esc(tip)}"`:''} class="${i?'num':''}">${t}</th>`).join('')}${done?'':'<th></th>'}</tr></thead><tbody>${groups.map(([t,l])=>`<tr class="drTier"><td colspan="${nc}"><b>${t}</b></td></tr>`+l.map(p=>`<tr data-id="${p.id}" class="${kOpen===p.id?'open':''}"><td><div class="drP">${hsImg(dNba(p),p.id)}<div><div class="drNm">${pc(p.name)} ${injDotHtml(p).replace('<span class="hint">—</span>','')} ${tags(p)}</div><div class="drMeta">${esc(p.team==='FA'?'Free agent':p.team)}, ${esc(p.pos)}${p.age!=null?', '+Math.floor(p.age):''}</div></div></div></td>
+      <td class="num"><b>${num(p.lv,1)}</b></td><td class="num">${num(p.after,1)}</td><td class="num">${num(p.av*82)}</td><td class="num"><b>${num(p.asset5)}</b></td><td class="num"><span class="${bk(p)}">${odd(p.bkt)}</span></td><td class="num"><span class="${bs(p)}">${odd(p.bst)}</span></td>${B.T.map((_,i)=>`<td class="num"><span class="${keep.has(p.id)?'':bc(back(p,i))}">${pct(back(p,i))}</span></td>`).join('')}${done?'':`<td class="num">${btn(p)}</td>`}</tr>${swap(p)?`<tr class="kSwapR"><td colspan="${nc}">${swap(p)}</td></tr>`:''}${kOpen===p.id?`<tr class="drDetR"><td colspan="${nc}">${detail(p)}</td></tr>`:''}`).join('')).join('')}</tbody></table></div>`;
+  // ---- other sets, as the change from mine
+  const others=done||editing?[]:list.filter(x=>x!==active).slice(0,5);
+  const othHtml=others.length?`<h2 class="secT">Other ways to go</h2><div class="kAlts">${others.map(x=>`<div class="kAltR"><div><div class="drNm">${nm(minus(x.S,active.S))}</div><div class="drMeta">instead of ${nm(minus(active.S,x.S))}</div></div><div class="drTc">${diff(x)}</div><button class="btn" type="button" data-ks="${kSig(x.S)}">${x===best?'Use the best':'Try it'}</button></div>`).join('')}</div>`:'';
+  // ---- keeper surplus: not in my five, but better than somebody's fifth
+  const g=keeperGuess(M.all,DR.teams), rivals=done?[]:DR.teams.filter(t=>t.id!==me).map(t=>{ const l=[...M.kept].filter(([,x])=>x===t.id).map(([id])=>M.all.get(id)).filter(Boolean).sort((a,b)=>g.get(b.id)-g.get(a.id)); return {t,low:l[l.length-1]}; }).filter(x=>x.low);
+  const extra=editing?[]:out.map(p=>({p,l:rivals.filter(x=>g.get(p.id)>g.get(x.low.id)).sort((a,b)=>g.get(a.low.id)-g.get(b.low.id))})).filter(x=>x.l.length).slice(0,4);
+  const exHtml=extra.length?`<h2 class="secT">Worth more to another team</h2><div class="drTw">${extra.map(x=>`<div class="drT"><div class="drNm">${pc(x.p.name)} <span>${esc(x.p.team)}, ${esc(x.p.pos)}</span></div><div class="drMeta">Would be a keeper for ${x.l.length===1?'1 team':x.l.length+' teams'}</div><div class="kWho">${x.l.slice(0,3).map(r=>`<span><b>${esc(r.t.abbrev)}</b> over ${esc(r.low.name)}</span>`).join('')}</div>${mIn.includes(x.p)?'':`<button class="btn tonal" type="button" data-kt="${x.p.id}">Find a trade</button>`}</div>`).join('')}</div>`:'';
+  // ---- the team after the draft
+  const turns=res.sched.filter(x=>x.team===me).slice(0,active.sim.top.length), S0=editing?inn:active.S, LU=lineupValue(S0), open=LU.assign.filter(a=>!a.pl).map(a=>a.slot);
+  const teamHtml=`<details class="drTeam" ${phone?'':'open'}><summary><span class="secT">Your team</span><span>${open.length?'Still open: '+open.join(', '):'Lineup full'}</span></summary>${LU.assign.filter(a=>a.pl).map(a=>`<div class="drSlot"><b>${a.slot}</b><span>${pc(a.pl.name)}</span><em>${a.pl.lv.toFixed(1)}</em></div>`).join('')}
+    ${turns.length&&!editing?`<div class="drSub"><b>Likely draft picks</b>${active.sim.top.map((t,i)=>`<div class="kPk"><b>${turns[i].k}.${turns[i].pos}</b><span>${t.slice(0,2).map(x=>`${esc(x.name)} ${Math.round(x.pct*100)}%`).join(', ')}</span></div>`).join('')}</div>`:''}</details>`;
+  const dl=view.draft.keeper_deadline_ms, dlTxt=dl&&!done?(dl>Date.now()?`Due ${new Date(dl).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}`:'The deadline has passed'):'', ks=[...new Set([3,5,now])].sort((a,b)=>a-b);
+  pane.innerHTML=`<h2 class="pgT drTitle">${view.season-1} keepers</h2><div class="drHead"><span class="kHd">${dlTxt?`<span>${dlTxt}</span>`:''}${done?'':`<label>Keepers a team <select id="kK">${ks.map(n=>`<option value="${n}" ${n===K?'selected':''}>${n}</option>`).join('')}</select></label>`}${sel.length&&!done?`<button class="btn" type="button" id="kReset">Use the best ${K}</button>`:''}</span>${M.real?'':'<span class="tag t-caution">Order and other keepers projected</span>'}</div>
+    ${editing?`<div class="legend keep kMsg">Pick ${K-sel.length} more to compare your ${K} with the best.</div>`:strip}
+    <div class="drCols"><div class="drMain">${split}${trade}${body}${phone?teamHtml:''}${othHtml}${exHtml}</div>${phone?'':`<aside>${teamHtml}</aside>`}</div>`;
+  const store=ids=>{ const was=DR; DR=view; try{ kStore(ids,K,now); }finally{ DR=was; } renderKeepers(); }, cur=[...keep], all=(q,f)=>pane.querySelectorAll(q).forEach(b=>b.addEventListener('click',e=>{ e.stopPropagation(); f(b); }));
+  const ke=document.getElementById('kK'); if(ke) ke.addEventListener('change',e=>{ kK=+e.target.value; kAlt=[]; kSwap=null; renderKeepers(); });
+  all('#kReset',()=>store([])); all('[data-kd]',b=>store(cur.filter(id=>id!==b.dataset.kd)));
+  all('[data-ka]',b=>{ const id=b.dataset.ka; if(cur.length<K) store([...cur,id]); else { kSwap=kSwap===id?null:id; renderKeepers(); } });
+  all('[data-kx]',b=>store([...cur.filter(id=>id!==b.dataset.kx),b.dataset.for])); all('[data-ks]',b=>store(b.dataset.ks===kSig(best.S)?[]:b.dataset.ks.split(',')));
+  all('[data-kt]',b=>{ TCC.view='mine'; TCC.sel=null; setView('trades'); setTimeout(()=>tcOpen(+b.dataset.kt,true),50); });
+  pane.querySelectorAll('#kTbl tbody tr[data-id],.kRow>.plr').forEach(el=>el.addEventListener('click',e=>{ if(e.target.closest('.pName,button,a')) return; const id=(el.dataset.id?el:el.closest('.drRow')).dataset.id; kOpen=kOpen===id?null:id; renderKeepers(); }));
 }
 
 let dLimit=60;
@@ -6570,7 +6615,7 @@ async function alertPlanSync(){
   renderStamp();
 }
 fetch('week_plan.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(w=>{
-  if(w&&w.teams){ if(!W||Date.parse(w.generated)>planAt()) W=w; renderStamp(); if(['week','standings','trades','sched','daily','nbatrades'].includes(activeView())) setView(activeView()); if(activeView()==='teams'&&L&&D) renderTeams(); } else throw new Error('no plan');
+  if(w&&w.teams){ if(!W||Date.parse(w.generated)>planAt()) W=w; renderStamp(); if(['week','standings','trades','sched','daily','nbatrades','draft','keepers'].includes(activeView())) setView(activeView()); if(activeView()==='teams'&&L&&D) renderTeams(); } else throw new Error('no plan');
 }).catch(err=>{ const pn=document.getElementById('weekPane'); if(activeView()==='week') pn.innerHTML=`<div class="err" style="padding:1rem">Couldn't load this week's plan (${esc(String(err&&err.message||err))}). <button class="dbtn" id="weekRetry" type="button">Retry</button> <span class="hint">or open Players &gt; Board</span></div>`;
   const rb=document.getElementById('weekRetry'); if(rb) rb.addEventListener('click',()=>location.reload()); });
 const RUN_FIX='<a href="https://github.com/pitchafwa/delegation-hub/actions/workflows/refresh-model.yml" target="_blank" rel="noopener">open the Daily model refresh page on GitHub</a>, tap the grey <b>Run workflow</b> button (right side, above the list of runs), then the green <b>Run workflow</b> button. It takes about 10 minutes and this warning clears on its own. (Refresh plan does not do this.)';

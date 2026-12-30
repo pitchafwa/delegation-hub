@@ -298,7 +298,7 @@ async function draftLive(req, env) {
 
 // POST /api/draft-tags {doc} -> {doc} (2026-12-30): Tommy's draft tags and notes, the same on every device. The device sends what it has, the answer is that merged with the stored copy:
 // mark by mark, the later change wins; marks from before syncing (at 0) are added together. Private (R2 private/draft_tags.json), never in the repo.
-// doc = {marks: {espnId: {t: [tag ids], n: note, at: ms}}, custom: {tagId: {l, i, c, at, del?}}}. dashboard/index.html has the same tagMerge.
+// doc = {marks: {espnId: {t: [tag ids], n: note, at: ms}}, custom: {tagId: {l, i, c, at, del?}}, keep: {season: {ids, at}}} (keep = the Keepers tab's picks, later change wins). dashboard/index.html has the same tagMerge.
 const TAGS_KEY = 'private/draft_tags.json';
 function tagMerge(a, b) {
   const pick = (x, y) => {
@@ -308,13 +308,16 @@ function tagMerge(a, b) {
     return { t, n, at: 1 };
   };
   const all = k => Object.fromEntries([...new Set([...Object.keys(a[k]), ...Object.keys(b[k])])].sort().map(id => [id, pick(a[k][id], b[k][id])]));
-  return { marks: all('marks'), custom: all('custom') };
+  const keep = {};
+  for (const k of [a.keep || {}, b.keep || {}]) for (const y of Object.keys(k).sort()) if (!keep[y] || k[y].at > keep[y].at) keep[y] = k[y];
+  return { marks: all('marks'), custom: all('custom'), keep };
 }
 function tagsClean(d) {
   if (!d || typeof d.marks !== 'object' || !d.marks || typeof d.custom !== 'object' || !d.custom) return null;
-  const at = v => Math.min(Math.max(0, Number(v) || 0), Date.now() + 60000), out = { marks: {}, custom: {} };
+  const at = v => Math.min(Math.max(0, Number(v) || 0), Date.now() + 60000), out = { marks: {}, custom: {}, keep: {} };
   for (const [id, m] of Object.entries(d.marks)) if (/^\d{1,12}$/.test(id) && m && Array.isArray(m.t)) out.marks[id] = { t: [...new Set(m.t.map(String))].slice(0, 30).sort(), n: String(m.n || '').slice(0, 400), at: at(m.at) };
   for (const [id, c] of Object.entries(d.custom)) if (/^[a-z0-9]{1,24}$/.test(id) && c) out.custom[id] = { l: String(c.l || '').slice(0, 24), i: String(c.i || '').slice(0, 4), c: /^#[0-9a-f]{6}$/i.test(c.c) ? c.c : '#8b93a0', at: at(c.at), ...(c.del ? { del: 1 } : {}) };
+  for (const [y, k] of Object.entries(d.keep || {})) if (/^20\d\d$/.test(y) && k && Array.isArray(k.ids)) out.keep[y] = { ids: [...new Set(k.ids.map(String))].filter(i => /^\d{1,12}$/.test(i)).slice(0, 20), at: at(k.at) };
   return out;
 }
 async function draftTags(req, env) {
