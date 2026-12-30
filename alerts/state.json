@@ -14,7 +14,7 @@
  "fa_official": {
   "date": "2026-12-30",
   "st": {
-   "tolusmith": "Questionable",
+   "tolusmith": "Available",
    "willriley": "Questionable"
   }
  },
@@ -138,11 +138,11 @@
   "4683771:2026-12-30:kristaps porzingis:today": "2026-12-30"
  },
  "plan_rebuild": {
-  "at": "2026-12-30T23:21:04+00:00",
+  "at": "2026-12-30T23:40:42+00:00",
   "sig": "3978,6430,2991350,3133626,3135045,3907497,4065648,4065733,4066328,4277905,4395724,4431680,4432194,4433083,4433134,4683771,5041939,5041955,5144091",
-  "why": "NBA injury report: Immanuel Quickley Doubtful to Out"
+  "why": "NBA injury report: Tolu Smith Questionable to Available"
  },
- "report_rebuild_sig": "2026-12-30:Immanuel Quickley Doubtful to Out",
+ "report_rebuild_sig": "2026-12-30:Tolu Smith Questionable to Available",
  "rosterfix_sent": {},
  "sent": {
   "daily": "2026-10-23",
