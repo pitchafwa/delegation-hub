@@ -296,6 +296,27 @@ async function draftLive(req, env) {
   return json({ ok: true });
 }
 
+// GET /api/injuries (2026-12-29): ESPN's public injury list as it stands now (kept 5 minutes), for the Draft tab. {at, p: {espnId: [status, body part, expected return]}}
+let injCache = { at: 0, body: null };
+async function injuries(req) {
+  if (req.method !== 'GET') return json({ error: 'Use GET' }, 405);
+  if (injCache.body && Date.now() - injCache.at < 300000) return json(injCache.body);
+  try {
+    const r = await fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries', { signal: AbortSignal.timeout(8000) });
+    if (!r.ok) throw new Error(`ESPN ${r.status}`);
+    const p = {}, d = await r.json();
+    for (const t of d.injuries || []) for (const x of t.injuries || []) {
+      const id = JSON.stringify((x.athlete || {}).links || []).match(/\/id\/(\d+)/), st = String(x.status || '').toUpperCase().replace(/[- ]/g, '_');
+      if (id && st && st !== 'ACTIVE') p[id[1]] = [st, (x.details || {}).type || '', (x.details || {}).returnDate || ''];
+    }
+    if (Object.keys(p).length < 3 && (d.injuries || []).length === 0) throw new Error('empty list');
+    injCache = { at: Date.now(), body: { at: Date.now(), p } };
+    return json(injCache.body);
+  } catch (e) {
+    return injCache.body ? json(injCache.body) : json({ error: 'ESPN is not answering' }, 502);
+  }
+}
+
 export default {
   // every 2 minutes (wrangler.jsonc): look for open trade offers between other teams. Counts only in the log.
   async scheduled(event, env) {
@@ -311,6 +332,7 @@ export default {
     if (url.pathname === '/api/trade-odds') return privateFile(request, env, 'private/trade_odds.json');
     if (url.pathname === '/api/trade-offers') return offers(request, env);
     if (url.pathname === '/api/watch-counts') return privateFile(request, env, 'private/watch_counts.json');
+    if (url.pathname === '/api/injuries') return injuries(request);
     if (url.pathname === '/api/draft-live') return draftLive(request, env);
     if (url.pathname === '/api/claims') return privateFile(request, env, 'private/claims.json');
     if (url.pathname === '/api/trade-marks') return privateFile(request, env, 'private/trade_marks.json');

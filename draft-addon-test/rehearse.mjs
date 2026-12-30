@@ -64,19 +64,40 @@ const open = async (url, ctx) => { const { targetId } = await cdp('Target.create
     shot: async (f) => { await cdp('Page.bringToFront', {}, sessionId); fs.writeFileSync(path.join(TMP, f), Buffer.from((await cdp('Page.captureScreenshot', { format: 'png' }, sessionId)).data, 'base64')); },
     ev: async (e) => { const r = await cdp('Runtime.evaluate', { expression: e, returnByValue: true, awaitPromise: true }, sessionId); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || 'eval'); return r.result.value; } }; };
 const until = async (p, e, ms = 15000) => { const t = Date.now(); let v; while (Date.now() - t < ms) { try { v = await p.ev(e); if (v) return v; } catch (x) { v = x.message; } await sleep(150); } return false; };
-const stat = "document.getElementById('dLiveStat')?.innerText||''";
+const stat = "(document.getElementById('dLiveStat')?.innerText||'').replace(/\\s+/g,' ')";
 const made = "(ROOM?ROOM.doc.picks.filter(x=>!x[3]).length:-1)";
 const board = 'JSON.stringify(DR.draft.picks.slice().sort((a,b)=>a.n-b.n).map(x=>[x.n,x.player,!!x.keeper]))';
 try {
   await cdp('Extensions.loadUnpacked', { path: path.join(ROOT, 'draft-addon') });
   room = { league: '600271905', me: now.my_id, board: real.map((p) => ({ team: p.team, player: p.keeper ? p.player : null })), plan: real.map((p) => p.player) };
-  const live = real.map((p, i) => i).filter((i) => !real[i].keeper);
+  await 0; const live = real.map((p, i) => i).filter((i) => !real[i].keeper);
   const hub = await open(`https://${HUB}/#draft`); await hub.size(1280, 900);
   check('board loads, link noticed', await until(hub, `DR&&D&&activeView()==='draft'&&/draft link on/i.test(${stat})`), await hub.ev(stat));
   await hub.ev(`manualSave({'${real[live[3]].player}':'other'}),renderDraft(),1`);
   const espn = await open('https://fantasy.espn.com/basketball/draft?early');
   check('real room recognised, 0 picks, keepers kept', await until(hub, `ROOM&&!ROOM.doc.practice&&${made}===0&&draftModel().kept.size===36`), await hub.ev(stat));
   const { browserContextId } = await cdp('Target.createBrowserContext'); const phone = await open(`https://${HUB}/#draft`, browserContextId); await phone.size(390, 844);
+  // --- the commissioner restarts: 3 picks in, new order and a keeper changed, everyone's room reloads
+  const good = room, others = [...new Set(real.map((p) => p.team))];
+  live.slice(0, 3).forEach(pick); await until(hub, `${made}===3`);
+  const flip = Object.fromEntries(others.map((t, i) => [t, others[others.length - 1 - i]])), oldK = real.find((p) => p.keeper), newK = real[live[60]].player;
+  const fresh = (rounds) => { const b = Array.from({ length: 12 * rounds }, (_, i) => ({ team: flip[real[i % 12 + (Math.floor(i / 12) % 2) * 12].team], player: null }));
+    real.filter((p) => p.keeper).forEach((k) => { const id = k === oldK ? newK : k.player; for (let i = b.length - 1; i >= 0; i--) if (b[i].team === k.team && !b[i].player) { b[i].player = id; break; } }); return b; };
+  const free = real.filter((p) => !p.keeper && p.player !== newK).map((p) => p.player);
+  room = { league: '600271905', me: now.my_id, board: fresh(15), plan: [...free] };
+  await espn.go('https://fantasy.espn.com/basketball/draft?early');
+  const asRoom = () => `JSON.stringify(DR.draft.picks.map(x=>[x.team,x.player]))===${JSON.stringify(JSON.stringify(room.board.map((x) => [x.team, x.player])))}`;
+  check('restart 1: old picks gone, new order and keepers in', await until(hub, `${made}===0&&${asRoom()}&&/live from espn/i.test(${stat})`), await hub.ev(stat));
+  check('restart 1: changed keeper is off the list, the old one is back', await hub.ev(`(()=>{const M=draftModel();return M.kept.has('${newK}')&&!M.kept.has('${oldK.player}')&&M.kept.size===36})()`));
+  pick(0); pick(1); check('restart 1: picks land', await until(hub, `${made}===2&&${asRoom()}`));
+  // second restart, 16 rounds, and this time nobody reloads: ESPN just puts the first team back on the clock
+  room = { league: '600271905', me: now.my_id, board: fresh(16), plan: [...free].reverse() }; all(`SELECTING ${room.board[0].team} 90000`);
+  check('restart 2 without a reload is flagged', await until(hub, `/out of step/i.test(${stat})`), await hub.ev(stat));
+  await espn.go('https://fantasy.espn.com/basketball/draft'); check('restart 2: one reload fixes it, 16 rounds', await until(hub, `${made}===0&&DR.draft.picks.length===192&&${asRoom()}&&/live from espn/i.test(${stat})`), await hub.ev(stat));
+  pick(0); check('restart 2: same player as before can be picked again', await until(hub, `${made}===1&&${asRoom()}`));
+  // third time: a full board is sent on the open connection, then the real draft runs to the end
+  room = good; room.board = real.map((p) => ({ team: p.team, player: p.keeper ? p.player : null })); all('INIT ' + init(room)); all('STATE 1');
+  check('restart 3: back to the real board', await until(hub, `${made}===0&&${asRoom()}`));
   let slow = 0;
   for (const i of live.slice(0, 20)) { const t = Date.now(); pick(i); await until(hub, `(DR.draft.picks.find(x=>x.n===${real[i].n})||{}).player===${real[i].player}`, 5000); slow = Math.max(slow, Date.now() - t); }
   check('20 picks arrive one by one', await hub.ev(made) === 20, `slowest ${slow} ms`);
@@ -86,7 +107,7 @@ try {
   await hub.shot('hub.png'); await phone.shot('phone.png');
   // dropped tab: 5 picks happen while the ESPN tab is gone, then it reloads
   await espn.go('about:blank'); await sleep(300); live.slice(20, 25).forEach((i) => { room.board[i].player = room.plan[i]; }); await espn.go('https://fantasy.espn.com/basketball/draft');
-  check('reload brings back the 5 missed picks', await until(hub, `${made}===25`), await hub.ev(stat));
+  check('reload brings back the 5 missed picks', await until(hub, `${made}===25&&/live from espn/i.test(${stat})`), await hub.ev(stat));
   // a missed message: one pick never heard, the next ones still land in their own places
   room.board[live[25]].player = room.plan[live[25]]; for (const i of live.slice(26, 40)) pick(i);
   await until(hub, `${made}===39`); check('one lost message leaves one gap only', await hub.ev(`${live.slice(26, 40).every(() => true)}&&[${live.slice(26, 40).map((i) => `[${real[i].n},${real[i].player}]`)}].every(([n,p])=>DR.draft.picks.find(x=>x.n===n).player===p)`));
@@ -96,7 +117,7 @@ try {
   for (const i of live.slice(40)) pick(i);
   await until(hub, `ROOM.doc.done`, 20000);
   check('whole draft matches ESPN\'s final board', await hub.ev(board) === JSON.stringify(real.map((p) => [p.n, p.player, !!p.keeper])), await hub.ev(stat));
-  check('page never opened a second connection', joins === 3, `joins ${joins}`);
+  check('page never opened a second connection', joins === 5, `joins ${joins}`);
   check('no member id reached the hub', !JSON.stringify([...env.store.values()]).includes('FAKE-MEMBER') && !(await hub.ev('JSON.stringify(ROOM)')).includes('FAKE-MEMBER'));
 
   // practice room: today's data, 10 teams, 13 rounds
@@ -106,7 +127,7 @@ try {
   const own = await hub.ev('JSON.stringify(DR.draft.picks)');
   await espn.go('https://fantasy.espn.com/basketball/draft'); check('practice room opens its own board', await until(hub, `roomPractice()&&ROOM.doc.league==='777001'&&/practice draft/i.test(${stat})`), await hub.ev(stat));
   for (let i = 0; i < 23; i++) pick(i); await until(hub, `${made}===23`);
-  const side = await hub.ev("document.querySelector('#draftPane').innerText"); check('your practice team and clock are right', /Rd 3\.4/.test(side) && /Rd 3\.4 · You|3\.4/.test(side) && !/NaN|undefined/.test(side), side.match(/Rd [^\n]*/g)?.slice(0, 2).join(' | '));
+  const side = await hub.ev("document.querySelector('#draftPane').innerText"); check('your practice team and clock are right', /On the clock\s+You\s+Round 3, pick 4/.test(side) && !/NaN|undefined/.test(side), side.match(/On the clock[^]{0,40}/)?.[0].replace(/\n+/g, ' '));
   check('practice picks: 2 on your team', await hub.ev(`(()=>{const d=DR;DR=ROOM.dr;const n=draftModel().mine.length;DR=d;return n})()`) === 2);
   await hub.shot('practice.png');
   await hub.ev("document.getElementById('dLeave').click(),1"); check('leaving brings your league back untouched', await hub.ev('JSON.stringify(DR.draft.picks)') === own && await hub.ev('!roomPractice()'), await hub.ev(stat));

@@ -515,26 +515,12 @@ select{background:var(--surface);color:var(--ink);border:1px solid var(--line-st
   table.heat td.cur,table.heat th.cur{box-shadow:inset 0 0 0 2px var(--ink-soft)}
   .tablewrap.heatWrap{overflow-x:auto !important;max-height:70vh;border:1px solid var(--line) !important;background:var(--surface) !important;border-radius:12px}
   .addTime td.best{background:color-mix(in srgb,var(--good) 22%,transparent);font-weight:600}
-  #draftTbl th.cbh,#draftTbl td.cbc{width:1.6rem;min-width:0;padding-left:.25rem;padding-right:.25rem;text-align:center}
-  #draftTbl tr.goneRow td{opacity:.42;cursor:default}
-  #draftTbl tr.goneRow td.cbc{opacity:.8}
   .profCard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:.8rem .95rem;margin:.6rem 0 1rem}
   .profHd{font-weight:600;margin-bottom:.2rem}
   .profTbl{border-collapse:collapse;width:100%;font-size:.875rem;margin-top:.3rem}.profTbl th,.profTbl td{padding:.22rem .3rem;border-top:1px solid var(--line);white-space:normal}
   .profYr{font-size:.75rem;padding:.35rem 0;border-top:1px solid var(--line)}
-  .dStrip{display:grid;grid-template-columns:repeat(4,1fr);gap:.8rem;padding:.8rem 1rem;background:var(--surface);border:1px solid var(--line);border-radius:10px;margin:.4rem 0 1rem;font-family:"Barlow Condensed",monospace;font-size:.75rem;color:var(--ink-soft)}
-  .dStrip b{display:block;font:600 1.1rem/1.1 "Barlow",sans-serif;color:var(--ink)}
-  .dTop{display:grid;grid-template-columns:1fr 300px;gap:1.2rem;align-items:start}
-  .dMain{min-width:0}
-  .dSide{position:sticky;top:.6rem}
-  .dTeam{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:.7rem .85rem}
-  .dHd{font-weight:600;margin-bottom:.4rem;cursor:pointer}
   #dpos,#dTagSel,#dSortSel{padding:.42rem .5rem;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;font-size:.875rem}
-  .dSlot{display:flex;gap:.5rem;padding:.22rem 0;border-top:1px solid var(--line);font-size:.875rem}.dSlot b{min-width:2rem;font-family:"Barlow Condensed",monospace;color:var(--accent)}
-  .dSub{font-size:.75rem;color:var(--ink-soft);margin-top:.5rem}
   .dbtn{border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);border-radius:8px;padding:.4rem .7rem;font:inherit;font-size:.75rem;cursor:pointer;min-height:38px}
-  #draftTbl th{white-space:normal}#draftTbl td{padding:.4rem .4rem}
-  @media(max-width:900px){.dTop{grid-template-columns:1fr}.dSide{position:static;order:-1}}
   /* Trades Command Center */
   .tcTabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border:1px solid var(--line-strong);border-radius:10px;overflow:hidden;margin:0 0 .8rem}
   @media(max-width:720px){.tcTabs{grid-template-columns:repeat(3,minmax(0,1fr))}.tcTabs button:nth-child(4){border-left:0}.tcTabs button:nth-child(n+4){border-top:1px solid var(--line)}}
@@ -687,16 +673,6 @@ select{background:var(--surface);color:var(--ink);border:1px solid var(--line-st
     table.mcards td:first-child::before{display:none}
     table.mcards td[data-label="Games"]{grid-column:1/-1}
     /* Week: day plan */
-    .dStrip{grid-template-columns:repeat(2,1fr)}
-    table.draftTbl td[data-label="Team"],table.draftTbl td[data-label="Pos"],table.draftTbl td[data-label="Age"],table.draftTbl td[data-label="G1"]{font-size:.75rem;color:var(--ink-soft)}
-    table.draftTbl td[data-label="Team"]::before,table.draftTbl td[data-label="Pos"]::before,table.draftTbl td[data-label="Age"]::before{display:none}
-    table.draftTbl td[data-label="G1"]::before{content:"Wk1 games ";color:var(--ink-faint)}table.draftTbl td[data-label="PO"]::before{content:"Playoffs · title wk"}
-    table.draftTbl td[data-label="Score"]{order:4}table.draftTbl td[data-label="Lineup fit"]{order:5}table.draftTbl td[data-label="Dynasty fit"]{order:6}table.draftTbl td[data-label="ADP"]{order:7}
-    table.draftTbl td[data-label="Redraft rk"]{order:8}table.draftTbl td[data-label="VOR"]{order:9}table.draftTbl td[data-label="Keeper value"]{order:10}table.draftTbl td[data-label="MKT"]{order:11}
-    table.draftTbl td[data-label="Our proj"]{order:12}table.draftTbl td[data-label="ESPN proj"]{order:13}
-    table.draftTbl tr.detail,table.draftTbl tr.moreRow{display:block;grid-column:auto}
-    table.draftTbl tbody tr.detail td{grid-column:1/-1;display:block}
-    table.draftTbl tbody tr.detail{background:var(--surface-2)}
     table.dayTbl tbody tr{grid-template-columns:repeat(3,1fr)}
     table.dayTbl td[data-label="Day"]{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;font-family:"Barlow",sans-serif;font-weight:600;font-size:1rem}
     table.dayTbl td[data-label^="Starting"]{grid-column:1/-1;padding:.35rem 0 !important}
@@ -813,39 +789,6 @@ select{background:var(--surface);color:var(--ink);border:1px solid var(--line-st
     /* ---------- Draft tab on a phone: one compact card per player ----------
        row 1: name (left) + score (right) | row 2: team, position, age, injury | row 3: ADP (with the chance he is still there), lineup fit, dynasty fit, redraft rank | row 4: drafted buttons.
        Everything else (VOR, asset, MKT, breakout, projections) opens when you tap the card. */
-    #draftPane .controls{gap:.4rem}
-    #draftPane #dq{order:-1;flex:1 0 100%}
-    #draftPane #dpos,#draftPane #dTagSel,#draftPane #dSortSel{min-width:0;font-size:14px !important;padding:.3rem .35rem}
-    #draftPane #dpos{flex:1 1 24%}#draftPane #dTagSel{flex:1 1 24%}#draftPane #dSortSel{flex:1 1 32%}
-    #draftPane #dDir{flex:0 0 2.6rem;padding:.3rem 0;justify-content:center;min-height:44px}
-    #draftPane .dStrip{padding:.6rem .7rem;gap:.5rem .6rem;font-size:.75rem}
-    #draftPane .dStrip b{font-size:1rem}
-    #draftPane .dStrip>div:nth-child(3) .hint{display:none}
-    table.draftTbl tbody tr:not(.detail):not(.moreRow){grid-template-columns:repeat(4,1fr);gap:.05rem .5rem;padding:.55rem .7rem;margin:.45rem 0}
-    table.draftTbl td[data-label="VOR"],table.draftTbl td[data-label="Keeper value"],table.draftTbl td[data-label="MKT"],table.draftTbl td[data-label="BKT"],table.draftTbl td[data-label="Our proj"],table.draftTbl td[data-label="ESPN proj"]{display:none !important}
-    table.draftTbl td[data-label="Player"]{grid-column:1/4;grid-row:1;font-family:"Barlow",sans-serif;font-size:1rem;font-weight:600;line-height:1.25;padding:0 !important}
-    table.draftTbl td[data-label="Player"]::before{display:none}
-    table.draftTbl td[data-label="Score"]{grid-column:4;grid-row:1;text-align:right !important;font-size:1.125rem}
-    table.draftTbl td[data-label="Score"]::before{text-align:right}
-    table.draftTbl td[data-label="Team"]{grid-column:1;grid-row:2}
-    table.draftTbl td[data-label="Pos"]{grid-column:2;grid-row:2}
-    table.draftTbl td[data-label="Age"]{grid-column:3;grid-row:2}
-    table.draftTbl td[data-label="Inj"]{grid-column:4;grid-row:2;text-align:right !important;display:flex !important;justify-content:flex-end;align-items:center;gap:.35rem}
-    table.draftTbl td[data-label="Inj"]::before{display:inline;margin:0}
-    table.draftTbl td[data-label="ADP"]{grid-column:1;grid-row:3}
-    table.draftTbl td[data-label="Lineup fit"]{grid-column:2;grid-row:3}
-    table.draftTbl td[data-label="Dynasty fit"]{grid-column:3;grid-row:3}
-    table.draftTbl td[data-label="Redraft rk"]{grid-column:4;grid-row:3}
-    table.draftTbl td[data-label="ADP"],table.draftTbl td[data-label="Lineup fit"],table.draftTbl td[data-label="Dynasty fit"],table.draftTbl td[data-label="Redraft rk"]{padding-top:.3rem !important;margin-top:.25rem;border-top:1px solid var(--line) !important}
-    table.draftTbl td[data-label="Me"],table.draftTbl td[data-label="Oth"]{grid-row:4;display:flex !important;align-items:center;gap:.5rem;width:auto;margin-top:.4rem;padding:.45rem .6rem !important;border:1px solid var(--line-strong) !important;border-radius:8px;font-family:"Barlow",sans-serif;font-weight:400;font-size:.75rem;margin-bottom:0}
-    table.draftTbl td[data-label="Me"]{grid-column:1/3}
-    table.draftTbl td[data-label="Oth"]{grid-column:3/5}
-    table.draftTbl td[data-label="Me"]::before,table.draftTbl td[data-label="Oth"]::before{display:inline;order:2;font-family:"Barlow",sans-serif;font-size:.75rem;letter-spacing:0;text-transform:none;color:var(--ink-soft)}
-    table.draftTbl td[data-label="Me"]::before{content:"I drafted him"}
-    table.draftTbl td[data-label="Oth"]::before{content:"Taken by others"}
-    #draftTbl td.cbc{width:auto !important;min-width:0 !important;padding:.5rem .65rem !important;text-align:left !important;white-space:nowrap !important}
-    table.draftTbl td.cbc input{width:1.15rem;height:1.15rem;margin:0}
-    table.draftTbl tr.goneRow td{opacity:.55}
     .mOnly{display:grid;grid-template-columns:repeat(3,1fr);gap:.35rem .5rem;margin:.3rem 0 .5rem}
     .mOnly .s{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:.3rem .45rem}
     .mOnly .v{font-weight:600;font-size:1rem}
@@ -1281,6 +1224,49 @@ sup.ours{font-size:.7em;color:var(--accent);margin-left:1px;font-weight:600;curs
   .ntCtl{display:flex;flex-direction:column;gap:var(--sp2);margin:0 0 var(--sp3)}.ntCtl .plSort{display:flex;flex:none}.ntCtl .plSort select{min-height:44px;padding:0 var(--sp3);font-size:1rem}@media(max-width:720px){#navSubWrap #navSub{flex-wrap:nowrap}#navSubWrap #navSub:has(button:nth-child(5)) button{font-size:.875rem;padding:0 var(--sp2) !important}}.ntCtl,.ntList{max-width:640px}.ntList .plr+.plr{border-top:1px solid var(--line)}
   .wlNone{padding:var(--sp3) 0} #watchPane .secT{margin:var(--sp5) 0 var(--sp2)} .wlCalls{max-width:560px} .wlCalls td:first-child,.wlCalls th:first-child{text-align:left} .wlSr td{color:var(--ink-soft);font-weight:700;font-size:.75rem}
   .wlTd{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp2) var(--sp3);padding:var(--sp2) 0;font-size:.875rem} .wlTdH{display:inline-flex;align-items:center;gap:2px;min-height:44px;padding:0;border:0;background:transparent;color:var(--accent);font:inherit;font-weight:700;cursor:pointer} .wlTdH .ic{width:16px;height:16px} .wlTdP{display:inline-flex;align-items:center;gap:6px}
+  /* Draft tab (2026-12-29): status, clock, three choices, who will not last, then the list with your team beside it */
+  .drHead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp2) var(--sp4);margin:0 0 var(--sp3);font-size:.875rem;color:var(--ink-soft)}
+  #dLiveStat{display:inline-flex;flex-wrap:wrap;align-items:center;gap:var(--sp2)}
+  .drClock{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp4);padding:var(--sp4) var(--sp5);background:var(--surface);border-radius:var(--radius);margin-bottom:var(--sp5)}
+  .drClock span,.drClock em{display:block;font-style:normal;font-size:.875rem;color:var(--ink-soft)}
+  .drClock b{display:block;font:700 1.375rem/1.25 "Barlow",sans-serif;color:var(--ink)}
+  .drClock.me{background:var(--accent)}.drClock.me span,.drClock.me em,.drClock.me b{color:#14100b}
+  .drCols{display:grid;grid-template-columns:minmax(0,1fr) 288px;gap:var(--sp5);align-items:start}.drMain{min-width:0}.drCols aside{position:sticky;top:var(--sp4)}
+  .drMain>.secT{margin:0 0 var(--sp3)}
+  .drTop{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp3);margin-bottom:var(--sp4)}
+  .drCard{display:grid;grid-template-columns:56px minmax(0,1fr);gap:var(--sp2) var(--sp3);align-content:start;padding:var(--sp4);background:var(--surface);border-radius:var(--radius)}
+  .drCard.best{background:color-mix(in srgb,var(--good) 14%,var(--surface))}
+  .drCard .plHs{width:56px;height:56px}
+  .drNm{font-weight:700;font-size:1rem;line-height:1.3}.drNm .tag{font-weight:700}.drCard .drNm{font-size:1.125rem}.drCard .drNm>span:last-child{display:block;font-size:.875rem;font-weight:400;color:var(--ink-soft)}
+  .drTags{display:flex;flex-wrap:wrap;gap:var(--sp1);margin-top:var(--sp1)}.drTags:empty{display:none}
+  .drWhy{display:flex;flex-direction:column;gap:2px;margin-top:var(--sp2);font-size:.875rem;color:var(--ink-soft)}.drWhy b{color:var(--ink)}
+  .drGap{grid-column:1/-1;display:flex;align-items:baseline;gap:var(--sp1);font-size:.875rem;color:var(--ink-soft)}.drGap b{font-size:1.125rem;color:var(--ink)}.drCard.best .drGap b{color:var(--good)}
+  #draftPane .up,#draftPane .up b{color:var(--good)}#draftPane .dn,#draftPane .dn b{color:var(--warn)}
+  .drLine{margin-bottom:var(--sp4);font-size:.875rem}.drLine>b{display:block;margin-bottom:var(--sp1);color:var(--ink-soft);font-weight:600}.drLine>div{display:flex;flex-wrap:wrap;gap:var(--sp1) var(--sp4)}.drLine em{font-style:normal;color:var(--ink-soft)}
+  .drLine+.secT,.drTop+.secT{margin-top:var(--sp5)}
+  .drTeam{padding:var(--sp4);background:var(--surface);border-radius:var(--radius)}.drTeam summary{display:flex;flex-direction:column;gap:2px;cursor:pointer;list-style:none;font-size:.875rem;color:var(--ink-soft)}.drTeam summary::-webkit-details-marker{display:none}
+  .drTeam[open] summary{margin-bottom:var(--sp3)}
+  .drSlot{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:var(--sp2);padding:var(--sp1) 0;font-size:.875rem;align-items:baseline}.drSlot>b{color:var(--accent)}.drSlot em{font-style:normal;color:var(--ink-soft)}
+  .drSub{margin-top:var(--sp3);font-size:.875rem;color:var(--ink-soft);line-height:1.45}.drSub b{display:block;color:var(--ink)}
+  #drTbl{width:100%}#drTbl td{padding:var(--sp2) var(--sp2);white-space:nowrap;vertical-align:middle}#drTbl td:first-child{white-space:normal;padding-left:var(--sp3)}#drTbl th:first-child{padding-left:var(--sp3)}#drTbl th{white-space:nowrap}
+  #drTbl tbody tr[data-id]{cursor:pointer}#drTbl tr.off td,.drRow.off>.plr{opacity:.55}#drTbl tr.open td{background:var(--surface-2)}#drTbl .btn.ghost{min-height:36px;padding:0 var(--sp2);font-size:.875rem}
+  .drP{display:flex;align-items:center;gap:var(--sp3);min-width:190px}.drP .plHs{width:40px;height:40px;flex:none}.drMeta{font-size:.875rem;color:var(--ink-soft)}
+  .drDetR>td,.drDet{background:var(--surface-2);padding:var(--sp4) !important;white-space:normal !important}
+  .drFacts{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:var(--sp3) var(--sp4);margin-bottom:var(--sp4)}.drFacts span{display:block;font-size:.75rem;color:var(--ink-soft)}.drFacts b{font-size:.875rem}
+  #draftPane .plSort{min-width:0}#draftPane .plSort select{flex:1 1 0;min-width:0;width:0}#draftPane .drTeam summary{padding:0}
+  .drMark{display:flex;flex-wrap:wrap;gap:var(--sp2);margin-bottom:var(--sp4)}
+  .drList .plNm{display:block;white-space:normal;overflow:visible}.drList .pName{display:inline;white-space:normal;overflow:visible}.drList .plNm .tag{margin-left:4px}
+  .drList{background:var(--surface);border-radius:var(--radius);overflow:hidden}.drRow+.drRow{border-top:1px solid var(--line)}
+  .drMore{width:100%;margin-top:var(--sp3);min-height:44px;justify-content:center}.drNone{padding:var(--sp5);text-align:center;color:var(--ink-soft)}
+  .drSet{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:var(--sp3);margin-bottom:var(--sp3)}.drSet label{display:flex;flex-direction:column;gap:var(--sp1);font-size:.875rem;color:var(--ink-soft)}
+  .drSet input,.drSet select{min-height:44px;padding:0 var(--sp3);border:1px solid var(--line-strong);border-radius:var(--radius);background:var(--surface);color:var(--ink);font:inherit;font-size:1rem;width:100%;box-sizing:border-box}
+  @media(max-width:1100px){.drCols{grid-template-columns:minmax(0,1fr)}.drCols aside{position:static;order:-1}}
+  @media(max-width:720px){
+    .drClock{grid-template-columns:repeat(3,auto);gap:var(--sp3);padding:var(--sp3) var(--sp4);margin-bottom:var(--sp4)}.drClock b{font-size:1.125rem}.drClock span,.drClock em{font-size:.75rem}
+    .drTop{grid-template-columns:minmax(0,1fr);gap:var(--sp2)}.drCard{grid-template-columns:48px minmax(0,1fr) auto;padding:var(--sp3)}.drCard .plHs{width:48px;height:48px}.drGap{grid-column:3;grid-row:1;flex-direction:column;align-items:flex-end;gap:0;font-size:.75rem}
+    .drWhy{flex-direction:row;flex-wrap:wrap;gap:0 var(--sp3)}.drTeam{margin-bottom:var(--sp5)}
+    #draftPane input,#draftPane select,#draftPane textarea{font-size:16px !important}
+  }
 </style>
 </head>
 <body>
@@ -5541,6 +5527,16 @@ function lineupValue(players){
 }
 const DREPL=21;   // expected points/g of a replacement-level (late-round or free-agent) player after availability
 function withRepl(players){ const out=players.slice(); let i=0; while(out.length<13){ out.push({id:'repl'+(i++),name:'(replacement)',ef:DREPL,slots:new Set(DSLOTS),repl:true}); } return out; }
+/* Injury status right now: ESPN's live list (/api/injuries), else whichever of our files read ESPN last. */
+let INJ=null, injAsked=0;
+async function loadInj(){ if(Date.now()-injAsked<300000) return; injAsked=Date.now();
+  try{ const x=await fetch('/api/injuries',{cache:'no-store'}); if(!x.ok) return; const j=await x.json(); if(j&&j.p){ const ch=!INJ||JSON.stringify(INJ.p)!==JSON.stringify(j.p); INJ=j; if(ch&&activeView()==='draft') renderDraft(); } }catch(_){} }
+function injNow(e,rd){
+  if(INJ){ const x=INJ.p[e.espn_id]; return x?{status:x[0],injWhat:x[1],back:x[2]||rd&&rd.back||null}:{status:'ACTIVE',injWhat:'',back:null}; }
+  let st=e.status, at=Date.parse(DR.generated)||0; const l=L&&Date.parse(L.generated)>at?L.teams.flatMap(t=>t.roster).find(x=>x.espn_id===e.espn_id):null; if(l) st=l.injury||'ACTIVE';
+  return {status:st,injWhat:'',back:st!=='ACTIVE'&&rd&&rd.back||null};
+}
+const injTagsNow=h=>(h.injury_tags||[]).filter(t=>!RD||RD.preseason||!/^returning/.test(t));       // "still out at the end of last season" only says something before the season
 function draftModel(){
   const hubByName=new Map(D.players.map(p=>[nname(p.player),p]));
   const teams=DR.teams, myId=DR.my_id, picks=DR.draft.picks;
@@ -5553,9 +5549,9 @@ function draftModel(){
     const ef=lv*av;
     const slots=new Set(e.slots&&e.slots.length?e.slots:(h&&h.pos?String(h.pos).split(/[\/,]/).flatMap(t=>POSSLOTS[t.trim()]||[]):['UT']));
     slots.add('UT');
-    return {id:String(e.espn_id),name:e.name,team:h&&h.team||e.team||'',pos:h&&h.pos||[...slots].filter(x=>x!=='UT'&&x!=='G'&&x!=='F').join('/'),age:h?h.age:null,adp:h&&h.adp!=null?h.adp:null,rk:e.redraft_rank||null,
+    return {id:String(e.espn_id),name:e.name,team:e.team==='FA'?'FA':(h&&h.team||e.team||''),pos:h&&h.pos||[...slots].filter(x=>x!=='UT'&&x!=='G'&&x!=='F').join('/'),age:h?h.age:null,adp:rd?(rd.adp??null):(h&&h.adp!=null?h.adp:null),rk:e.redraft_rank||null,
       vor:h&&h.trajectory?computeVOR(h.trajectory,K).vor:null,asset:h&&h.asset_k?h.asset_k[K]:0,asset5:h&&h.asset_k?h.asset_k[5]:0,mkt:h&&h.market_rank!=null?h.market_rank:null,bkt:h&&h.p_break!=null?h.p_break:null,ours:h?h.year0_ppg:null,
-      espn:e.avg||null,g1:e.g1==null?null:e.g1,eteam:e.team||'',ef,lv,av,po:poG(h&&h.team||e.team),pt:titleWeekG(h&&h.team||e.team),slots,status:e.status,hub:h,kind:h?h.kind:null}; };
+      espn:e.avg||null,g1:e.g1==null?null:e.g1,eteam:e.team||'',ef,lv,av,po:poG(h&&h.team||e.team),pt:titleWeekG(h&&h.team||e.team),slots,...injNow(e,rd),hub:h,kind:h?h.kind:null}; };
   const all=new Map(); byEspn.forEach((e,id)=>all.set(id,mk(e)));
   // who is a keeper (real once ESPN fills the keeper picks; otherwise projected as each team's top-3 by asset)
   const keptPicks=picks.filter(x=>x.player&&x.keeper);
@@ -5567,7 +5563,7 @@ function draftModel(){
   const man=DR.practice||roomLive()?{}:manualLoad();
   Object.keys(man).forEach(id=>{ if(!taken.has(id)) taken.set(id,{team:man[id]==='mine'?myId:-1,n:null,manual:true}); });
   leagueKeys(all,kept);
-  const pool=[...all.values()].filter(p=>!kept.has(p.id)&&!taken.has(p.id));
+  const pool=[...all.values()].filter(p=>!kept.has(p.id)&&!taken.has(p.id)&&(p.hub||p.espn));       // ESPN still lists retired players: no projection anywhere, no row
   const mine=[...all.values()].filter(p=>(kept.get(p.id)===myId)||(taken.has(p.id)&&taken.get(p.id).team===myId));
   return {all,pool,mine,kept,taken,real,man};
 }
@@ -5717,7 +5713,7 @@ function tagManager(){
   const T=tagsLoad(), defs=tagDefs(T), counts={};
   Object.values(T.marks).forEach(m=>(m.t||[]).forEach(id=>counts[id]=(counts[id]||0)+1));
   const tagged=Object.values(T.marks).filter(m=>(m.t||[]).length||m.n).length;
-  return `<details class="dSet"><summary class="hint" style="cursor:pointer;padding:.3rem 0">My tags (${tagged} player${tagged===1?'':'s'} tagged): manage, add your own, back up</summary><div class="tgMgr">
+  return `<details class="dSet"><summary class="hint" style="cursor:pointer;padding:.3rem 0">Edit or back up tags (${tagged} player${tagged===1?'':'s'} tagged)</summary><div class="tgMgr">
     <div class="tgList">${defs.map(d=>`<span class="tgRow"><span class="tg" style="--tc:${d.c}">${esc(d.i)}</span> ${esc(d.l)} <span class="hint">${counts[d.id]||0}</span>${T.custom.some(x=>x.id===d.id)?` <button type="button" class="tgDel" data-del="${d.id}" title="delete this tag">×</button>`:''}</span>`).join('')}</div>
     <div class="controls" style="gap:.5rem;margin:.4rem 0"><input type="text" id="tgNewL" placeholder="New tag name (e.g. Podcast pick)" maxlength="24" style="min-width:190px"/>
       <select id="tgNewC">${DTAG_COLORS.map(c=>`<option value="${c}" style="color:${c}">● ${c}</option>`).join('')}</select><button class="dbtn" id="tgAdd" type="button">Add tag</button></div>
@@ -5738,137 +5734,116 @@ function tgChange(e){
 const INJL5=['Low','Below typical','Typical','Elevated','High'];
 function injDotHtml(p){
   const h=p.hub; if(!h||h.injury_tier==null) return '<span class="hint">—</span>';
-  const tip=`Injury risk: ${INJL5[h.injury_tier]} vs other regulars (24+ min a game)${h.injury_p!=null?` · about ${(h.injury_p*100).toFixed(0)}% chance of being listed out with an injury or illness in 20%+ of the season's games`:''}${(h.injury_health_missed!=null?h.injury_health_missed:h.injury_missed)!=null?`, roughly ${h.injury_health_missed!=null?h.injury_health_missed:h.injury_missed} games`:''}${(h.injury_tags||[]).length?' · '+h.injury_tags.join('; '):''}`;
+  const tip=`Injury risk: ${INJL5[h.injury_tier]} vs other regulars (24+ min a game)${h.injury_p!=null?` · about ${(h.injury_p*100).toFixed(0)}% chance of being listed out with an injury or illness in 20%+ of the season's games`:''}${(h.injury_health_missed!=null?h.injury_health_missed:h.injury_missed)!=null?`, roughly ${h.injury_health_missed!=null?h.injury_health_missed:h.injury_missed} games`:''}${injTagsNow(h).length?' · '+injTagsNow(h).join('; '):''}`;
   return `<span class="injDot t${h.injury_tier}" style="margin-left:0;width:9px;height:9px" role="img" aria-label="${esc(tip)}" title="${esc(tip)}"></span>`;
 }
 
 /* a practice room has its own board: the league's draft data is swapped out only while the tab draws */
 function renderDraft(){ const real=DR; if(roomPractice()) DR=ROOM.dr; try{ drawDraft(); }finally{ DR=real; } }
+const DSORTS=[['plan','Pick now'],['score','Score'],['fit','Lineup'],['dyn','Next year\'s keepers'],['lv','Proj PPG'],['adp','Expected pick'],['po','Playoff games'],['g1','Week 1 games'],['asset','Keeper value'],['mkt','Dynasty market'],['rk','Redraft rank'],['vor','VOR'],['inj','Injury risk'],['bkt','Breakout chance'],['age','Age'],['name','Name']];
+let dFilt=false;
 function drawDraft(){
-  const pane=document.getElementById('draftPane');
+  const pane=document.getElementById('draftPane'); loadInj();
   const M=draftModel(); draftAdvice(M);
   const PI=draftPicksInfo(M); draftPlan(M,PI);
-  const teamName=id=>{const t=DR.teams.find(t=>t.id===id); return t?t.abbrev:'?';};
-  // position filter + search + hide taken
-  const TG=tagsLoad();
+  const teamName=id=>{const t=DR.teams.find(t=>t.id===id); return t?t.abbrev:'?';}, live=roomLive(), phone=isMobile(), TG=tagsLoad();
   const tagOk=p=>{ if(dTagFilter==='all') return true; const m=TG.marks[p.id], ts=(m&&m.t)||[]; return dTagFilter==='any'?ts.length>0:(dTagFilter==='none'?ts.length===0:ts.includes(dTagFilter)); };
-  let rows=M.pool.filter(p=>(!dq||p.name.toLowerCase().includes(dq.toLowerCase()))&&(dpos==='all'||p.slots.has(dpos))&&tagOk(p));
-  const injv=p=>{ const h=p.hub; return h&&h.injury_p!=null?h.injury_p:(h&&h.injury_tier!=null?h.injury_tier/5:-Infinity); };
-  const get=(p,k)=>k==='name'?p.name:k==='plan'&&p.plan==null?p.score-1e6:(k==='inj'?injv(p):(k==='adp'?(p.lk==null?(p.adp==null?-Infinity:p.adp+1000):p.lk):(p[k]==null?-Infinity:p[k])));
-  rows.sort((a,b)=>{ let av=get(a,dsort.k), bv=get(b,dsort.k); if(typeof av==='string') return dsort.asc?av.localeCompare(bv):bv.localeCompare(av);
-    if(dsort.k==='inj'){ if(av===-Infinity&&bv===-Infinity) return 0; if(av===-Infinity) return 1; if(bv===-Infinity) return -1; return dsort.asc?av-bv:bv-av; }
-    if(dsort.k==='adp'||dsort.k==='rk'||dsort.k==='mkt'){ av=av===-Infinity?Infinity:av; bv=bv===-Infinity?Infinity:bv; return dsort.asc?bv-av:av-bv; }
-    return dsort.asc?av-bv:bv-av; });
-  const gonePl=new Map();   // id -> {p, tag, manual}
+  const show=p=>(!dq||nname(p.name).includes(nname(dq)))&&(dpos==='all'||p.slots.has(dpos))&&tagOk(p);
+  let rows=M.pool.filter(show);
+  const gone=new Map();   // id -> {tag, manual}
   if(dShowDrafted||(dTagFilter!=='all'&&dTagFilter!=='none')){
-    const tn=id=>{const t=DR.teams.find(t=>t.id===id); return t?t.abbrev:'?';};
-    const inPool=new Set(M.pool.map(x=>x.id));
-    M.all.forEach((p,id)=>{ if(inPool.has(id)) return;
-      if(dq&&!p.name.toLowerCase().includes(dq.toLowerCase())) return; if(dpos!=='all'&&!p.slots.has(dpos)) return; if(!tagOk(p)) return;
-      const tk=M.taken.get(id), kt=M.kept.get(id);
-      if(!tk&&kt==null) return;
-      gonePl.set(id,{p,tag:tk?(tk.manual?(tk.team===DR.my_id?'drafted by you':'drafted (marked)'):'drafted · '+tn(tk.team)):'kept · '+tn(kt),manual:!!(tk&&tk.manual),mine:!!(tk&&tk.team===DR.my_id)||kt===DR.my_id}); });
     const fitAll=dFit(M.mine,M.n);
-    gonePl.forEach(g=>{ const p=g.p; const mine=M.mine.filter(x=>x.id!==p.id);   // sort key only: where he would have ranked (shown as a dash)
+    M.all.forEach((p,id)=>{ const tk=M.taken.get(id), kt=M.kept.get(id); if(!tk&&kt==null||!show(p)) return;
+      gone.set(id,{tag:tk?(tk.manual?(tk.team===DR.my_id?'Yours':'Taken'):'Drafted by '+teamName(tk.team)):'Kept by '+teamName(kt),manual:!!(tk&&tk.manual)});
+      const mine=M.mine.filter(x=>x.id!==p.id);          // sort key only: where he would have ranked
       p.fit=(mine.length===M.mine.length?fitAll:dFit(mine,M.n))(p); p.dyn=dTop5(mine.concat([p]))-dTop5(mine); p.score=p.fit+M.w*73*p.dyn; p.plan=null; p.fills=''; rows.push(p); });
-    rows.sort((a,b)=>{ let av=get(a,dsort.k), bv=get(b,dsort.k); if(typeof av==='string') return dsort.asc?av.localeCompare(bv):bv.localeCompare(av);
-      if(dsort.k==='inj'){ if(av===-Infinity&&bv===-Infinity) return 0; if(av===-Infinity) return 1; if(bv===-Infinity) return -1; return dsort.asc?av-bv:bv-av; }
-    if(dsort.k==='adp'||dsort.k==='rk'||dsort.k==='mkt'){ av=av===-Infinity?Infinity:av; bv=bv===-Infinity?Infinity:bv; return dsort.asc?bv-av:av-bv; }
-      return dsort.asc?av-bv:bv-av; });
   }
-  const shown=rows.slice(0,dLimit);
-  const L=lineupValue(M.mine), LV=lineupValue(withRepl(M.mine)).value;
-  const nextMine=PI.mineLeft[0];
-  const gap=nextMine?PI.picks.indexOf(nextMine):null;
-  const liveTag='<span id="dLiveStat">'+liveStatHtml()+'</span> ';
-  const banner=liveTag+(DR.practice?'':M.real?`<span class="hint">Keepers are final (from ESPN). ${M.kept.size} kept.</span>`:`<span class="liveStatus" title="ESPN has not filled the keeper picks yet, so each team's top-${DR.draft.keepers_now??3} assets are assumed kept">PROJECTED keepers</span> <span class="hint">the pool is a guess until ESPN shows the real keepers (due ${DR.draft.keeper_deadline_ms?new Date(DR.draft.keeper_deadline_ms).toLocaleString([],{weekday:'short',month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'}):'at the keeper deadline'})</span>`);
-  const core=M.mine.slice().sort((a,b)=>b.asset5-a.asset5).slice(0,5);
-  const trs=shown.map(p=>{
-    const G=gonePl.get(p.id);
-    const open=dOpen===p.id;
-    let gone=''; if(M.odds&&p.lk!=null){ const v=M.odds.left(p.id); gone=`<span class="hint">${v>=0.97?'≥97':(v<=0.03?'≤3':Math.round(v*100))}%</span>`; }
-    if(G) gone='';
-    const inj=p.status&&p.status!=='ACTIVE'?` <span class="liveStatus" title="${esc(p.status)}">${esc(stTxt(p.status))}</span>`:'';
-    const fmt=(v,d=0)=>v==null?'<span class="hint">—</span>':Number(v).toFixed(d);
-    const lock=!!G&&!G.manual, liveLock=roomLive();
-    const cb=(kind,on)=>`<td class="cbc"><input type="checkbox" class="dcb" data-id="${p.id}" data-act="${kind}" ${on?'checked':''} ${(lock||(liveLock&&!G))?'disabled':''} /></td>`;
-    const row=`<tr data-id="${p.id}" class="${G?'goneRow':''}">${cb('mine',!!G&&G.mine)}${cb('other',!!G&&!G.mine)}<td>${pc(p.name)}${tagChips(p.id)}${!G&&p.kb?' '+chip(p.kb==='bargain'?'Keeper bargain':'Keeper trap',p.kb==='bargain'?'good':'warn'):''}${G?` <span class="hint">${esc(G.tag)}</span>`:''}${p.kind==='prospect'?' <span class="kind rookie" title="Rookie">R</span>':''}${inj}</td><td>${esc(p.team)}</td><td class="num" data-label="G1" title="${p.eteam?'Games for the NBA team ESPN lists him on: '+esc(p.eteam):''}">${p.g1==null?'<span class="hint">—</span>':`<b style="color:${p.g1>=4?'var(--good)':(p.g1<=2?'var(--warn)':'inherit')}">${p.g1}</b>`}</td><td class="num" data-label="PO">${p.po==null||!spReady()?'<span class="hint">—</span>':`<b style="color:${p.po>=11&&p.pt>=4?'var(--good)':(p.po<=9||p.pt<=2?'var(--warn)':'inherit')}">${p.po}</b> <span class="hint">· ${p.pt}</span>`}</td><td>${esc(p.pos)}</td>
-      <td class="num">${p.age!=null?p.age.toFixed(1):'—'}</td><td class="num" data-label="Injury risk">${injDotHtml(p)}</td><td class="num"><span title="ESPN ADP: ${p.adp!=null?p.adp.toFixed(1):'none'}">${p.lk!=null?Math.round(p.lk):fmt(p.adp,1)}</span> ${gone}</td><td class="num">${p.rk||'—'}</td><td class="num">${p.vor!=null?p.vor.toFixed(0):'—'}</td>
-      <td class="num">${p.asset?p.asset.toFixed(0):'—'}</td><td class="num">${p.mkt!=null?'#'+p.mkt:'—'}</td><td class="num">${p.bkt!=null?(p.bkt*100).toFixed(0)+'%':'—'}</td><td class="num">${fmt(p.ours,1)}</td><td class="num">${fmt(p.espn,1)}</td>
-      ${G?'<td class="num hint">—</td><td class="num hint">—</td><td class="num hint">—</td><td class="num hint">—</td>':`<td class="num">${p.fit>=0?'+':''}${p.fit.toFixed(0)} <span class="hint">${esc(p.fills)}</span></td><td class="num">${p.dyn>=0?'+':''}${p.dyn.toFixed(0)}</td><td class="num"><b>${p.score.toFixed(0)}</b></td><td class="num" data-label="Pick now">${p.plan==null?'<span class="hint">—</span>':(p.plan>-0.5?chip('Best','good'):p.plan.toFixed(0).replace('-','−'))}</td>`}</tr>`;
-    if(!open) return row;
-    if(G) return row+`<tr class="detail"><td colspan="21"><div class="hint" style="margin:.2rem 0">${esc(G.tag)}. Tag him in case he is not kept or the pick falls through; tags do not change any scores.</div>${tagEditor(p)}</td></tr>`;
-    const fmtv=(v,d=0)=>v==null?'—':Number(v).toFixed(d);
-    const mStats=`<div class="mOnly">${[['VOR',p.vor!=null?p.vor.toFixed(0):'—'],['Keeper value',p.asset?p.asset.toFixed(0):'—'],['MKT',p.mkt!=null?'#'+p.mkt:'—'],['Breakout',p.bkt!=null?(p.bkt*100).toFixed(0)+'%':'—'],['Our proj',fmtv(p.ours,1)],['ESPN proj',fmtv(p.espn,1)]].map(([l,v])=>`<div class="s"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('')}</div>`;
-    const why=`${p.fills&&p.fills!=='bench'?`Starts at <b>${esc(p.fills)}</b>`:'Comes off your <b>bench</b>'} · <b>${p.lv.toFixed(1)}</b> points a game, <b>${Math.round(p.av*100)}%</b> of games${p.po!=null&&spReady()?` · <b>${p.po}</b> playoff games, <b>${p.pt}</b> in title week`:''} · ${p.dyn>0?`raises next year's five keepers by <b>${p.dyn.toFixed(0)}</b>`:"not one of next year's five keepers"}`;
-    return row+`<tr class="detail"><td colspan="21">${mStats}<div class="note" style="margin:.2rem 0">${why}</div>${tagEditor(p)}<div class="hint" style="margin-top:.3rem">Tick <b>Me</b> or <b>Oth</b> at the left of his row to mark him drafted.</div></td></tr>`;
-  }).join('');
-  const more=rows.length>dLimit?`<tr class="moreRow"><td colspan="21"><button id="dMore" type="button">Show more · ${rows.length-dLimit} left</button></td></tr>`:'';
-  const rosterHtml=`<details class="dTeam" ${isMobile()?'':'open'}>
-      <summary class="dHd">Your team <span class="hint">${M.mine.length} players · about ${Math.round(LV*3.3)} pts/week with replacement-level fill-ins</span></summary>
-      ${L.assign.map(a=>`<div class="dSlot"><b>${a.slot}</b>${a.pl&&!a.pl.repl?`<span>${esc(a.pl.name)} <span class="hint">${a.pl.lv.toFixed(1)}${M.kept.get(a.pl.id)===DR.my_id?' · keeper':''}</span></span>`:'<span class="hint">empty: draft a '+a.slot+'</span>'}</div>`).join('')}
-      ${L.bench.filter(x=>!x.repl).length?`<div class="dSub">Bench: ${L.bench.filter(x=>!x.repl).map(x=>esc(x.name)).join(', ')}</div>`:''}
-      <div class="dSub"><b>Next year's top 5 keepers</b> (assets at 5 keepers): ${core.length?core.map(x=>esc(x.name)+' '+x.asset5.toFixed(0)).join(' · '):'—'}</div>
-    </details>`;
-  pane.innerHTML=`
-    <div class="controls"><span>${banner}</span></div>
-    <div class="dStrip">
-      <div><b>${PI.cur?'Rd '+PI.cur.k+'.'+PI.cur.pos+' · '+esc(teamName(PI.cur.team)):'—'}</b>on the clock ${DR.draft.in_progress?'':`<span class="hint">(${DR.draft.drafted&&!PI.cur?'draft over':'draft not started'})</span>`}</div>
-      <div><b>${nextMine?'Rd '+nextMine.k+'.'+nextMine.pos:'—'}</b>your next pick ${gap!=null?`<span class="hint">(${gap} picks away)</span>`:''}${PI.mineLeft.length===1?' '+chip('Your streaming spot','acc'):''}</div>
-      <div><b>${PI.mineLeft.length}</b>picks left for you <span class="hint">${PI.mineLeft.slice(0,14).map(x=>x.k+'.'+x.pos).join(' · ')}</span></div>
-      <div><b>${M.pool.length}</b>players available</div>
-    </div>
-    <div class="dTop">
-      <div class="dMain">
-        <div class="controls">
-          <input type="search" id="dq" placeholder="search players…" value="${esc(dq)}" />
-          <select id="dpos"><option value="all">All pos.</option>${['PG','SG','SF','PF','C','G','F'].map(x=>`<option value="${x}" ${dpos===x?'selected':''}>${x}</option>`).join('')}</select>
-          <select id="dTagSel" title="show only players with a tag"><option value="all">All tags</option><option value="any" ${dTagFilter==='any'?'selected':''}>Any tag</option><option value="none" ${dTagFilter==='none'?'selected':''}>Untagged</option>${tagDefs(TG).map(d=>`<option value="${d.id}" ${dTagFilter===d.id?'selected':''}>${esc(d.i)} ${esc(d.l)}</option>`).join('')}</select>
-          <select id="dSortSel" class="mobileOnly">${[['plan','Sort: Pick now'],['score','Sort: Score'],['fit','Sort: Lineup fit'],['dyn','Sort: Dynasty fit'],['adp','Sort: ADP'],['rk','Sort: Redraft rank'],['vor','Sort: VOR'],['asset','Sort: Keeper value'],['mkt','Sort: MKT'],['ours','Sort: Our proj'],['espn','Sort: ESPN proj'],['inj','Sort: Injury risk'],['bkt','Sort: Breakout %'],['g1','Sort: Games wk 1'],['po','Sort: Playoff games'],['age','Sort: Age'],['name','Sort: Name']].map(([k,t])=>`<option value="${k}" ${dsort.k===k?'selected':''}>${t}</option>`).join('')}</select>
-          <button id="dDir" type="button" class="dbtn mobileOnly" aria-label="Reverse sort order">${dsort.asc?'↑':'↓'}</button>
-        </div>
-        <details class="dSet" ${isMobile()?'':'open'}><summary class="hint" style="cursor:pointer;padding:.3rem 0">Draft strategy settings (dynasty-first picks and weights)</summary><div class="controls" style="gap:1rem">
-          <label class="kbox" style="gap:.5rem"><span>Dynasty-first picks:</span><input type="number" id="dDyn" min="0" max="12" value="${dDynPicks}" style="width:3rem" /></label>
-          <label class="kbox" style="gap:.5rem"><span>Dynasty weight early / later:</span><input type="number" id="dWE" min="0" max="1" step="0.05" value="${dWEarly}" style="width:3.6rem" /> <input type="number" id="dWL" min="0" max="1" step="0.02" value="${dWLate}" style="width:3.6rem" /></label>
-          <label class="kbox" style="gap:.5rem"><span>Playoff games:</span><select id="dPo">${[[0,'Ignore'],[0.5,'Half'],[1,'Full']].map(([v,t])=>`<option value="${v}" ${dPoW===v?'selected':''}>${t}</option>`).join('')}</select></label>
-          <button class="dbtn" id="dShow" type="button">${dShowDrafted?'Hide drafted / kept':'Show drafted / kept'}</button>
-          <button class="dbtn" id="dReset" type="button">Reset my manual marks</button>
-        </div></details>
-        ${tagManager()}
-        <div class="tablewrap"><table id="draftTbl"><thead><tr>
-          ${[['','Me','I drafted him'],['','Oth','Someone else drafted him'],['name','Player'],['team','Team'],['g1','G1','Games his NBA team plays in the first fantasy matchup ('+g1Window()+'): more games = more value from a streaming slot in week 1. Click to sort.'],['po','PO','Games his NBA team plays in the three fantasy playoff weeks, then in title week'],['pos','Pos'],['age','Age'],['inj','Inj','Injury risk (sort: highest risk first, then click again for lowest). Colour = tier vs other regulars (24+ min a game); the order within a tier follows his chance of being listed out with an injury or illness in 20%+ of games. Only real rotation players are rated; a dash means no rating.'],['adp','ADP','Our expected pick number in THIS draft (1 = the first pick), not the ESPN ADP scale. The percentage is his chance of still being there at your next pick.'],['rk','Redraft rk'],['vor','VOR'],['asset','Keeper value'],['mkt','MKT'],['bkt','BKT','Breakout chance: model probability he breaks out this season'],['ours','Our proj'],['espn','ESPN proj'],['fit','Lineup fit'],['dyn','Dynasty fit'],['score','Score'],['plan','Pick now','What you give up by taking him now instead of the best choice, counting who should still be there at your next pick']].map(([k,t,tip])=>`<th ${k?`data-k="${k}"`:''} ${tip?`title="${tip}"`:''} class="${k?(dsort.k===k?'sorted '+(dsort.asc?'asc':''):''):'cbh'}">${t}</th>`).join('')}
-        </tr></thead><tbody>${trs||'<tr><td colspan="21" style="padding:1.5rem;text-align:center;color:var(--ink-faint)">no players match</td></tr>'}${more}</tbody></table></div>
-      </div>
-      <div class="dSide">${rosterHtml}</div>
-    </div>
-    <div class="legend" style="margin-top:1rem"><b>Your own tags.</b> Click a player's row to open it, then tick any tags (Like, Must-target, Upside bet, Value for cost, Sleeper, Bust risk, Injury worry, Dislike) and type a note about what an expert or podcast said. Small badges appear next to his name (✎ = has a note; hover it to read it). Use the <b>All tags</b> dropdown to show only players with a tag, and <b>My tags</b> to add your own tags or back them up. Tags are private and stored in this browser only; they do not change the scores.</div>`;
-  // events
-  document.getElementById('dq').addEventListener('input',e=>{dq=e.target.value; dLimit=60; renderDraft(); const el=document.getElementById('dq'); el.focus(); el.setSelectionRange(dq.length,dq.length);});
-  document.getElementById('dpos').addEventListener('change',e=>{dpos=e.target.value; dLimit=60; renderDraft();});
-  document.getElementById('dTagSel').addEventListener('change',e=>{dTagFilter=e.target.value; dLimit=60; renderDraft();});
+  const val=p=>{ const k=dsort.k; if(k==='name') return p.name; if(k==='plan') return p.plan==null?p.score-1e6:p.plan; if(k==='adp') return p.lk;
+    if(k==='inj'){ const h=p.hub; return h&&h.injury_p!=null?h.injury_p:(h&&h.injury_tier!=null?h.injury_tier/5:null); } return p[k]; };
+  const low=['adp','rk','mkt'].includes(dsort.k);       // for ranks, best first means smallest first
+  rows.sort((a,b)=>{ const x=val(a), y=val(b); if(x==null||y==null) return x==null&&y==null?b.score-a.score:(x==null?1:-1); if(typeof x==='string') return dsort.asc?x.localeCompare(y):y.localeCompare(x); return (dsort.asc!==low?x-y:y-x)||b.score-a.score; });
+  const nbaOf=p=>p.hub&&/^c\d+$/.test(p.hub.id)?p.hub.id.slice(1):null;
+  const pct=v=>v>=0.97?'97%+':(v<=0.03?'under 3%':Math.round(v*100)+'%'), left=p=>M.odds&&p.u!=null&&!gone.has(p.id)?M.odds.left(p.id):null;
+  const day=d=>new Date(d+'T12:00:00').toLocaleDateString([],{month:'short',day:'numeric'});
+  const injTag=p=>!p.status||p.status==='ACTIVE'?'':`<span class="tag t-warn" title="${esc([p.injWhat,p.back?'expected back '+day(p.back):''].filter(Boolean).join(', '))}">${esc(stTxt(p.status))}${p.back&&p.status!=='DAY_TO_DAY'?', back '+day(p.back):''}</span>`;
+  const tags=p=>[p.kind==='prospect'?'<span class="tag t-intl">Rookie</span>':'',injTag(p),!gone.has(p.id)&&p.kb?`<span class="tag t-${p.kb==='bargain'?'good':'caution'}">Keeper ${p.kb}</span>`:'',gone.has(p.id)?`<span class="tag">${esc(gone.get(p.id).tag)}</span>`:''].filter(Boolean).join(' ')+tagChips(p.id);
+  const num=(v,d=0)=>v==null?'—':Number(v).toFixed(d), sgn=v=>(v>0?'+':(v<-0.5?'−':''))+Math.abs(v).toFixed(0);
+  const planTxt=p=>p.plan==null?'—':(p.plan>-0.5?'Best':'−'+Math.abs(p.plan).toFixed(0));
+  const fills=p=>p.fills&&p.fills!=='bench'?'Starts at '+p.fills:'Bench';
+  const poCls=p=>p.po>=11&&p.pt>=4?'up':(p.po<=9||p.pt<=2?'dn':''), hasPo=p=>p.po!=null&&spReady();
+  // ---- where the draft stands
+  const next=PI.mineLeft[0], gap=next?PI.picks.indexOf(next):null, me=gap===0, over=!PI.cur, d=DR.draft;
+  const when=d.date_ms&&!d.in_progress&&!d.drafted?new Date(d.date_ms).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
+  const early=!!when&&d.date_ms>Date.now();
+  const kNote=DR.practice?'':(M.real?`${M.kept.size} keepers in`:`<span class="tag t-caution">Keepers projected</span>${d.keeper_deadline_ms&&!d.drafted?' until '+new Date(d.keeper_deadline_ms).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'}):''}`);
+  const recent=d.picks.filter(x=>x.player&&!x.keeper).sort((a,b)=>b.n-a.n).slice(0,phone?3:6), sc=new Map(PI.sched.map(x=>[x.n,x]));
+  const clock=over?`<div class="drClock"><div><span>Draft</span><b>Over</b></div><div><span>Your team</span><b>${M.mine.length} players</b></div></div>`
+    :`<div class="drClock${me&&!early?' me':''}"><div><span>${early?'First up':'On the clock'}</span><b>${me?'You':esc(teamName(PI.cur.team))}</b><em>Round ${PI.cur.k}, pick ${PI.cur.pos}</em></div>
+      <div><span>${me?'Your pick after this':'You pick'}</span><b>${me?(PI.mineLeft[1]?`In ${PI.picks.indexOf(PI.mineLeft[1])}`:'Last one'):(next?`In ${gap}`:'—')}</b><em>${(me?PI.mineLeft[1]:next)?`Round ${(me?PI.mineLeft[1]:next).k}, pick ${(me?PI.mineLeft[1]:next).pos}`:''}</em></div>
+      <div><span>Picks left</span><b>${PI.mineLeft.length}</b><em>${PI.mineLeft.length===1?'Your streaming spot':(when||`of ${PI.sched.filter(x=>x.team===DR.my_id).length}`)}</em></div></div>`;
+  // ---- the three best choices, and who will not wait
+  const byPlan=over||!next?[]:M.pool.filter(p=>p.plan!=null).sort((a,b)=>b.plan-a.plan), top=byPlan.slice(0,3);
+  const why=p=>{ const l=left(p), o=[`<span><b>${num(p.lv,1)}</b> a game</span>`,`<span>${fills(p)}</span>`]; if(hasPo(p)) o.push(`<span class="${poCls(p)}"><b>${p.po}</b> playoff games</span>`); if(p.dyn>0) o.push('<span>Keeper next year</span>'); if(l!=null) o.push(`<span class="${l<0.35?'dn':''}"><b>${pct(l)}</b> to last to your ${me?'following':'next'} pick</span>`); return o.join(''); };
+  const topHtml=top.length?`<h2 class="secT">${me&&!early?'Your best choices':'Best choices right now'}</h2><div class="drTop">${top.map((p,i)=>`<div class="drCard${i?'':' best'}">${hsImg(nbaOf(p),p.id)}<div class="drBody"><div class="drNm">${pc(p.name)} <span>${esc(p.team)}, ${esc(p.pos)}</span></div><div class="drTags">${tags(p)}</div><div class="drWhy">${why(p)}</div></div><div class="drGap"><b>${i?Math.abs(p.plan).toFixed(0):'Best'}</b>${i?'<span>points behind</span>':''}</div></div>`).join('')}</div>`:'';
+  const risk=M.odds&&!over?M.pool.filter(p=>p.u!=null&&!top.slice(0,1).includes(p)).sort((a,b)=>b.score-a.score).slice(0,25).filter(p=>M.odds.left(p.id)<0.5).slice(0,phone?5:8):[];
+  const riskHtml=risk.length?`<div class="drLine"><b>Probably gone by your ${me?'following':'next'} pick</b><div>${risk.map(p=>`<span>${pc(p.name)} <em>${pct(M.odds.left(p.id))}</em></span>`).join('')}</div></div>`:'';
+  const recHtml=recent.length&&!over?`<div class="drLine"><b>Latest picks</b><div>${recent.map(x=>{ const p=M.all.get(String(x.player)), s2=sc.get(x.n); return `<span>${s2?s2.k+'.'+s2.pos+' ':''}${esc(teamName(x.team))} ${p?pc(p.name):'a player we don\'t list'}</span>`; }).join('')}</div></div>`:'';
+  // ---- your team
+  const LU=lineupValue(M.mine), weekly=Math.round(lineupValue(withRepl(M.mine)).value*3.3), core=M.mine.slice().sort((a,b)=>b.asset5-a.asset5).slice(0,5), openS=LU.assign.filter(a=>!a.pl||a.pl.repl).map(a=>a.slot), bench=LU.bench.filter(x=>!x.repl);
+  const teamHtml=`<details class="drTeam" ${phone?'':'open'}><summary><span class="secT">Your team</span><span>${openS.length?'Still open: '+openS.join(', '):'Lineup full'}</span></summary>
+    ${LU.assign.map(a=>`<div class="drSlot"><b>${a.slot}</b>${a.pl&&!a.pl.repl?`<span>${pc(a.pl.name)}${M.kept.get(a.pl.id)===DR.my_id?' <span class="tag">Kept</span>':''}</span><em>${a.pl.lv.toFixed(1)}</em>`:'<span class="hint">Open</span><em></em>'}</div>`).join('')}
+    ${bench.length?`<div class="drSub"><b>Bench</b>${bench.map(x=>esc(x.name)).join(', ')}</div>`:''}
+    <div class="drSub"><b>Next year's five keepers</b>${core.length?core.map(x=>esc(x.name)).join(', '):'None yet'}</div>
+    <div class="drSub"><b>Points a week</b>About ${weekly} with free agents in the open spots</div></details>`;
+  // ---- list
+  const active=[...(dpos!=='all'?[[dpos,'pos']]:[]),...(dTagFilter!=='all'?[[dTagFilter==='any'?'Tagged':dTagFilter==='none'?'Untagged':(tagDefs(TG).find(x=>x.id===dTagFilter)||{}).l||'Tag','tag']]:[]),...(dShowDrafted?[['Drafted and kept shown','gone']]:[])];
+  const fchip=(k,v,l,on)=>`<button type="button" class="tcF" data-fk="${k}" data-fv="${esc(v)}" aria-pressed="${!!on}">${l}</button>`;
+  const manualN=Object.keys(manualLoad()).length;
+  const bar=`<div class="tcCtl fbCtl"><input type="search" id="dq" placeholder="Search a player" value="${esc(dq)}" autocomplete="off" enterkeyhint="search">
+    <div class="tcBar"><button type="button" class="btn" id="dFilt" aria-expanded="${dFilt}">${ic('filter')}Filters${active.length?` <span class="tcN">${active.length}</span>`:''}</button><span class="plSort"><select id="dSortSel" aria-label="Sort players">${DSORTS.map(([k,t])=>`<option value="${k}" ${dsort.k===k?'selected':''}>Sort: ${t}</option>`).join('')}</select><button id="dDir" type="button" aria-label="Reverse sort order">${ic(dsort.asc?'arrow-up':'arrow-down')}</button></span></div>
+    ${active.length?`<div class="tcActive">${active.map(([l,k])=>`<button type="button" class="tcA" data-fa="${k}" aria-label="Remove ${esc(l)}">${esc(l)}${ic('x')}</button>`).join('')}</div>`:''}
+    <div class="tcFPanel" ${dFilt?'':'hidden'}><div class="tcFH">Position</div><div class="tcChips">${fchip('pos','all','All',dpos==='all')}${['PG','SG','SF','PF','C','G','F'].map(x=>fchip('pos',x,x,dpos===x)).join('')}</div>
+      <div class="tcFH">Your tags</div><div class="tcChips">${fchip('tag','all','All',dTagFilter==='all')}${fchip('tag','any','Any tag',dTagFilter==='any')}${tagDefs(TG).map(x=>fchip('tag',x.id,esc(x.l),dTagFilter===x.id)).join('')}</div>
+      <div class="tcFH">Drafted and kept players</div><div class="tcChips">${fchip('gone','0','Hide',!dShowDrafted)}${fchip('gone','1','Show',dShowDrafted)}</div>
+      <div class="tcFH">Strategy</div><div class="drSet"><label>Playoff games count <select id="dPo">${[[0,'Not at all'],[0.5,'Half'],[1,'Fully']].map(([v,t])=>`<option value="${v}" ${dPoW===v?'selected':''}>${t}</option>`).join('')}</select></label>
+        <label>Picks that favor keepers <input type="number" id="dDyn" min="0" max="12" value="${dDynPicks}" inputmode="numeric"></label><label>Keeper weight, those picks <input type="number" id="dWE" min="0" max="1" step="0.05" value="${dWEarly}" inputmode="decimal"></label><label>Keeper weight, later <input type="number" id="dWL" min="0" max="1" step="0.02" value="${dWLate}" inputmode="decimal"></label></div>
+      ${tagManager()}
+      <div class="tcBtnsR">${manualN?`<button class="btn" id="dReset" type="button">Clear my ${manualN} mark${manualN===1?'':'s'}</button>`:''}<button type="button" class="btn primary" id="dFDone">Show ${rows.length} player${rows.length===1?'':'s'}</button></div></div></div>`;
+  const facts=p=>[['DELCO',num(p.ours,1)],['ESPN',num(p.espn,1)],['Plays',Math.round(p.av*100)+'% of games'],['Playoffs',hasPo(p)?`${p.po} games, ${p.pt} title week`:'—'],['Week 1',p.g1==null?'—':p.g1+' games'],['Expected pick',p.lk!=null?num(p.lk):'—'],['ESPN ADP',num(p.adp,1)],['Redraft rank',p.rk||'—'],['VOR',num(p.vor)],['Keeper value',p.asset?num(p.asset):'—'],['Dynasty market',p.mkt!=null?'#'+p.mkt:'—'],['Breakout chance',p.bkt!=null?(p.bkt*100).toFixed(0)+'%':'—'],['Injury risk',p.hub&&p.hub.injury_tier!=null?INJL5[p.hub.injury_tier]:'—'],...(p.status&&p.status!=='ACTIVE'&&p.injWhat?[['Injury',esc(p.injWhat)]]:[])];
+  const detail=p=>{ const G=gone.get(p.id), man=G&&G.manual; return `<div class="drFacts">${facts(p).map(([l,v])=>`<div><span>${l}</span><b>${v}</b></div>`).join('')}</div>
+    ${live||(G&&!man)?'':`<div class="drMark">${man?`<button class="btn" type="button" data-mk="clear" data-id="${p.id}">Put him back</button>`:`<button class="btn tonal" type="button" data-mk="mine" data-id="${p.id}">I drafted him</button><button class="btn" type="button" data-mk="other" data-id="${p.id}">Someone else did</button>`}</div>`}${tagEditor(p)}`; };
+  const shown=rows.slice(0,dLimit), KEY={score:p=>[num(p.score),'Score'],fit:p=>[sgn(p.fit),'Lineup'],dyn:p=>[sgn(p.dyn),'Keepers'],lv:p=>[num(p.lv,1),'Proj PPG'],adp:p=>[p.lk!=null?num(p.lk):null,'Expected pick'],po:p=>[hasPo(p)?p.po:null,'Playoffs'],g1:p=>[p.g1,'Week 1'],asset:p=>[p.asset?num(p.asset):null,'Keeper value'],mkt:p=>[p.mkt!=null?'#'+p.mkt:null,'Market'],rk:p=>[p.rk?'#'+p.rk:null,'Redraft'],vor:p=>[num(p.vor),'VOR'],inj:p=>[p.hub&&p.hub.injury_p!=null?(p.hub.injury_p*100).toFixed(0)+'%':null,'Injury risk'],bkt:p=>[p.bkt!=null?(p.bkt*100).toFixed(0)+'%':null,'Breakout'],age:p=>[p.age!=null?num(p.age,1):null,'Age']};
+  const more=rows.length>dLimit?`<button id="dMore" class="btn drMore" type="button">Show more (${rows.length-dLimit} left)</button>`:'', none='<div class="drNone">No players match</div>';
+  let list;
+  if(phone) list=`<div class="drList">${shown.map(p=>{ const G=gone.has(p.id), l=left(p), k=(!over&&dsort.k==='plan')?[G?null:planTxt(p),'Pick now']:(KEY[dsort.k]||KEY.score)(p);
+      return `<div class="drRow${G?' off':''}" data-id="${p.id}">${plRow({name:p.name,nba:nbaOf(p),espn:p.id,team:p.team==='FA'?null:p.team,where:p.team==='FA'?'Free agent':'',pos:p.pos,age:p.age,chips:[' '+tags(p)],stats:[[num(p.lv,1),'Proj'],hasPo(p)?[p.po,'Playoffs',poCls(p)]:null,l!=null?[pct(l).replace('under ','<'),'Lasts',l<0.35?'dn':'']:null],key:{v:k[0],l:k[1],cls:k[0]==='Best'?'up':''}})}${dOpen===p.id?`<div class="drDet">${detail(p)}</div>`:''}</div>`; }).join('')||none}</div>${more}`;
+  else { const cols=[['name','Player'],['lv','Proj PPG'],['po','Playoffs','Games in the three playoff weeks, then in title week'],['adp','Lasts','Chance he is still there at your next pick'],['fit','Lineup','Points he adds to your starting lineup this season'],['dyn','Keepers','Keeper value he adds to next year\'s five'],['score','Score'],['plan','Pick now','What you give up against the best choice, counting who should still be there at your next pick']], nc=cols.length+(live?0:1);
+    list=`<div class="tablewrap"><table id="drTbl"><thead><tr>${cols.map(([k,t,tip])=>`<th data-k="${k}" ${tip?`title="${esc(tip)}"`:''} class="${k==='name'?'':'num '}${dsort.k===k?'sorted '+(dsort.asc?'asc':''):''}">${t}</th>`).join('')}${live?'':'<th></th>'}</tr></thead><tbody>${shown.map(p=>{ const G=gone.get(p.id), l=left(p);
+      return `<tr data-id="${p.id}" class="${G?'off':''}${dOpen===p.id?' open':''}"><td><div class="drP">${hsImg(nbaOf(p),p.id)}<div><div class="drNm">${pc(p.name)} ${injDotHtml(p).replace('<span class="hint">—</span>','')} ${tags(p)}</div><div class="drMeta">${esc(p.team==='FA'?'Free agent':p.team)}, ${esc(p.pos)}${p.age!=null?', '+Math.floor(p.age):''}</div></div></div></td>
+        <td class="num"><b>${num(p.lv,1)}</b></td><td class="num">${hasPo(p)?`<b class="${poCls(p)}">${p.po}</b> <span class="hint">${p.pt}</span>`:'—'}</td><td class="num">${l==null?'—':`<span class="${l<0.35?'dn':''}">${pct(l)}</span>`}</td>
+        ${G?'<td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td>':`<td class="num">${sgn(p.fit)} <span class="hint">${esc(p.fills)}</span></td><td class="num">${p.dyn>0?sgn(p.dyn):'—'}</td><td class="num"><b>${num(p.score)}</b></td><td class="num">${p.plan!=null&&p.plan>-0.5?'<span class="tag t-good">Best</span>':planTxt(p)}</td>`}
+        ${live?'':`<td class="num">${!G?`<button class="btn ghost" type="button" data-mk="other" data-id="${p.id}" aria-label="Mark ${esc(p.name)} as taken">Taken</button>`:(G.manual?`<button class="btn ghost" type="button" data-mk="clear" data-id="${p.id}">Undo</button>`:'')}</td>`}</tr>${dOpen===p.id?`<tr class="drDetR"><td colspan="${nc}">${detail(p)}</td></tr>`:''}`; }).join('')||`<tr><td colspan="${nc}">${none}</td></tr>`}</tbody></table></div>${more}`; }
+  pane.innerHTML=`<div class="drHead"><span id="dLiveStat">${liveStatHtml()}</span>${kNote?`<span>${kNote}</span>`:''}</div>${clock}
+    <div class="drCols"><div class="drMain">${topHtml}${riskHtml}${recHtml}${phone?teamHtml:''}<h2 class="secT">Players</h2>${bar}${list}</div>${phone?'':`<aside>${teamHtml}</aside>`}</div>`;
+  // ---- events
+  const on=(id,ev,f)=>{ const el=document.getElementById(id); if(el) el.addEventListener(ev,f); }, redo=()=>{ dLimit=60; renderDraft(); };
+  on('dq','input',e=>{ dq=e.target.value; redo(); const el=document.getElementById('dq'); el.focus(); el.setSelectionRange(dq.length,dq.length); });
+  on('dFilt','click',()=>{ dFilt=!dFilt; renderDraft(); }); on('dFDone','click',()=>{ dFilt=false; renderDraft(); });
+  on('dSortSel','change',e=>{ dsort.k=e.target.value; dsort.asc=dsort.k==='name'||dsort.k==='age'; redo(); }); on('dDir','click',()=>{ dsort.asc=!dsort.asc; renderDraft(); });
+  on('dPo','change',e=>{ dPoW=+e.target.value; try{ localStorage.setItem('draftPoW',dPoW); }catch(x){} renderDraft(); });
+  on('dDyn','change',e=>{ dDynPicks=+e.target.value; renderDraft(); }); on('dWE','change',e=>{ dWEarly=+e.target.value; renderDraft(); }); on('dWL','change',e=>{ dWLate=+e.target.value; renderDraft(); });
+  on('dReset','click',()=>{ manualSave({}); renderDraft(); }); on('dMore','click',()=>{ dLimit+=60; renderDraft(); });
+  pane.querySelectorAll('[data-fk]').forEach(b=>b.addEventListener('click',()=>{ const v=b.dataset.fv; if(b.dataset.fk==='pos') dpos=v; else if(b.dataset.fk==='tag') dTagFilter=v; else dShowDrafted=v==='1'; redo(); }));
+  pane.querySelectorAll('[data-fa]').forEach(b=>b.addEventListener('click',()=>{ const k=b.dataset.fa; if(k==='pos') dpos='all'; else if(k==='tag') dTagFilter='all'; else dShowDrafted=false; redo(); }));
+  pane.querySelectorAll('[data-mk]').forEach(b=>b.addEventListener('click',e=>{ e.stopPropagation(); const m=manualLoad(); if(b.dataset.mk==='clear') delete m[b.dataset.id]; else m[b.dataset.id]=b.dataset.mk; manualSave(m); dOpen=null; renderDraft(); }));
+  pane.querySelectorAll('#drTbl th[data-k]').forEach(th=>th.addEventListener('click',()=>{ const k=th.dataset.k; if(dsort.k===k) dsort.asc=!dsort.asc; else { dsort.k=k; dsort.asc=k==='name'; } renderDraft(); }));
+  pane.querySelectorAll('#drTbl tbody tr[data-id],.drRow>.plr').forEach(el=>el.addEventListener('click',e=>{ if(e.target.closest('.pName,button,a')) return; const id=(el.dataset.id?el:el.parentElement).dataset.id; dOpen=dOpen===id?null:id; renderDraft(); }));
   pane.removeEventListener('change',tgChange); pane.addEventListener('change',tgChange);
-  { const add=document.getElementById('tgAdd'); if(add) add.addEventListener('click',()=>{ const l=(document.getElementById('tgNewL').value||'').trim(); if(!l) return; const T=tagsLoad(); const id='c'+Date.now().toString(36); T.custom.push({id,l:l.slice(0,24),i:'●',c:document.getElementById('tgNewC').value}); tagsSave(T); renderDraft(); });
-    pane.querySelectorAll('.tgDel').forEach(b=>b.addEventListener('click',()=>{ const T=tagsLoad(); T.custom=T.custom.filter(x=>x.id!==b.dataset.del); Object.values(T.marks).forEach(m=>{ m.t=(m.t||[]).filter(x=>x!==b.dataset.del); }); tagsSave(T); if(dTagFilter===b.dataset.del) dTagFilter='all'; renderDraft(); }));
-    const ex=document.getElementById('tgExp'), im=document.getElementById('tgImp'), bx=document.getElementById('tgBox');
-    if(ex) ex.addEventListener('click',()=>{ bx.style.display=''; bx.value=JSON.stringify(tagsLoad()); bx.select(); });
-    if(im) im.addEventListener('click',()=>{ if(bx.style.display==='none'){ bx.style.display=''; bx.value=''; bx.focus(); return; } try{ const j=JSON.parse(bx.value); if(!j||typeof j.marks!=='object') throw 0; tagsSave({custom:j.custom||[],marks:j.marks}); renderDraft(); }catch(err){ bx.value='That did not look like a tags backup. Copy the whole text from "Show backup text" on the other device.'; } }); }
-  document.getElementById('dDir').addEventListener('click',()=>{ dsort.asc=!dsort.asc; renderDraft(); });
-  document.getElementById('dSortSel').addEventListener('change',e=>{dsort.k=e.target.value; dsort.asc=(dsort.k==='name'||dsort.k==='age'); renderDraft();});
-  ['dDyn','dWE','dWL'].forEach(id=>document.getElementById(id).addEventListener('change',e=>{ const v=+e.target.value; if(id==='dDyn') dDynPicks=v; else if(id==='dWE') dWEarly=v; else dWLate=v; renderDraft(); }));
-  document.getElementById('dPo').addEventListener('change',e=>{ dPoW=+e.target.value; try{ localStorage.setItem('draftPoW',dPoW); }catch(x){} renderDraft(); });
-  document.getElementById('dShow').addEventListener('click',()=>{ dShowDrafted=!dShowDrafted; dLimit=60; renderDraft(); });
-  document.getElementById('dReset').addEventListener('click',()=>{ manualSave({}); renderDraft(); });
-  document.querySelector('#draftTbl thead').addEventListener('click',e=>{ const th=e.target.closest('th'); if(!th) return; const k=th.dataset.k; if(dsort.k===k) dsort.asc=!dsort.asc; else {dsort.k=k; dsort.asc=(k==='name'||k==='age');} renderDraft(); });
-  document.querySelector('#draftTbl tbody').addEventListener('click',e=>{
-    const cbx=e.target.closest('.dcb'); if(cbx){ const m=manualLoad(); const id=cbx.dataset.id;
-      if(cbx.checked) m[id]=cbx.dataset.act==='mine'?'mine':'other'; else delete m[id]; manualSave(m); dOpen=null; renderDraft(); return; }
-    const b=e.target.closest('.dbtn'); if(b){ const m=manualLoad(); m[b.dataset.id]=b.dataset.act==='mine'?'mine':'other'; manualSave(m); dOpen=null; renderDraft(); return; }
-    if(e.target.closest('#dMore')){ dLimit+=60; renderDraft(); return; }
-    if(e.target.closest('td.cbc')||e.target.closest('.pName')) return;
-    const tr=e.target.closest('tr[data-id]'); if(!tr) return; dOpen=(dOpen===tr.dataset.id)?null:tr.dataset.id; renderDraft(); });
-  mobileTables(pane);
-  pane.querySelectorAll('#draftTbl').forEach(t=>t.classList.add('draftTbl'));
-  collapseLegends(pane);
+  on('tgAdd','click',()=>{ const l=(document.getElementById('tgNewL').value||'').trim(); if(!l) return; const T=tagsLoad(); T.custom.push({id:'c'+Date.now().toString(36),l:l.slice(0,24),i:'●',c:document.getElementById('tgNewC').value}); tagsSave(T); renderDraft(); });
+  pane.querySelectorAll('.tgDel').forEach(b=>b.addEventListener('click',()=>{ const T=tagsLoad(); T.custom=T.custom.filter(x=>x.id!==b.dataset.del); Object.values(T.marks).forEach(m=>{ m.t=(m.t||[]).filter(x=>x!==b.dataset.del); }); tagsSave(T); if(dTagFilter===b.dataset.del) dTagFilter='all'; renderDraft(); }));
+  const bx=document.getElementById('tgBox');
+  on('tgExp','click',()=>{ bx.style.display=''; bx.value=JSON.stringify(tagsLoad()); bx.select(); });
+  on('tgImp','click',()=>{ if(bx.style.display==='none'){ bx.style.display=''; bx.value=''; bx.focus(); return; } try{ const j=JSON.parse(bx.value); if(!j||typeof j.marks!=='object') throw 0; tagsSave({custom:j.custom||[],marks:j.marks}); renderDraft(); }catch(err){ bx.value='That did not look like a tags backup. Copy the whole text from "Show backup text" on the other device.'; } });
 }
 /* ===================== KEEPERS (Players > Keepers) =====================
    Compares SETS of keepers for the user's roster. For each candidate set S (keepers cost only a roster slot; everyone else on the roster goes back into the draft pool):
@@ -6012,7 +5987,7 @@ let dLimit=60;
    so a phone on the Draft tab sees the same picks. ESPN's league API shows no picks until a draft is over, so there is no other source.
    doc = {league, practice, my, owners:[team on each pick], picks:[[overall, team, player, keeper 0/1]], done, started}. Any room but the league's own draft is practice: it gets its own board. */
 const DRAFT_LEAGUE='600271905', ROOM_KEEP=20*60000;
-let ROOM=null, roomAddon=false, roomOff=null, roomSig='', roomApi=true, roomSent={sig:'',at:0,busy:false}, roomAsked=0;
+let ROOM=null, DR0=null, roomKept=new Set(), roomInit='', roomOldClock=null, roomAddon=false, roomOff=null, roomSig='', roomApi=true, roomSent={sig:'',at:0,busy:false}, roomAsked=0;
 /* ESPN's full board: base64, one record per pick (45 bytes: team at 12, overall pick at 16, player at 20, -1 until picked). Found by the overall numbers counting 1, 2, 3. */
 function readInit(b64){
   let v; try{ v=new DataView(Uint8Array.from(atob(b64),c=>c.charCodeAt(0)).buffer); }catch(_){ return {owners:[],picks:[]}; }
@@ -6022,28 +5997,35 @@ function readInit(b64){
   for(let i=0;i<b.n;i++){ const o=b.s+R*i, t=v.getInt32(o+12), p=v.getInt32(o+20); owners.push(t); if(p>0) picks.push([i+1,t,p]); }
   return owners.every(t=>t>0&&t<100)?{owners,picks}:{owners:[],picks:[]};
 }
+/* The room's own board always wins: a commissioner can restart the draft with a new order, new keepers or a different number of rounds. DR0 = the draft as our file had it. */
 function roomDoc(s){
-  const dr=DR.draft, init=s.init?readInit(s.init):{owners:[],picks:[]}, ok=init.owners.length>0;
-  const real=s.league===DRAFT_LEAGUE&&(!dr.drafted||Math.abs(s.started-dr.date_ms)<864e5), board=dr.picks.slice().sort((a,b)=>a.n-b.n);
-  const owners=ok?init.owners:(real?board.map(x=>x.team):[]), at=new Map(), have=new Set(), flag=new Set(real?board.filter(x=>x.keeper).map(x=>x.n):[]);
-  if(real) board.filter(x=>x.keeper&&x.player).forEach(x=>{ at.set(x.n,[x.team,x.player]); have.add(x.player); });
-  init.picks.forEach(([n,t,p])=>{ if(!have.has(p)){ at.set(n,[t,p]); have.add(p); } });
+  const dr=DR0, init=s.init?readInit(s.init):{owners:[],picks:[]}, ok=init.owners.length>0;
+  const real=s.league===DRAFT_LEAGUE&&(!dr.drafted||Math.abs(s.seen-dr.date_ms)<3*864e5), board=dr.picks.slice().sort((a,b)=>a.n-b.n), ours=real?board.filter(x=>x.keeper&&x.player):[];
+  const owners=ok?init.owners:(real?board.map(x=>x.team):[]), at=new Map(), have=new Set(), flag=new Set(), put=(n,t,p)=>{ at.set(n,[t,p]); have.add(p); };
+  init.picks.forEach(([n,t,p])=>{ if(!have.has(p)) put(n,t,p); });
+  if(!ok) ours.forEach(x=>{ put(x.n,x.team,x.player); flag.add(x.n); });
   let cur=1; while(at.has(cur)&&cur<=owners.length) cur++;
-  if(cur<=owners.length) at.forEach((_,n)=>{ if(n>cur) flag.add(n); });          // already filled beyond the pick on the clock: a keeper
+  if(ok){ if(cur<=owners.length){ roomKept=new Set(); at.forEach((x,n)=>{ if(n>cur){ flag.add(n); roomKept.add(x[1]); } }); }          // already filled beyond the pick on the clock: a keeper
+    else at.forEach((x,n)=>{ if(roomKept.has(x[1])||(!roomKept.size&&ours.some(k=>k.player===x[1]&&k.n===n))) flag.add(n); });
+    if(!flag.size) ours.forEach(k=>{ if(have.has(k.player)) return; for(let n=owners.length;n>cur;n--) if(owners[n-1]===k.team&&!at.has(n)){ put(n,k.team,k.player); flag.add(n); break; } }); }
   (ok?s.lines.slice(s.initAt):s.lines).forEach(l=>{ const [,t,p]=l.split(' ').map(Number); if(!(t>0&&p>0)||have.has(p)) return;
     let n=cur; while(n<=owners.length&&(owners[n-1]!==t||at.has(n))) n++;
-    if(n<=owners.length){ at.set(n,[t,p]); have.add(p); cur=n; } });              // a missed pick stays a gap until ESPN sends the whole board again
-  return {league:s.league,practice:!real,my:real?DR.my_id:(s.team||0),owners,picks:[...at].sort((a,b)=>a[0]-b[0]).map(([n,[t,p]])=>[n,t,p,flag.has(n)?1:0]),done:!!s.done,started:s.started};
+    if(n<=owners.length){ put(n,t,p); cur=n; } });              // a missed pick stays a gap until ESPN sends the whole board again
+  let next=1; while(at.has(next)&&next<=owners.length) next++;
+  const boardKey=s.initAt+'|'+s.init; if(boardKey!==roomInit){ roomInit=boardKey; roomOldClock=s.clock?s.clock.ends:null; }       // a clock from before this board says nothing about it
+  const off=!!(s.clock&&s.clock.ends!==roomOldClock&&owners.length&&(next>owners.length||s.clock.team!==owners[next-1]));       // ESPN has someone else on the clock: a restart or a missed pick
+  return {league:s.league,practice:!real,my:real?DR.my_id:(s.team||0),owners,picks:[...at].sort((a,b)=>a[0]-b[0]).map(([n,[t,p]])=>[n,t,p,flag.has(n)?1:0]),done:!!s.done&&(!owners.length||next>owners.length),off,started:s.started};
 }
 function roomTake(doc,seen,addon){
   if(!DR||!doc||Date.now()-seen>ROOM_KEEP&&(doc.practice||!ROOM)) return;
+  if(ROOM&&ROOM.doc.league!==doc.league&&doc.started<ROOM.doc.started&&Date.now()-ROOM.seen<60000) return;       // an older room still open in another tab
   const sig=JSON.stringify(doc), changed=sig!==roomSig; roomSig=sig;
   if(changed||!ROOM){
-    ROOM={doc,dr:null}; const d=DR.draft, by=new Map(doc.picks.map(x=>[x[0],x]));
+    ROOM={doc,dr:null}; const d=DR0, by=new Map(doc.picks.map(x=>[x[0],x]));
     if(doc.practice){ const ids=[...new Set(doc.owners)].sort((a,b)=>a-b);
       if(ids.length) ROOM.dr={...DR,practice:true,my_id:doc.my,teams:ids.map(id=>({id,abbrev:id===doc.my?'You':'Team '+id,name:id===doc.my?'You':'Team '+id,roster:[]})),
         draft:{...d,keepers_now:0,trades:[],in_progress:!doc.done,drafted:doc.done,picks:doc.owners.map((team,i)=>{ const x=by.get(i+1); return {n:i+1,r:Math.floor(i/ids.length)+1,team,keeper:!!(x&&x[3]),player:x?x[2]:null}; })}};
-    } else { d.picks.forEach(x=>{ const y=by.get(x.n); if(doc.owners[x.n-1]) x.team=doc.owners[x.n-1]; x.player=y?y[2]:null; x.keeper=!!(y&&y[3])||(!y&&x.keeper); }); d.in_progress=!doc.done; if(doc.done) d.drafted=true; }
+    } else if(doc.owners.length){ const N=new Set(doc.owners).size; DR.draft={...DR0,in_progress:!doc.done,drafted:doc.done,picks:doc.owners.map((team,i)=>{ const y=by.get(i+1); return {n:i+1,r:Math.floor(i/N)+1,team,keeper:!!(y&&y[3]),player:y?y[2]:null}; })}; }
   }
   ROOM.seen=seen; ROOM.addon=addon;
   if(changed&&activeView()==='draft') renderDraft(); else roomStat();
@@ -6051,12 +6033,15 @@ function roomTake(doc,seen,addon){
 const roomPractice=()=>!!(ROOM&&ROOM.dr&&ROOM.doc.practice&&roomOff!==ROOM.doc.league&&Date.now()-ROOM.seen<ROOM_KEEP);
 const roomLive=()=>!!(ROOM&&(ROOM.doc.practice?roomPractice():true)&&!ROOM.doc.done&&Date.now()-ROOM.seen<(ROOM.addon?45000:100000));
 function liveStatHtml(){
-  if(!ROOM||Date.now()-ROOM.seen>ROOM_KEEP||(ROOM.doc.practice&&roomOff===ROOM.doc.league)) return roomAddon?'<span class="hint">Draft link on. Open your ESPN draft room and picks will show up here.</span>':'';
-  const d=ROOM.doc, tag=d.practice?chip('Practice draft','acc')+' ':'';
-  if(!d.owners.length) return `${tag}<span class="liveStatus t-warn">No board yet</span> <span class="hint">Reload the ESPN draft tab.</span>`;
-  const n=d.picks.filter(x=>!x[3]).length, tot=d.owners.length-d.picks.filter(x=>x[3]).length, leave=d.practice?' <button class="dbtn" type="button" id="dLeave">Leave practice</button>':'';
-  const st=d.done?'<span class="liveStatus t-neutral">Draft over</span>':(roomLive()?'<span class="liveStatus t-good">Live from ESPN</span>':'<span class="liveStatus t-warn">Not hearing ESPN</span>');
-  return `${tag}${st} <span class="hint">${n} of ${tot} picks made${d.done||roomLive()?'':'. Reload the ESPN draft tab'+(ROOM.addon?'':' and keep the hub open on the laptop')+'.'}</span>${leave}`;
+  const tag=(t,c)=>`<span class="tag t-${c}">${t}</span>`, dr=DR&&DR.draft;
+  if(!ROOM||Date.now()-ROOM.seen>ROOM_KEEP||(ROOM.doc.practice&&roomOff===ROOM.doc.league)){
+    if(roomAddon) return `${tag('Draft link on','good')} <span>Open your ESPN draft room and picks show up here.</span>`;
+    return dr&&!dr.drafted&&!isMobile()?`${tag('Draft link off','neutral')} <span>Add it to this browser to get picks live.</span>`:''; }
+  const d=ROOM.doc, pr=d.practice?tag('Practice draft','acc')+' ':'', leave=d.practice?' <button class="btn" type="button" id="dLeave">Leave practice</button>':'';
+  if(!d.owners.length) return `${pr}${tag('No board yet','warn')} <span>Reload the ESPN draft tab.</span>${leave}`;
+  const n=d.picks.filter(x=>!x[3]).length, tot=d.owners.length-d.picks.filter(x=>x[3]).length, live=roomLive();
+  const st=d.done?tag('Draft over','neutral'):(!live?tag('Not hearing ESPN','warn'):(d.off?tag('Out of step with ESPN','warn'):tag('Live from ESPN','good')));
+  return `${pr}${st} <span>${n} of ${tot} picks made${d.done||(live&&!d.off)?'':'. Reload the ESPN draft tab'+(ROOM.addon?'':' and keep the hub open on the laptop')+'.'}</span>${leave}`;
 }
 function roomStat(){ const el=document.getElementById('dLiveStat'); if(!el) return; const h=liveStatHtml(); if(el.dataset.h!==h){ el.dataset.h=h; el.innerHTML=h; } }
 async function roomSend(){
@@ -6074,7 +6059,7 @@ async function roomPoll(){
 }
 window.addEventListener('message',e=>{ if(e.source!==window||!e.data||!e.data.__hubRoom) return; roomAddon=true; const s=e.data.room; if(DR&&s&&s.league) { roomTake(roomDoc(s),s.seen,true); roomSend(); } else roomStat(); });
 document.addEventListener('click',e=>{ if(e.target.id==='dLeave'&&ROOM){ roomOff=ROOM.doc.league; renderDraft(); } });
-function roomStart(){ window.postMessage({__hubRoomAsk:true},location.origin); roomPoll(); setInterval(()=>{ roomPoll(); roomSend(); roomStat(); },4000); }
+function roomStart(){ window.postMessage({__hubRoomAsk:true},location.origin); roomPoll(); setInterval(()=>{ roomPoll(); roomSend(); roomStat(); if(activeView()==='draft'&&document.visibilityState==='visible') loadInj(); },4000); }
 
 /* ===== League > Standings: the landscape in one table (record, scoring, luck, strength, cap use, this week, playoff and title odds with a trend line) */
 let OH;   // odds_history.json: {days:{date:{ABBR:[playoffs,title]}}}
@@ -6611,7 +6596,7 @@ fetch('hub_data.json',{cache:'no-cache'}).then(r=>r.json()).then(data=>{
   if(activeView()==='settings') renderSettings();
   if(activeView()==='week'&&W) renderWeek();   // My team's long-term value column needs these numbers
   fetch('league_rosters.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(l=>{ if(l&&l.teams){L=l; if(activeView()==='standings') renderStandings(); initLeague(); if(activeView()==='nbatrades') setView('nbatrades'); render(); if(RD) RD._own=null; if(activeView()==='teams') setView('teams'); if(RD) renderRedraft(); if(RD&&activeView()==='daily') renderDaily();} }).catch(()=>{});
-  fetch('draft_data.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{ if(d&&d.draft){DR=d; if(activeView()==='draft') setView('draft'); if(activeView()==='keepers') setView('keepers'); roomStart();} }).catch(()=>{});
+  fetch('draft_data.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{ if(d&&d.draft){DR=d; DR0=d.draft; if(activeView()==='draft') setView('draft'); if(activeView()==='keepers') setView('keepers'); roomStart();} }).catch(()=>{});
   fetch('team_profiles.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(p=>{ if(p&&p.teams){PROF=p;} }).catch(()=>{});
   fetch('trade_ideas.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(t=>{ if(t&&t.teams){TR=t; if(activeView()==='trades') setView('trades');} }).catch(()=>{});
   fetch('keeper_history.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(k=>{ if(k&&k.dates){KH=k; KT=null; render();} }).catch(()=>{});

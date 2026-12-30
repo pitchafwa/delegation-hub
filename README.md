@@ -55,6 +55,8 @@ It needs `npx wrangler login` once. Don't run `pull_recent_gamelogs.py` (it mixe
 
 ## Live draft
 
+Works in Edge or Chrome. A restarted draft needs only a reload of the ESPN room. `/api/injuries` (Worker) gives the Draft tab ESPN's injury list, kept 5 minutes.
+
 Install and use: `draft-addon/README.md`. Test after any change to it, to the live-picks code in the page or to `/api/draft-live`: `node draft-addon-test/rehearse.mjs <temp folder>` from the repo root.
 
 ## Rebuild the board data by hand
