@@ -145,6 +145,9 @@ try:
         run("breakout_model", "breakout_model.py")
         run("rookie_breakout_model", "rookie_breakout_model.py")
 
+    if in_season:
+        run("breakout_next", "breakout_next.py")          # next season's breakout/bust chance from this season so far, for the Draft tab (2026-12-30); the frozen ledger is untouched; non-critical
+
     # 4. dashboard data
     if model_ok:
         run("build_hub_data", "build_hub_data.py", critical=True)
@@ -191,7 +194,7 @@ try:
     else:
         def git(*g):
             return subprocess.run(["git", *g], cwd=REPO, capture_output=True, text=True, encoding="utf-8", errors="replace")
-        _paths = ["dashboard/redraft_data.json", "dashboard/season_calendar.json", "dashboard/player_news.json", "dashboard/form_split.json", "dashboard/watch_signs.json", "dashboard/team_matchup.json", "dashboard/hub_data.json", "dashboard/keeper_history.json", "dashboard/trade_ideas.json", "dashboard/breakout_history.json", "ingest/research/data/breakout_ledger", "ingest/research/data/breakout_validation.json",
+        _paths = ["dashboard/redraft_data.json", "dashboard/season_calendar.json", "dashboard/player_news.json", "dashboard/form_split.json", "dashboard/watch_signs.json", "dashboard/team_matchup.json", "dashboard/hub_data.json", "dashboard/keeper_history.json", "dashboard/trade_ideas.json", "dashboard/breakout_history.json", "dashboard/breakout_next.json", "ingest/research/data/breakout_ledger", "ingest/research/data/breakout_validation.json",
             "ingest/research/data/rookie_breakout_validation.json", "ingest/research/espn_id_map.json",
             "dashboard/local_refresh_status.json", "dashboard/rotation_status.json", "dashboard/trade_context.json", "dashboard/trade_market.json", "dashboard/trade_ideas_v2.json", "dashboard/trade_board.json",
             "dashboard/cloud_test_box.json", "dashboard/cloud_test_dff.json", "ingest/research/espn_id_map_learned.json"]
