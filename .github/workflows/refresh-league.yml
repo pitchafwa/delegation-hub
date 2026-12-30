@@ -114,8 +114,8 @@ jobs:
             echo "pushed=false" >> "$GITHUB_OUTPUT"
           else
             git commit -m "Daily league roster refresh"
-            git pull --rebase --quiet
-            git push
+            ok=; for i in 1 2 3 4 5; do git pull --rebase --quiet && git push && ok=1 && break; sleep $((i * 3)); done   # someone else may push in the same seconds (2026-12-30)
+            [ -n "$ok" ]
             echo "pushed=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -129,7 +129,10 @@ jobs:
           git add dashboard/draft_data.json dashboard/league_rosters.json
           if ! git diff --cached --quiet; then
             git commit -m "Daily league roster refresh (draft data only)"
-            git checkout -- . && git pull --rebase --quiet && git push && echo "pushed=true" >> "$GITHUB_OUTPUT"
+            git checkout -- .
+            ok=; for i in 1 2 3 4 5; do git pull --rebase --quiet && git push && ok=1 && break; sleep $((i * 3)); done   # someone else may push in the same seconds (2026-12-30)
+            [ -n "$ok" ]
+            echo "pushed=true" >> "$GITHUB_OUTPUT"
           fi
 
       # Explicit dispatch, since the push above (made with the default token) will not start pages.yml by itself.
