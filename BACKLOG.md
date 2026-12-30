@@ -4,7 +4,7 @@ Pending features/improvements, not yet built. Approve one at a time.
 
 ## CURRENT STATUS (audited against the code, commits and studies 2026-11-05; this section is the source of truth, older sections below are history)
 
-**Injury burden (2026-12-30):** healthy players parked on IR no longer count as injured. It still looks only 7 days ahead; a rest-of-season version is proposed, not approved.
+**Injury burden (2026-12-30):** healthy players parked on IR no longer count as injured. A second number, built the same day, averages the loss per week over the rest of the season using expected return dates (Teams cards and League Standings).
 
 **JULY 2027 LIST (Tommy, 2026-12-30: "anything that's better done in July, add it to the backlog for then").** What moves by itself is in DECISIONS.md, "New season by itself". By hand, in this order:
 1. **July 1-2: check the switch.** The daily run should log `added 2026-27` (roll_season.py) and then rebuild everything. If it says fewer than 1,150 games, fill the gaps in `game_logs/nba_api_2026-27.csv` first. Compare the new next-season numbers with the day before.
