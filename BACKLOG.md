@@ -10,7 +10,7 @@ Pending features/improvements, not yet built. Approve one at a time.
 3. **Head coaches** for 2027-28 (`pull_coaches.py`, stats.nba.com, so from the PC). Display/context only: the breakout model does not use them.
 4. **Grade the 2026 breakout predictions** (`grade_breakout_ledger.py`) and look at the refit with 2026-27 in it. The tuning years inside breakout_model.py and rookie_breakout_model.py (2017-2023 price curve, 2020-2023 weights) are left as they are on purpose; decide then whether to widen them.
 5. **New owners?** Draft habits are stored by team. If a team changes hands, its old habits must be dropped (`history` in data/draft_tables.json).
-6. **August-September, when ESPN opens the season:** both tabs on the real league (see the rehearsal entry below), ESPN's new rankings article address in build_redraft.py (`ESPN_RANK_URL`), pick trades from Tommy into `draft_trades.json`.
+6. **August-September, when ESPN opens the season:** both tabs on the real league (see the rehearsal entry below), check that the NBA schedule and ESPN player list moved to the new season (until then the daily run keeps the old schedule, and last season's players stand in), ESPN's new rankings article address in build_redraft.py (`ESPN_RANK_URL`), pick trades from Tommy into `draft_trades.json`.
 7. **Before the draft:** one ESPN practice draft with the live board, in case ESPN changed its draft page. Three days after the real draft: check the daily run logged `learned from the draft of season 2028`.
 
 **Review of all the other pages, 2026-12-30 (Tommy approved the list below; keepers and draft pages are handled in their own threads).**

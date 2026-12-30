@@ -40,6 +40,7 @@ OPP_FLOOR, OPP_AMP, OPP_TAU = 14.84, 20.37, 19.96
 HORIZON_YEARS = 10
 from season import current_season_id, current_season_str
 CURRENT_SEASON_END_YEAR = current_season_id()  # 2027 for the 2026-27 season; follows the calendar
+PATH_SEASON = int(pd.read_csv(ROOT / "data" / "breakout_panel_ctx2.csv", usecols=["yr"])["yr"].max()) + 2      # the season the paths start in: the one after the newest finished season in the models
 PROSPECT_RECENCY_CUTOFF = CURRENT_SEASON_END_YEAR - 2  # drop draft classes older than this that never became a current player
 
 # ESPN's team-logo CDN slug differs from the NBA API's own abbreviation for
@@ -271,7 +272,7 @@ for _, r in current.iterrows():
         "team_logo": logo_url(ESPN_TEAM.get(int(r["PLAYER_ID"])) or r.get("TEAM_ABBREVIATION")),
         "age": round_or_none(r["age"], 1),
         "data_source": None,
-        "anchor_year": CURRENT_SEASON_END_YEAR,
+        "anchor_year": PATH_SEASON,
         "history_years": hist["years"],
         "history_values": hist["values"],
         "year0_ppg": _traj_c[0],
@@ -472,7 +473,7 @@ out = {
     "breakout_meta": {**_bval, "rookie": json.loads((ROOT / "data" / "rookie_breakout_validation.json").read_text(encoding="utf-8")), "opener": str(OPENER), "frozen": frozen,
                       "frozen_at": json.loads(LEDGER_META.read_text())["frozen_at"] if frozen else None},
     "ctx_mode": CTX_MODE,
-    "season": CURRENT_SEASON_END_YEAR,          # the season year0_ppg and trajectory[0] are about
+    "season": PATH_SEASON,          # the season year0_ppg and trajectory[0] are about
     "market_meta": {"source": "Hashtag Basketball crowdsourced dynasty rankings", "asof": str(_hk["asof"].iloc[0]) if "asof" in _hk.columns else "2026-09-24", "url": "https://hashtagbasketball.com/keeper"},
     "players": current_out + prospect_out,
 }

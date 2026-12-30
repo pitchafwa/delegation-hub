@@ -39,6 +39,13 @@ for season in SEASONS:
     r = requests.get(f"https://lm-api-reads.fantasy.espn.com/apis/v3/games/fba/seasons/{season}/players",
                      params={"view": "kona_player_info"}, headers={"x-fantasy-filter": json.dumps(flt)},
                      cookies=cookies, timeout=60)
+    _file = ROOT / "data" / "espn_adp.csv"
+    if r.status_code == 404 and len(SEASONS) == 1 and _file.exists():      # July until ESPN opens the new season: last season's players and NBA teams stand in, without draft positions
+        _old = pd.read_csv(_file)
+        if not (_old["season_id"] == season).any():
+            _s = _old[_old["season_id"] == season - 1].assign(season_id=season, adp=None, espn_rank=None)
+            pd.concat([_old, _s], ignore_index=True).to_csv(_file, index=False)
+        sys.exit(print(f"ESPN has no season {season} yet: last season's {(_old['season_id'] == season - 1).sum()} players stand in"))
     r.raise_for_status()
     pl = r.json()
     pl = pl.get("players", pl) if isinstance(pl, dict) else pl
