@@ -1,4 +1,4 @@
-"""Team drafting profiles from six years of this league's ESPN drafts (2020-21 .. 2025-26) -> dashboard/team_profiles.json.
+"""Team drafting profiles from this league's ESPN drafts (2020-21 to the newest finished one) -> dashboard/team_profiles.json.
 
 What ESPN gives us per pick: overall pick, round, team, player, and whether he was a KEEPER. From that plus NBA data we describe how each team builds:
   * KEEPERS  : how many they keep, how old, how productive the year before, how often rookies/young players, and whether they keep the same guys year to year
@@ -8,25 +8,38 @@ What ESPN gives us per pick: overall pick, round, team, player, and whether he w
 Baseline for "reach": among the players actually drafted (non-keepers) each year, rank by previous-season league-scored TOTAL points (or by ESPN ADP when it exists for
 that year) and compare with the order picks were really made. League-scored points = PTS + 1.5 REB + 2 AST + 3 STL + 3 BLK + 3PM + 2 FTM - FTA - TOV.
 Nothing here is published about owners as people: no names, only team identity, owner-change flags and tendencies.
-Run from ingest/:  uv run python research/build_team_profiles.py
+Runs in the daily refresh (refresh_all.py) and rebuilds itself when a new draft is done, else once a week (owners change).
+Run from ingest/:  python research/build_team_profiles.py [--force]
 """
 import json
 import re
 import sys
+import time
 import unicodedata
+from datetime import date
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import config
+from season import current_season_id
 from espn_api.basketball import League
 
 sys.stdout.reconfigure(encoding="utf-8")
 R = Path(__file__).resolve().parent
 HUB = R.parent.parent / "dashboard"
-YEARS = [2021, 2022, 2023, 2024, 2025, 2026]     # ESPN seasonId = year the season ends (2026 = the 2025-26 season, drafted fall 2025)
+FIRST = 2021                                     # ESPN seasonId = year the season ends (2021 = the 2020-21 season, this league's first draft on ESPN)
+_dd = json.load(open(HUB / "draft_data.json", encoding="utf-8")) if (HUB / "draft_data.json").exists() else {}
+_cur = current_season_id()
+_drafted = _dd.get("season") == _cur and (_dd.get("draft") or {}).get("drafted") and time.time() * 1000 - (_dd["draft"].get("date_ms") or 0) > 3 * 864e5   # three days: a draft has been restarted before
+YEARS = list(range(FIRST, _cur + (1 if _drafted else 0)))
+_old = json.load(open(HUB / "team_profiles.json", encoding="utf-8")) if (HUB / "team_profiles.json").exists() else {}
+if "--force" not in sys.argv and _old.get("years") == YEARS and (date.today() - date.fromisoformat(_old.get("generated", "2000-01-01"))).days < 7:
+    print("draft profiles are current")
+    sys.exit(0)
 N_TEAMS = 12
 
 
@@ -75,7 +88,7 @@ for yr in YEARS:
 d = pd.DataFrame(rows)
 d["key"] = d.name.map(norm)
 d["owners"] = [owners.get((t, y), ()) for t, y in zip(d.team, d.year)]
-lg27 = League(league_id=config.LEAGUE_ID, year=__import__("season").current_season_id(), espn_s2=config.ESPN_S2, swid=config.SWID)
+lg27 = League(league_id=config.LEAGUE_ID, year=_cur, espn_s2=config.ESPN_S2, swid=config.SWID)
 current = {t.team_id: {"abbrev": t.team_abbrev, "owners": set(o.get("id", "") for o in (t.owners or []))} for t in lg27.teams}
 
 
@@ -204,8 +217,8 @@ for t in teams:
                 "metrics": {k: (None if pd.isna(prof[t][k]) else round(float(prof[t][k]), 3)) for k in metrics + ["picks", "keepers_per_year", "rookie_avg_round"]},
                 "tags": tags[:5]})
 league_out = {k: (None if pd.isna(league[k]) else round(float(league[k]), 3)) for k in metrics + ["keepers_per_year", "rookie_avg_round"]}
-(HUB / "team_profiles.json").write_text(json.dumps({"years": YEARS, "league": league_out, "teams": out}, separators=(",", ":")), encoding="utf-8")
-d.to_csv(R / "data" / "draft_history_2021_2026.csv", index=False)
+(HUB / "team_profiles.json").write_text(json.dumps({"generated": date.today().isoformat(), "years": YEARS, "league": league_out, "teams": out}, separators=(",", ":")), encoding="utf-8")
+d[d.year <= 2026].to_csv(R / "data" / "draft_history_2021_2026.csv", index=False)      # later drafts reach the draft model through archive_draft.py; here they would count twice
 print("\nleague:", {k: round(v, 2) if v is not None else None for k, v in league_out.items()})
 for o in out:
     print(f"\n{o['abbrev']} ({o['seasons']} seasons with current owner{', OWNER CHANGED' if o['owner_changed'] else ''}; confidence {o['confidence']})")

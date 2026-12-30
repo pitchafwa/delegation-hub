@@ -56,12 +56,14 @@ EFF_NOTE = "opponent lineup efficiency: realistic points = perfect-lineup projec
 def owner_efficiency(rows):
     import config
     from espn_api.basketball import League
-    owners = {}
+    owners, moves = {}, {}
     years = sorted({r["y"] for r in rows} | {config.SEASON})
     for y in years:
         try:
             for t in League(league_id=config.LEAGUE_ID, year=y, espn_s2=config.ESPN_S2, swid=config.SWID).espn_request.league_get(params={"view": ["mTeam"]})["teams"]:
                 owners[(y, t["id"])] = t.get("primaryOwner") or ""
+                c = t.get("transactionCounter") or {}
+                moves[(y, t["id"])] = [c.get("acquisitions", 0), c.get("trades", 0)]
         except Exception as ex:
             print("owners for", y, "unavailable:", repr(ex)[:80])
     eff = {}
@@ -73,7 +75,9 @@ def owner_efficiency(rows):
         u = (sum(r["total"] / r["cap"] * 40 for r in hist) + EFF_K * U_LEAGUE) / (n + EFF_K)
         e = 1.0 if tid == 12 else min(1.0, EFF_A + EFF_B * u)
         eff[str(tid)] = {"e": round(e, 3), "n": n, "u": round(u, 1)}
-    return eff, owners
+    # pickups and trades per season under the current owner (League > Teams, 2026-12-30)
+    mv = {str(tid): {str(y): moves[(y, tid)] for y in years if (y, tid) in moves and o and owners.get((y, tid)) == o} for (yy, tid), o in owners.items() if yy == config.SEASON}
+    return eff, owners, mv
 
 
 # OWNER STREAMING (opponent_adds_study.py + opponent_adds_net.py, 2026-10-25): what an owner's in-week adds are worth, in points per 7 days, net of the player each add replaces.
@@ -149,9 +153,9 @@ def main():
     except Exception as ex:
         print("live additions skipped:", repr(ex)[:120])
     out = sorted(rows.values(), key=lambda r: (r["y"], r["mp"], r["team"]))
-    eff, owners = owner_efficiency(out)
+    eff, owners, moves = owner_efficiency(out)
     OUT.write_text(json.dumps({"generated": date.today().isoformat(), "cap_note": "cap = 40 for a 7-day matchup, scaled for other lengths", "rows": out,
-                               "eff": eff, "eff_note": EFF_NOTE, "stream": owner_streaming(owners), "stream_note": STREAM_NOTE}, separators=(",", ":")), encoding="utf-8")
+                               "eff": eff, "eff_note": EFF_NOTE, "stream": owner_streaming(owners), "stream_note": STREAM_NOTE, "moves": moves}, separators=(",", ":")), encoding="utf-8")
     print("wrote", OUT, len(out), "team-matchups")
 
 

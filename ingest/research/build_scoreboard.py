@@ -13,6 +13,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import config
+import team_season
 from espn_api.basketball import League
 from season import current_season_id
 
@@ -119,6 +120,10 @@ def main():
     OUT.write_text(json.dumps({"generated": gen, "season": YEAR, "current_week": cur_mp, "current_day": cur_sp, "teams": {str(k): v for k, v in teams.items()},
                                "players": {str(k): names[k] for k in {p for g in index for t in g["teams"] for p, _ in t["top"]} if k in names},
                                "matchups": index}, separators=(",", ":")), encoding="utf-8")
+    try:
+        team_season.build(weeks, days, gen, YEAR)          # each team's season for League > Teams (2026-12-30)
+    except Exception as ex:
+        print("team seasons skipped:", repr(ex)[:160])
     print(f"scoreboard: {len(weeks)} matchups through week {cur_mp}, {n_pull} days pulled, {len(days)} days cached")
 
 
