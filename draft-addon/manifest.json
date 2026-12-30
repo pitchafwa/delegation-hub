@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Delegation Draft Link",
+  "version": "1.0.0",
+  "description": "Passes the picks from your ESPN draft room to the Delegation hub. Listens only: it never picks, clicks or sends anything to ESPN.",
+  "permissions": ["storage"],
+  "content_scripts": [
+    { "matches": ["https://fantasy.espn.com/*"], "js": ["espn-listen.js"], "world": "MAIN", "run_at": "document_start", "all_frames": true },
+    { "matches": ["https://fantasy.espn.com/*"], "js": ["espn-save.js"], "run_at": "document_start", "all_frames": true },
+    { "matches": ["https://delegation-hub.tommy-valtin.workers.dev/*", "http://localhost:4178/*"], "js": ["hub.js"], "run_at": "document_start" }
+  ]
+}

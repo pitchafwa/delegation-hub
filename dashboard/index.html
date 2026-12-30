@@ -1374,7 +1374,7 @@ sup.ours{font-size:.7em;color:var(--accent);margin-left:1px;font-weight:600;curs
 </div>
 
 <script>
-let KH=null, KT=null, rowLimit=60, lastSig='', D=null, H=null, brkYear='live', kind='all', brkType='all', q='', K=5, PROF=null, DR=null, dq='', dpos='all', dsort={k:'plan',asc:false}, weekAfter=false, LIVE=null, SP=null, dHide=true, dShowDrafted=false, dDynPicks=3, dWEarly=0.40, dWLate=0.08, dOpen=null, dLive=false, TR=null, tradeTeam=null, tradeW=0.10, tradeRatio=0.95, tradeS=null, W=null, weekTeam=null, L=null, ownerFilter='all', teamSel=null, sort={k:'asset',asc:false}, open=new Set();
+let KH=null, KT=null, rowLimit=60, lastSig='', D=null, H=null, brkYear='live', kind='all', brkType='all', q='', K=5, PROF=null, DR=null, dq='', dpos='all', dsort={k:'plan',asc:false}, weekAfter=false, LIVE=null, SP=null, dHide=true, dShowDrafted=false, dDynPicks=3, dWEarly=0.40, dWLate=0.08, dOpen=null, TR=null, tradeTeam=null, tradeW=0.10, tradeRatio=0.95, tradeS=null, W=null, weekTeam=null, L=null, ownerFilter='all', teamSel=null, sort={k:'asset',asc:false}, open=new Set();
 
 function oppCost(k){ return D.opportunity_cost.floor + D.opportunity_cost.amp * Math.exp(-k/D.opportunity_cost.tau); }
 /* VALUE HORIZON (2026-11-12, Tommy): how many seasons count in asset value and VOR (1-10). One site-wide setting (site_settings.json via site-setting.yml);
@@ -5561,10 +5561,10 @@ function draftModel(){
   const keptPicks=picks.filter(x=>x.player&&x.keeper);
   const real=keptPicks.length>0, kept=new Map(); // espnId -> teamId
   if(real) keptPicks.forEach(x=>kept.set(String(x.player),x.team));
-  else teams.forEach(t=>{ const ps=t.roster.map(r=>all.get(String(r.id))).filter(Boolean).sort((a,b)=>(b.asset||0)-(a.asset||0)); ps.slice(0,DR.draft.keepers_now||3).forEach(p=>kept.set(p.id,t.id)); });
+  else teams.forEach(t=>{ const ps=t.roster.map(r=>all.get(String(r.id))).filter(Boolean).sort((a,b)=>(b.asset||0)-(a.asset||0)); ps.slice(0,DR.draft.keepers_now??3).forEach(p=>kept.set(p.id,t.id)); });
   const taken=new Map(); // espnId -> {team,n}
   picks.filter(x=>x.player&&!x.keeper).forEach(x=>taken.set(String(x.player),{team:x.team,n:x.n}));
-  const man=manualLoad();
+  const man=DR.practice||roomLive()?{}:manualLoad();
   Object.keys(man).forEach(id=>{ if(!taken.has(id)) taken.set(id,{team:man[id]==='mine'?myId:-1,n:null,manual:true}); });
   leagueKeys(all,kept);
   const pool=[...all.values()].filter(p=>!kept.has(p.id)&&!taken.has(p.id));
@@ -5639,8 +5639,8 @@ function draftAdvice(M){
 /* The real draft. Once ESPN flags the keeper picks, every other pick on its board is a real one, in board order (in 2026 the keepers sat in rounds 13-15). Before that: round 1's order,
    snaking, for as many rounds as are left after keepers. Traded picks come from draft_trades.json (ESPN's board does not show them). */
 function draftSchedule(){
-  const n=DR.teams.length, board=DR.draft.picks.slice().sort((a,b)=>a.n-b.n), flagged=board.some(x=>x.keeper);
-  const r1=board.filter(x=>x.r===1).map(x=>x.team), rounds=Math.max(...board.map(x=>x.r))-(DR.draft.keepers_now||3);
+  const n=DR.teams.length, board=DR.draft.picks.slice().sort((a,b)=>a.n-b.n), flagged=DR.practice||board.some(x=>x.keeper);
+  const r1=board.filter(x=>x.r===1).map(x=>x.team), rounds=Math.max(...board.map(x=>x.r))-(DR.draft.keepers_now??3);
   const sched=flagged?board.filter(x=>!x.keeper).map((x,i)=>({n:x.n,k:Math.floor(i/n)+1,pos:i%n+1,team:x.team,orig:x.team}))
     :Array.from({length:rounds*n},(_,i)=>{ const k=Math.floor(i/n)+1, team=(k%2===1?r1:r1.slice().reverse())[i%n]; return {n:board[i]?board[i].n:i+1,k,pos:i%n+1,team,orig:team}; });
   (DR.draft.trades||[]).forEach(t=>{ const pk=sched.find(x=>x.k===t.real_round&&x.orig===t.from); if(pk) pk.team=t.to; });
@@ -5667,10 +5667,10 @@ function traitsFor(teamId){
 let simCache=new Map();
 function simPicks(M,teams){
   if(!teams.length) return null;
-  const sig=[teams.join(','),!!DM,M.kept.size,[...M.taken.keys()].join(',')].join('|'); if(simCache.has(sig)) return simCache.get(sig);
+  const sig=[teams.join(','),!!DM,!!DR.practice,M.kept.size,[...M.taken.keys()].join(',')].join('|'); if(simCache.has(sig)) return simCache.get(sig);
   const pool=M.pool.filter(p=>p.u!=null).sort((a,b)=>b.u-a.u).slice(0,teams.length+90), n=pool.length, N=400, rnd=krng(7), yo=(DM&&DM.w&&DM.w.young_owner)||0;
   const runs=[]; const base=new Float64Array(n);
-  const exp=new Map(); teams.forEach(t=>{ if(!exp.has(t)){ const k=yo*((DM&&DM.young&&DM.young[t])||0); exp.set(t,pool.map(p=>Math.exp(p.u-pool[0].u+k*p.yg))); } });
+  const exp=new Map(); teams.forEach(t=>{ if(!exp.has(t)){ const k=DR.practice?0:yo*((DM&&DM.young&&DM.young[t])||0); exp.set(t,pool.map(p=>Math.exp(p.u-pool[0].u+k*p.yg))); } });
   for(let s=0;s<N;s++){
     const gone=new Set();
     for(const t of teams){ const e=exp.get(t); let tot=0; for(let i=0;i<n;i++){ if(!gone.has(i)) tot+=e[i]; } let x=rnd()*tot, j=-1; for(let i=0;i<n;i++){ if(gone.has(i)) continue; j=i; x-=e[i]; if(x<=0) break; } if(j>=0) gone.add(j); }
@@ -5742,7 +5742,9 @@ function injDotHtml(p){
   return `<span class="injDot t${h.injury_tier}" style="margin-left:0;width:9px;height:9px" role="img" aria-label="${esc(tip)}" title="${esc(tip)}"></span>`;
 }
 
-function renderDraft(){
+/* a practice room has its own board: the league's draft data is swapped out only while the tab draws */
+function renderDraft(){ const real=DR; if(roomPractice()) DR=ROOM.dr; try{ drawDraft(); }finally{ DR=real; } }
+function drawDraft(){
   const pane=document.getElementById('draftPane');
   const M=draftModel(); draftAdvice(M);
   const PI=draftPicksInfo(M); draftPlan(M,PI);
@@ -5779,7 +5781,7 @@ function renderDraft(){
   const nextMine=PI.mineLeft[0];
   const gap=nextMine?PI.picks.indexOf(nextMine):null;
   const liveTag='<span id="dLiveStat">'+liveStatHtml()+'</span> ';
-  const banner=liveTag+(M.real?`<span class="hint">Keepers are final (from ESPN). ${M.kept.size} kept.</span>`:`<span class="liveStatus" title="ESPN has not filled the keeper picks yet, so each team's top-${DR.draft.keepers_now||3} assets are assumed kept">PROJECTED keepers</span> <span class="hint">the pool is a guess until ESPN shows the real keepers (due ${DR.draft.keeper_deadline_ms?new Date(DR.draft.keeper_deadline_ms).toLocaleString([],{weekday:'short',month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'}):'at the keeper deadline'})</span>`);
+  const banner=liveTag+(DR.practice?'':M.real?`<span class="hint">Keepers are final (from ESPN). ${M.kept.size} kept.</span>`:`<span class="liveStatus" title="ESPN has not filled the keeper picks yet, so each team's top-${DR.draft.keepers_now??3} assets are assumed kept">PROJECTED keepers</span> <span class="hint">the pool is a guess until ESPN shows the real keepers (due ${DR.draft.keeper_deadline_ms?new Date(DR.draft.keeper_deadline_ms).toLocaleString([],{weekday:'short',month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'}):'at the keeper deadline'})</span>`);
   const core=M.mine.slice().sort((a,b)=>b.asset5-a.asset5).slice(0,5);
   const trs=shown.map(p=>{
     const G=gonePl.get(p.id);
@@ -5788,7 +5790,7 @@ function renderDraft(){
     if(G) gone='';
     const inj=p.status&&p.status!=='ACTIVE'?` <span class="liveStatus" title="${esc(p.status)}">${esc(stTxt(p.status))}</span>`:'';
     const fmt=(v,d=0)=>v==null?'<span class="hint">—</span>':Number(v).toFixed(d);
-    const lock=!!G&&!G.manual, liveLock=DR.draft.in_progress&&dLive;
+    const lock=!!G&&!G.manual, liveLock=roomLive();
     const cb=(kind,on)=>`<td class="cbc"><input type="checkbox" class="dcb" data-id="${p.id}" data-act="${kind}" ${on?'checked':''} ${(lock||(liveLock&&!G))?'disabled':''} /></td>`;
     const row=`<tr data-id="${p.id}" class="${G?'goneRow':''}">${cb('mine',!!G&&G.mine)}${cb('other',!!G&&!G.mine)}<td>${pc(p.name)}${tagChips(p.id)}${!G&&p.kb?' '+chip(p.kb==='bargain'?'Keeper bargain':'Keeper trap',p.kb==='bargain'?'good':'warn'):''}${G?` <span class="hint">${esc(G.tag)}</span>`:''}${p.kind==='prospect'?' <span class="kind rookie" title="Rookie">R</span>':''}${inj}</td><td>${esc(p.team)}</td><td class="num" data-label="G1" title="${p.eteam?'Games for the NBA team ESPN lists him on: '+esc(p.eteam):''}">${p.g1==null?'<span class="hint">—</span>':`<b style="color:${p.g1>=4?'var(--good)':(p.g1<=2?'var(--warn)':'inherit')}">${p.g1}</b>`}</td><td class="num" data-label="PO">${p.po==null||!spReady()?'<span class="hint">—</span>':`<b style="color:${p.po>=11&&p.pt>=4?'var(--good)':(p.po<=9||p.pt<=2?'var(--warn)':'inherit')}">${p.po}</b> <span class="hint">· ${p.pt}</span>`}</td><td>${esc(p.pos)}</td>
       <td class="num">${p.age!=null?p.age.toFixed(1):'—'}</td><td class="num" data-label="Injury risk">${injDotHtml(p)}</td><td class="num"><span title="ESPN ADP: ${p.adp!=null?p.adp.toFixed(1):'none'}">${p.lk!=null?Math.round(p.lk):fmt(p.adp,1)}</span> ${gone}</td><td class="num">${p.rk||'—'}</td><td class="num">${p.vor!=null?p.vor.toFixed(0):'—'}</td>
@@ -5936,7 +5938,7 @@ function kCompute(M,K,w,forceSet){
 function renderKeepers(){
   const pane=document.getElementById('keepersPane');
   const M=draftModel();
-  const K=kK||(DR.draft.keepers_now||3);
+  const K=kK||(DR.draft.keepers_now??3);
   const myTeam=DR.teams.find(t=>t.id===DR.my_id);
   const roster=myTeam.roster.map(r=>M.all.get(String(r.id))).filter(Boolean);
   const real=M.real&&roster.some(p=>M.kept.get(p.id)===DR.my_id);
@@ -5977,7 +5979,7 @@ function renderKeepers(){
     const draftHtml=top.length?`<div class="kDraft">${top.map((t,i)=>`<div><b>${pickNs[i]}</b> <span class="hint">most likely:</span> ${t.map(x=>`${esc(x.name)} <span class="hint">${Math.round(x.pct*100)}%</span>`).join(', ')}</div>`).join('')}</div>`:'';
     const gap=active.total-best.total;
     pane.innerHTML=`<div class="controls"><span class="hint">Keepers ${dlTxt}. ${M.real?'ESPN shows the real keepers now.':'Other teams\' keepers are <b>projected</b> (each team\'s top 3 by asset) until ESPN records them.'}</span></div>
-      <div class="controls" style="gap:1rem"><label class="kbox" style="gap:.5rem"><span>Keepers to choose:</span><select id="kK">${[3,5].map(n=>`<option value="${n}" ${n===K?'selected':''}>${n}${n===(DR.draft.keepers_now||3)?' (this year)':' (future years)'}</option>`).join('')}</select></label>
+      <div class="controls" style="gap:1rem"><label class="kbox" style="gap:.5rem"><span>Keepers to choose:</span><select id="kK">${[3,5].map(n=>`<option value="${n}" ${n===K?'selected':''}>${n}${n===(DR.draft.keepers_now??3)?' (this year)':' (future years)'}</option>`).join('')}</select></label>
         <label class="kbox" style="gap:.5rem;flex:1;min-width:220px"><span>Win now</span><input type="range" id="kW" min="0" max="0.6" step="0.05" value="${kW}" style="flex:1"/><span>Future</span><b id="kWv">${kW.toFixed(2)}</b></label>
         ${sel.length?'<button class="dbtn" id="kReset" type="button">Use the recommended set</button>':''}</div>
       <div class="statbar" style="margin-bottom:1rem"><div><b>${active.sim?active.sim.season.toFixed(0):'—'}</b>expected season points (with the draft)</div><div><b>${active.sim?active.sim.future.toFixed(0):'—'}</b>next-year top-5 asset total</div>
@@ -6005,33 +6007,74 @@ function renderKeepers(){
 }
 
 let dLimit=60;
-let DLS={ok:null,at:null,err:null,filled:0,sim:false,fails:0};
+/* ---------------- Live picks ----------------
+   draft-addon/ (a Chrome add-on) listens in the ESPN draft tab and hands its lines to this page; this page reads them, fills the board, and passes the result to /api/draft-live
+   so a phone on the Draft tab sees the same picks. ESPN's league API shows no picks until a draft is over, so there is no other source.
+   doc = {league, practice, my, owners:[team on each pick], picks:[[overall, team, player, keeper 0/1]], done, started}. Any room but the league's own draft is practice: it gets its own board. */
+const DRAFT_LEAGUE='600271905', ROOM_KEEP=20*60000;
+let ROOM=null, roomAddon=false, roomOff=null, roomSig='', roomApi=true, roomSent={sig:'',at:0,busy:false}, roomAsked=0;
+/* ESPN's full board: base64, one record per pick (45 bytes: team at 12, overall pick at 16, player at 20, -1 until picked). Found by the overall numbers counting 1, 2, 3. */
+function readInit(b64){
+  let v; try{ v=new DataView(Uint8Array.from(atob(b64),c=>c.charCodeAt(0)).buffer); }catch(_){ return {owners:[],picks:[]}; }
+  const len=v.byteLength, find=R=>{ let best={s:0,n:0}; for(let s=0;s+R*2+24<=len;s++){ let n=0; while(s+R*n+24<=len&&v.getInt32(s+R*n+16)===n+1) n++; if(n>best.n) best={s,n}; } return best; };
+  let R=45, b=find(R); if(b.n<20){ for(let x=28;x<=90;x++){ const c=find(x); if(c.n>b.n){ b=c; R=x; } } }
+  const owners=[],picks=[]; if(b.n<20) return {owners,picks};
+  for(let i=0;i<b.n;i++){ const o=b.s+R*i, t=v.getInt32(o+12), p=v.getInt32(o+20); owners.push(t); if(p>0) picks.push([i+1,t,p]); }
+  return owners.every(t=>t>0&&t<100)?{owners,picks}:{owners:[],picks:[]};
+}
+function roomDoc(s){
+  const dr=DR.draft, init=s.init?readInit(s.init):{owners:[],picks:[]}, ok=init.owners.length>0;
+  const real=s.league===DRAFT_LEAGUE&&(!dr.drafted||Math.abs(s.started-dr.date_ms)<864e5), board=dr.picks.slice().sort((a,b)=>a.n-b.n);
+  const owners=ok?init.owners:(real?board.map(x=>x.team):[]), at=new Map(), have=new Set(), flag=new Set(real?board.filter(x=>x.keeper).map(x=>x.n):[]);
+  if(real) board.filter(x=>x.keeper&&x.player).forEach(x=>{ at.set(x.n,[x.team,x.player]); have.add(x.player); });
+  init.picks.forEach(([n,t,p])=>{ if(!have.has(p)){ at.set(n,[t,p]); have.add(p); } });
+  let cur=1; while(at.has(cur)&&cur<=owners.length) cur++;
+  if(cur<=owners.length) at.forEach((_,n)=>{ if(n>cur) flag.add(n); });          // already filled beyond the pick on the clock: a keeper
+  (ok?s.lines.slice(s.initAt):s.lines).forEach(l=>{ const [,t,p]=l.split(' ').map(Number); if(!(t>0&&p>0)||have.has(p)) return;
+    let n=cur; while(n<=owners.length&&(owners[n-1]!==t||at.has(n))) n++;
+    if(n<=owners.length){ at.set(n,[t,p]); have.add(p); cur=n; } });              // a missed pick stays a gap until ESPN sends the whole board again
+  return {league:s.league,practice:!real,my:real?DR.my_id:(s.team||0),owners,picks:[...at].sort((a,b)=>a[0]-b[0]).map(([n,[t,p]])=>[n,t,p,flag.has(n)?1:0]),done:!!s.done,started:s.started};
+}
+function roomTake(doc,seen,addon){
+  if(!DR||!doc||Date.now()-seen>ROOM_KEEP&&(doc.practice||!ROOM)) return;
+  const sig=JSON.stringify(doc), changed=sig!==roomSig; roomSig=sig;
+  if(changed||!ROOM){
+    ROOM={doc,dr:null}; const d=DR.draft, by=new Map(doc.picks.map(x=>[x[0],x]));
+    if(doc.practice){ const ids=[...new Set(doc.owners)].sort((a,b)=>a-b);
+      if(ids.length) ROOM.dr={...DR,practice:true,my_id:doc.my,teams:ids.map(id=>({id,abbrev:id===doc.my?'You':'Team '+id,name:id===doc.my?'You':'Team '+id,roster:[]})),
+        draft:{...d,keepers_now:0,trades:[],in_progress:!doc.done,drafted:doc.done,picks:doc.owners.map((team,i)=>{ const x=by.get(i+1); return {n:i+1,r:Math.floor(i/ids.length)+1,team,keeper:!!(x&&x[3]),player:x?x[2]:null}; })}};
+    } else { d.picks.forEach(x=>{ const y=by.get(x.n); if(doc.owners[x.n-1]) x.team=doc.owners[x.n-1]; x.player=y?y[2]:null; x.keeper=!!(y&&y[3])||(!y&&x.keeper); }); d.in_progress=!doc.done; if(doc.done) d.drafted=true; }
+  }
+  ROOM.seen=seen; ROOM.addon=addon;
+  if(changed&&activeView()==='draft') renderDraft(); else roomStat();
+}
+const roomPractice=()=>!!(ROOM&&ROOM.dr&&ROOM.doc.practice&&roomOff!==ROOM.doc.league&&Date.now()-ROOM.seen<ROOM_KEEP);
+const roomLive=()=>!!(ROOM&&(ROOM.doc.practice?roomPractice():true)&&!ROOM.doc.done&&Date.now()-ROOM.seen<(ROOM.addon?45000:100000));
 function liveStatHtml(){
-  const tot=(DR&&DR.draft&&DR.draft.picks)?draftSchedule().length:0, hh=DLS.at?DLS.at.toLocaleTimeString():'';
-  if(DLS.ok===false&&!dLive) return `<span class="liveStatus t-warn">No live connection</span> <span class="hint">retrying every 5 s (${esc(DLS.err||'')}). Ticking Me / Oth by hand still works.</span>`;
-  if(!dLive) return '';
-  if(DLS.ok===false) return `<span class="liveStatus t-warn">Connection lost</span> <span class="hint">last update ${hh}; retrying (${esc(DLS.err||'')})</span>`;
-  const lab=DLS.sim?'<span class="liveStatus t-acc">TEST: simulated picks</span>':'<span class="liveStatus t-good">LIVE from ESPN</span>';
-  const st=DLS.err?`<span class="liveStatus t-warn" title="${esc(DLS.err)}">ESPN not answering</span> `:'';
-  const wait=(!DR.draft.in_progress&&!DLS.filled)?' · connected, waiting for the draft to start':'';
-  return `${lab} ${st}<span class="hint">${DLS.filled} of ${tot} picks made${wait} · checked ${hh}</span>`;
+  if(!ROOM||Date.now()-ROOM.seen>ROOM_KEEP||(ROOM.doc.practice&&roomOff===ROOM.doc.league)) return roomAddon?'<span class="hint">Draft link on. Open your ESPN draft room and picks will show up here.</span>':'';
+  const d=ROOM.doc, tag=d.practice?chip('Practice draft','acc')+' ':'';
+  if(!d.owners.length) return `${tag}<span class="liveStatus t-warn">No board yet</span> <span class="hint">Reload the ESPN draft tab.</span>`;
+  const n=d.picks.filter(x=>!x[3]).length, tot=d.owners.length-d.picks.filter(x=>x[3]).length, leave=d.practice?' <button class="dbtn" type="button" id="dLeave">Leave practice</button>':'';
+  const st=d.done?'<span class="liveStatus t-neutral">Draft over</span>':(roomLive()?'<span class="liveStatus t-good">Live from ESPN</span>':'<span class="liveStatus t-warn">Not hearing ESPN</span>');
+  return `${tag}${st} <span class="hint">${n} of ${tot} picks made${d.done||roomLive()?'':'. Reload the ESPN draft tab'+(ROOM.addon?'':' and keep the hub open on the laptop')+'.'}</span>${leave}`;
 }
-async function pollDraftLive(){
-  if(window.__noLive) return;
-  try{
-    const r=await fetch('draft_live.json?_='+Date.now());
-    if(r.status===404){ window.__noLive=true; return; }          // GitHub Pages has no live server: stay quiet
-    if(!r.ok) throw new Error('HTTP '+r.status);
-    const j=await r.json();
-    DLS={ok:true,at:new Date(),err:j.error||null,filled:j.filled||0,sim:!!j.simulated,fails:0};
-    if(!j.picks) return; dLive=true; let changed=false;
-    const byN=new Map(j.picks.map(x=>[x.n,x]));
-    DR.draft.picks.forEach(x=>{ const y=byN.get(x.n); if(y&&(y.player!==x.player||y.keeper!==x.keeper)){ x.player=y.player; x.keeper=y.keeper; changed=true; } });
-    const was=DR.draft.in_progress; DR.draft.in_progress=!!j.inProgress; if(was!==DR.draft.in_progress) changed=true;
-    if(changed&&document.getElementById('draftPane').style.display!=='none') renderDraft();
-  }catch(e){ DLS.ok=false; DLS.err=String(e&&e.message||e); DLS.fails=(DLS.fails||0)+1; }
-  const el=document.getElementById('dLiveStat'); if(el) el.innerHTML=liveStatHtml();
+function roomStat(){ const el=document.getElementById('dLiveStat'); if(!el) return; const h=liveStatHtml(); if(el.dataset.h!==h){ el.dataset.h=h; el.innerHTML=h; } }
+async function roomSend(){
+  if(!roomApi||!ROOM||!ROOM.addon||roomSent.busy||Date.now()-ROOM.seen>ROOM_KEEP) return;
+  const sig=roomSig; if(sig===roomSent.sig&&(ROOM.doc.done||Date.now()-roomSent.at<30000)) return;
+  roomSent.busy=true;
+  try{ const r=await fetch('/api/draft-live',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({doc:ROOM.doc,quiet:Date.now()-ROOM.seen})}); if(r.status===404||r.status===405||r.status===501) roomApi=false; else if(r.ok){ roomSent.sig=sig; roomSent.at=Date.now(); } }catch(_){}
+  roomSent.busy=false; if(roomSig!==sig) roomSend();
 }
+/* A device without the add-on asks the hub: every 4 seconds while a draft is on, once a minute otherwise. */
+async function roomPoll(){
+  if(!DR||!roomApi||(ROOM&&ROOM.addon&&Date.now()-ROOM.seen<120000)||activeView()!=='draft'||document.visibilityState!=='visible') return;
+  const hot=ROOM&&!ROOM.doc.done&&Date.now()-ROOM.seen<ROOM_KEEP; if(Date.now()-roomAsked<(hot?3500:60000)) return; roomAsked=Date.now();
+  try{ const r=await fetch('/api/draft-live',{cache:'no-store'}); if(r.status===404){ roomApi=false; return; } if(!r.ok) return; const j=await r.json(); if(j.doc) roomTake(j.doc,Date.now()-j.age,false); }catch(_){}
+}
+window.addEventListener('message',e=>{ if(e.source!==window||!e.data||!e.data.__hubRoom) return; roomAddon=true; const s=e.data.room; if(DR&&s&&s.league) { roomTake(roomDoc(s),s.seen,true); roomSend(); } else roomStat(); });
+document.addEventListener('click',e=>{ if(e.target.id==='dLeave'&&ROOM){ roomOff=ROOM.doc.league; renderDraft(); } });
+function roomStart(){ window.postMessage({__hubRoomAsk:true},location.origin); roomPoll(); setInterval(()=>{ roomPoll(); roomSend(); roomStat(); },4000); }
 
 /* ===== League > Standings: the landscape in one table (record, scoring, luck, strength, cap use, this week, playoff and title odds with a trend line) */
 let OH;   // odds_history.json: {days:{date:{ABBR:[playoffs,title]}}}
@@ -6568,7 +6611,7 @@ fetch('hub_data.json',{cache:'no-cache'}).then(r=>r.json()).then(data=>{
   if(activeView()==='settings') renderSettings();
   if(activeView()==='week'&&W) renderWeek();   // My team's long-term value column needs these numbers
   fetch('league_rosters.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(l=>{ if(l&&l.teams){L=l; if(activeView()==='standings') renderStandings(); initLeague(); if(activeView()==='nbatrades') setView('nbatrades'); render(); if(RD) RD._own=null; if(activeView()==='teams') setView('teams'); if(RD) renderRedraft(); if(RD&&activeView()==='daily') renderDaily();} }).catch(()=>{});
-  fetch('draft_data.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{ if(d&&d.draft){DR=d; if(activeView()==='draft') setView('draft'); if(activeView()==='keepers') setView('keepers'); pollDraftLive(); setInterval(pollDraftLive,5000);} }).catch(()=>{});
+  fetch('draft_data.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{ if(d&&d.draft){DR=d; if(activeView()==='draft') setView('draft'); if(activeView()==='keepers') setView('keepers'); roomStart();} }).catch(()=>{});
   fetch('team_profiles.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(p=>{ if(p&&p.teams){PROF=p;} }).catch(()=>{});
   fetch('trade_ideas.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(t=>{ if(t&&t.teams){TR=t; if(activeView()==='trades') setView('trades');} }).catch(()=>{});
   fetch('keeper_history.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(k=>{ if(k&&k.dates){KH=k; KT=null; render();} }).catch(()=>{});

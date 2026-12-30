@@ -53,6 +53,10 @@ It needs `npx wrangler login` once. Don't run `pull_recent_gamelogs.py` (it mixe
 - Deploy the timer after editing it: `npx wrangler deploy` in `cloudflare/timer/`. The site itself deploys through `pages.yml`.
 - Claude check-ins (blend study, calibration, free-agent check, tanking review) run on Tommy's PC; schedules are listed in the workspace's `_restore/backup/scheduled-tasks/`.
 
+## Live draft
+
+Install and use: `draft-addon/README.md`. Test after any change to it, to the live-picks code in the page or to `/api/draft-live`: `node draft-addon-test/rehearse.mjs <temp folder>` from the repo root.
+
 ## Rebuild the board data by hand
 Normally the daily refresh does this. After a data pull (from `ingest/`):
 ```

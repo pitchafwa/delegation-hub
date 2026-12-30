@@ -1,4 +1,6 @@
-"""Local server for the LIVE draft.  Serves the dashboard AND a fast /draft_live.json that reads ESPN's draft picks (and keepers) every few seconds,
+"""RETIRED 2026-12-29: ESPN shows no picks here until a draft is over, and the page no longer reads this file. Live picks come from draft-addon/ (see README).
+
+Local server for the LIVE draft.  Serves the dashboard AND a fast /draft_live.json that reads ESPN's draft picks (and keepers) every few seconds,
 so the Draft tab updates by itself while you draft. GitHub Pages can't do this (a static site can't call your private ESPN league), so during the
 draft open the LOCAL address this prints instead of the Pages URL.
 

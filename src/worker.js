@@ -277,6 +277,25 @@ async function offers(req, env) {
   return o ? json(o) : json({ error: 'not found' }, 404);
 }
 
+// GET / PUT /api/draft-live (2026-12-29): the live draft as the laptop's hub tab hears it from the Chrome add-on (draft-addon/), so the phone shows the same picks.
+// age = how long ago the last message from the draft room was heard, by this server's clock.
+const DRAFT_KEY = 'private/draft_live.json';
+async function draftLive(req, env) {
+  if (!env.DATA) return json({ error: 'not found' }, 404);
+  if (req.method === 'GET') {
+    const o = await env.DATA.get(DRAFT_KEY), x = o ? await o.json() : null;
+    return json(x ? { doc: x.doc, age: Date.now() - x.at + x.quiet } : { doc: null });
+  }
+  if (req.method !== 'PUT') return json({ error: 'Use GET or PUT' }, 405);
+  const text = await req.text();
+  if (text.length > 60000) return json({ error: 'Too big' }, 413);
+  let b; try { b = JSON.parse(text); } catch (e) { return json({ error: 'Bad JSON' }, 400); }
+  const d = b && b.doc, int = Number.isInteger;
+  if (!d || typeof d.league !== 'string' || !Array.isArray(d.owners) || !d.owners.every(int) || !Array.isArray(d.picks) || !d.picks.every(p => Array.isArray(p) && p.length === 4 && p.every(int))) return json({ error: 'Bad draft' }, 400);
+  await env.DATA.put(DRAFT_KEY, JSON.stringify({ at: Date.now(), quiet: Math.max(0, Number(b.quiet) || 0), doc: d }));
+  return json({ ok: true });
+}
+
 export default {
   // every 2 minutes (wrangler.jsonc): look for open trade offers between other teams. Counts only in the log.
   async scheduled(event, env) {
@@ -292,6 +311,7 @@ export default {
     if (url.pathname === '/api/trade-odds') return privateFile(request, env, 'private/trade_odds.json');
     if (url.pathname === '/api/trade-offers') return offers(request, env);
     if (url.pathname === '/api/watch-counts') return privateFile(request, env, 'private/watch_counts.json');
+    if (url.pathname === '/api/draft-live') return draftLive(request, env);
     if (url.pathname === '/api/claims') return privateFile(request, env, 'private/claims.json');
     if (url.pathname === '/api/trade-marks') return privateFile(request, env, 'private/trade_marks.json');
     if (url.pathname === '/api/talks/read') return talksRead(request, env);
