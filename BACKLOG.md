@@ -4,6 +4,10 @@ Pending features/improvements, not yet built. Approve one at a time.
 
 ## CURRENT STATUS (audited against the code, commits and studies 2026-11-05; this section is the source of truth, older sections below are history)
 
+**Draft tab shows the NEXT draft (2027) since 2026-12-30 (Tommy asked).** Rules in DECISIONS "Draft tab moves on by itself". Tommy is spot-checking it for changes he wants.
+- WATCH in August-September 2027: when the data switches to the new ESPN season, check the tab still opens if ESPN has no pick board yet, and that 2027 rookies appear.
+- For the Keepers refresh: reuse `nextDraft()` (pick 12, 5 keepers).
+
 **Draft tab REDESIGNED, DATA CHECKED, RESTARTS HANDLED 2026-12-29 (Tommy asked).** New screen: clock, three best choices, who is probably gone, latest picks, your team, then the list with the hub's filter bar (extra numbers open under a player). Data rules are in DECISIONS "Draft tab data".
 - RESTARTS: rehearsal now has three (3 picks then a new order and a changed keeper; 16 rounds with nobody reloading, flagged then fixed by one reload; a full board sent on the open connection). 27 checks pass. Not yet seen in a real restarted league draft.
 - Works in Edge (Tommy's browser) and Chrome: same folder.
