@@ -23,8 +23,8 @@ from espn_api.basketball import League
 sys.stdout.reconfigure(encoding="utf-8")
 HUB = Path(__file__).resolve().parent.parent.parent / "dashboard"
 from season import current_season_id
+from new_season import keepers_set, open_league, projected_board
 from team_abbr import canon
-SEASON_ID = current_season_id()
 MY_ABBREV = "DRNK"
 LINEUP = {"PG", "SG", "SF", "PF", "C", "G", "F", "UT"}
 
@@ -35,12 +35,16 @@ def norm(n):
     return re.sub(r"\s+", " ", re.sub(r"[^a-z ]", "", n.lower())).strip()
 
 
-lg = League(league_id=config.LEAGUE_ID, year=SEASON_ID, espn_s2=config.ESPN_S2, swid=config.SWID)
+lg, SEASON_ID = open_league(current_season_id())            # last season's league until ESPN has opened the new one
 raw = lg.espn_request.league_get(params={"view": ["mDraftDetail", "mSettings"]})
 dd = raw["draftDetail"]
 ds = raw["settings"]["draftSettings"]
 picks = [{"n": p["overallPickNumber"], "r": p["roundId"], "team": p["teamId"], "keeperSlot": bool(p.get("reservedForKeeper")), "keeper": bool(p.get("keeper")),
-          "player": p["playerId"] if p.get("playerId", -1) > 0 else None} for p in dd["picks"]]
+          "player": p["playerId"] if p.get("playerId", -1) > 0 else None} for p in dd.get("picks") or []]
+board_projected = len({p["team"] for p in picks if p["r"] == 1}) < len(lg.teams)
+if board_projected:                         # the league is open but its draft board is not up yet
+    _prev = League(league_id=config.LEAGUE_ID, year=SEASON_ID - 1, espn_s2=config.ESPN_S2, swid=config.SWID)
+    picks = projected_board(_prev, max((p.round_num for p in _prev.draft), default=15))
 teams = []
 for t in lg.teams:
     teams.append({"id": t.team_id, "abbrev": t.team_abbrev, "name": t.team_name.strip(),
@@ -61,6 +65,7 @@ try:
 except Exception:
     from datetime import timedelta
     G1_START, G1_END = OPENER.isoformat(), (OPENER + timedelta(days=5)).isoformat()
+NEW_SCHED = OPENER.year == SEASON_ID - 1       # False from ESPN's new season until the NBA publishes its schedule: no first-week games then, not last year's
 _sched = json.load(open(HUB / "nba_schedule.json", encoding="utf-8")).get("games", {})
 G1 = {}
 for _ds, _gl in _sched.items():
@@ -75,7 +80,7 @@ def info(p):
     avg = st.get("avg") or {}
     return {"name": p.name, "espn_id": p.playerId, "avg": st.get("applied_avg"), "total": st.get("applied_total"), "gp": avg.get("GP"),
             "slots": [s for s in p.eligibleSlots if s in LINEUP], "team": p.proTeam, "status": p.injuryStatus or "ACTIVE",
-            "g1": G1.get(canon(p.proTeam or ""), 0)}
+            "g1": G1.get(canon(p.proTeam or ""), 0) if NEW_SCHED else None}
 
 
 players = {}
@@ -91,9 +96,10 @@ n_kslots = sum(1 for p in picks if p["keeperSlot"])
 filled_k = sum(1 for p in picks if p["keeperSlot"] and p["player"])
 out = {"generated": datetime.now(timezone.utc).isoformat(), "season": SEASON_ID, "my_id": my["id"], "my_abbrev": my["abbrev"],
        "draft": {"date_ms": ds.get("date"), "keeper_deadline_ms": ds.get("keeperDeadlineDate"), "keepers_now": ds.get("keeperCount"), "keepers_future": ds.get("keeperCountFuture"),
-                 "type": ds.get("type"), "seconds_per_pick": ds.get("timePerSelection"), "in_progress": bool(dd.get("inProgress")), "drafted": bool(dd.get("drafted")),
+                 "type": ds.get("type"), "seconds_per_pick": ds.get("timePerSelection"), "in_progress": bool(dd.get("inProgress")), "drafted": bool(dd.get("drafted")), "board_projected": board_projected,
+                 "keepers_set": keepers_set([len(t["roster"]) for t in teams], ds.get("keeperDeadlineDate"), ds.get("keeperCount"), datetime.now(timezone.utc).timestamp() * 1000, bool(dd.get("drafted")) or bool(dd.get("inProgress"))),
                  "keeper_slots": n_kslots, "keeper_slots_filled": filled_k, "trades": trades, "trades_next": trades_next, "picks": picks},
-       "g1_window": [G1_START, G1_END], "teams": teams, "players": {str(k): v for k, v in players.items()}}
+       "g1_window": [G1_START, G1_END] if NEW_SCHED else None, "teams": teams, "players": {str(k): v for k, v in players.items()}}
 (HUB / "draft_data.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 sizes = sorted(len(t["roster"]) for t in teams)
 print(f"{len(picks)} pick slots ({n_kslots} reserved for keepers, {filled_k} filled), {len(players)} players with ESPN projections, roster sizes {sizes}, my team {my['abbrev']} id {my['id']}")

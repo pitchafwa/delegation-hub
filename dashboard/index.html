@@ -5579,17 +5579,20 @@ function nextDraft(){
 /* next season's breakout and bust chance, from this season so far (research/breakout_next.py); blank when there is none */
 let BKN=null; fetch('breakout_next.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(x=>{ if(x&&x.p){ BKN=x; if(DR&&['draft','keepers'].includes(activeView())) setView(activeView()); } }).catch(()=>{});
 /* a player as he should be next October */
-function nextYear(p,e,rd){
+/* where a player's path has the season being drafted: hub_data.json says which season its first year is (it moves on in July, ESPN's league about September) */
+const yrAt=()=>{ const s=D&&D.season; return s?Math.max(0,Math.min(1,DR.season-s)):(DR.next?1:0); };
+function nextYear(p,e,rd,i){
   const h=p.hub, t=h&&h.trajectory, start=`${DR.season-1}-09`, kh=h&&h.asset_kh, hz=Math.min(HZ,9);
-  const later=k=>kh?Math.max(0,kh[hz][k]-kh[0][k])/0.95:0;       // keeper value counted from next season on
-  p.now=t?t[0]:null; p.after=t?t[2]:null; p.savg=rd&&rd.n_season>=10?rd.s_avg:null;
-  if(t) p.lv=t[1]; else p.lv=e.avg||0;
+  const at=(n,k)=>n<0?0:kh[n][k], disc=0.95**i, top=i?hz:Math.min(HZ,10)-1, later=k=>kh?Math.max(0,at(top,k)-at(i-1,k))/disc:0;       // keeper value counted from next season on
+  p.now=t?(i?t[0]:(h.season_ppg??t[0])):null; p.after=t?t[i+1]:null; p.savg=rd&&rd.n_season>=10?rd.s_avg:null;
+  if(t) p.lv=t[i]; else p.lv=e.avg||0;
   const seen=[e.avg,p.savg].filter(x=>x>0);                      // what owners will price him on: ESPN's number and his real average, a year older
-  p.price=seen.length?seen.reduce((a,b)=>a+b,0)/seen.length+(t?t[1]-t[0]:0):p.lv;
+  p.price=seen.length?seen.reduce((a,b)=>a+b,0)/seen.length+(t&&i?t[1]-t[0]:0):p.lv;
   const miss=h?(h.injury_health_missed??h.injury_missed):null; p.av=miss!=null?Math.max(0.4,1-miss/82):0.8; p.ef=p.lv*p.av;
-  p.asset=p.asset5=later(5); p.later=kh?Math.max(0,kh[hz][5]-kh[1][5])/0.9025:0; p.vor=t?computeVOR(t.slice(1),DR.draft.keepers_now).vor:null;
+  p.asset=p.asset5=later(5); p.later=kh?Math.max(0,at(top,5)-at(i,5))/(disc*0.95):0; p.vor=t?computeVOR(t.slice(i),DR.draft.keepers_now).vor:null;
   if(p.age!=null) p.age+=(Date.UTC(DR.season-1,9,1)-Date.now())/315576e5;
-  p.adp=null; p.g1=null; p.po=null; p.pt=null; p.kind=null;
+  if(DR.next){ p.adp=null; p.kind=null; } else if(t&&e.avg){ p.lv=(e.avg+t[i])/2; p.ef=p.lv*p.av; }      // ESPN's own number for the season counts half once it exists
+  p.g1=p.po=p.pt=null;
   const bk=BKN&&BKN.season===DR.season&&h&&BKN.p[String(h.id).replace(/^c/,'')]||[]; p.bkt=bk[0]??null; p.bst=bk[1]??null;
   if(!(p.back&&p.back>=start)) p.status='ACTIVE';
   return p;
@@ -5607,8 +5610,9 @@ function draftModel(){
   const teams=DR.teams, myId=DR.my_id, picks=DR.draft.picks;
   const rdById=new Map(((RD&&RD.players)||[]).map(p=>[String(p.id),p]));
   const byEspn=new Map(); Object.values(DR.players).forEach(e=>byEspn.set(String(e.espn_id),e));
+  const old=!DR.practice&&!!RD&&!!RD.season_now&&+RD.season_now.slice(0,4)!==DR.season-1, i0=yrAt();       // old: the season board is still last season's
   const mk=e=>{ const h=hubByName.get(nname(e.name))||null;
-    const rd=rdById.get(String(e.espn_id)), pre=!RD||RD.preseason;
+    const rd=rdById.get(String(e.espn_id)), pre=!RD||RD.preseason||old;
     const lv=!pre&&rd?rd.ppg:(e.avg&&h?(e.avg+h.year0_ppg)/2:(e.avg||(h?h.year0_ppg:0)));            // DELCO and ESPN half each before the season, Proj PPG during it
     const gs=[pre&&e.gp?Math.min(1,e.gp/82):null,rd&&rd.g_rem>0?Math.min(1,rd.exp_gp/rd.g_rem):null].filter(x=>x!=null), av=gs.length?gs.reduce((a,b)=>a+b,0)/gs.length:0.8;
     const ef=lv*av;
@@ -5616,13 +5620,14 @@ function draftModel(){
     slots.add('UT');
     const out={id:String(e.espn_id),name:e.name,team:e.team==='FA'?'FA':(h&&h.team||e.team||''),pos:h&&h.pos||[...slots].filter(x=>x!=='UT'&&x!=='G'&&x!=='F').join('/'),age:h?h.age:null,adp:rd?(rd.adp??null):(h&&h.adp!=null?h.adp:null),rk:e.redraft_rank||null,
       vor:h&&h.trajectory?computeVOR(h.trajectory,K).vor:null,asset:h&&h.asset_k?h.asset_k[K]:0,asset5:h&&h.asset_k?h.asset_k[5]:0,later:h&&h.asset_kh?Math.max(0,h.asset_kh[Math.min(HZ,10)-1][5]-h.asset_kh[0][5])/0.95:0,after:h&&h.trajectory?h.trajectory[1]:null,mkt:h&&h.market_rank!=null?h.market_rank:null,bkt:h&&h.p_break!=null?h.p_break:null,bst:h&&h.p_bust!=null?h.p_bust:null,ours:h?h.year0_ppg:null,
-      espn:e.avg||null,g1:e.g1==null?null:e.g1,eteam:e.team||'',ef,lv,av,po:poG(h&&h.team||e.team),pt:titleWeekG(h&&h.team||e.team),slots,...injNow(e,rd),hub:h,kind:h?h.kind:null}; return DR.next?nextYear(out,e,rd):out; };
+      espn:e.avg||null,g1:e.g1==null?null:e.g1,eteam:e.team||'',ef,lv,av,po:poG(h&&h.team||e.team),pt:titleWeekG(h&&h.team||e.team),slots,...injNow(e,rd),hub:h,kind:h?h.kind:null}; return DR.next||(!DR.practice&&(old||i0))?nextYear(out,e,rd,i0):out; };
   const all=new Map(); byEspn.forEach((e,id)=>all.set(id,mk(e)));
   if(DR.next) [...all.values()].filter(p=>p.price>0).sort((a,b)=>b.price*b.av-a.price*a.av).forEach((p,i)=>{ p.rk=i+1; });
   // who is a keeper (real once ESPN fills the keeper picks; otherwise projected: keeperGuess for the other teams, keeper value for mine)
   const keptPicks=picks.filter(x=>x.player&&x.keeper);
-  const real=keptPicks.length>0, kept=new Map(); // espnId -> teamId
-  if(real) keptPicks.forEach(x=>kept.set(String(x.player),x.team));
+  const cut=!DR.next&&!!DR.draft.keepers_set, real=keptPicks.length>0||cut, kept=new Map(); // espnId -> teamId
+  if(cut) teams.forEach(t=>t.roster.forEach(r=>kept.set(String(r.id),t.id)));       // the deadline has passed: rosters are the keepers, ESPN flags them only after the draft
+  else if(real) keptPicks.forEach(x=>kept.set(String(x.player),x.team));
   else{ const g=keeperGuess(all,teams); teams.forEach(t=>{ const ps=t.roster.map(r=>all.get(String(r.id))).filter(Boolean).sort((a,b)=>t.id===myId?(b.asset||0)-(a.asset||0):g.get(b.id)-g.get(a.id)); ps.slice(0,DR.draft.keepers_now??3).forEach(p=>kept.set(p.id,t.id)); }); }
   const taken=new Map(); // espnId -> {team,n}
   picks.filter(x=>x.player&&!x.keeper).forEach(x=>taken.set(String(x.player),{team:x.team,n:x.n}));
@@ -6788,7 +6793,7 @@ async function loadLive(){
 }
 loadLive(); setInterval(loadLive,120000);
 fetch('playoff_odds.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(x=>{ if(x&&x.teams){ODDS=x; if(['week','standings','sched','draft','keepers'].includes(activeView())) setView(activeView()); if(activeView()==='redraft'&&RD) renderRedraft(); if(activeView()==='teams') renderTeams();} }).catch(()=>{});
-fetch('redraft_data.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(x=>{ if(x&&x.players){RD=x; if(DR&&activeView()==='draft') setView('draft'); renderNav(); renderStamp(); if(activeView()==='nbatrades') setView('nbatrades'); if(activeView()==='week'&&W) renderWeek(); if(activeView()==='standings') renderStandings(); if(activeView()==='redraft') renderRedraft(); if(activeView()==='daily') renderDaily(); if(activeView()==='teams'&&L&&D) renderTeams();} }).catch(()=>{});
+fetch('redraft_data.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(x=>{ if(x&&x.players){RD=x; if(DR&&['draft','keepers'].includes(activeView())) setView(activeView()); renderNav(); renderStamp(); if(activeView()==='nbatrades') setView('nbatrades'); if(activeView()==='week'&&W) renderWeek(); if(activeView()==='standings') renderStandings(); if(activeView()==='redraft') renderRedraft(); if(activeView()==='daily') renderDaily(); if(activeView()==='teams'&&L&&D) renderTeams();} }).catch(()=>{});
 fetch('schedule_plan.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(x=>{ if(x&&x.nba){SP=x; if(DR&&activeView()==='draft') setView('draft'); if(activeView()==='sched'||activeView()==='week') setView(activeView()); if(activeView()==='redraft'&&RD) renderRedraft(); if(activeView()==='teams'&&L&&D) renderTeams();} }).catch(()=>{});
 fetch('hub_data.json',{cache:'no-cache'}).then(r=>r.json()).then(data=>{
   D=data;

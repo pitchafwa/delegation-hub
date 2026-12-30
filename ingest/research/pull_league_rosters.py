@@ -24,11 +24,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import config
 
 from season import current_season_id
+from new_season import open_league
 
 sys.stdout.reconfigure(encoding="utf-8")
 ROOT = Path(__file__).resolve().parent
 HUB = ROOT.parent.parent / "dashboard"
-SEASON_ID = current_season_id()
 
 
 def norm(n):
@@ -59,7 +59,7 @@ def hub_id(espn_id, name):
     return hub_by_name.get(norm(name))
 
 
-lg = League(league_id=config.LEAGUE_ID, year=SEASON_ID, espn_s2=config.ESPN_S2, swid=config.SWID)
+lg, SEASON_ID = open_league(current_season_id())          # last season's league until ESPN has opened the new one
 teams, unmapped = [], []
 for t in lg.teams:
     roster = []
@@ -89,7 +89,12 @@ try:
 except Exception as ex:
     draft_detail = {}
     print(f"couldn't check draft status ({ex}); skipping the pre-draft roster-size guard")
-if draft_detail and not draft_detail.get("drafted") and not draft_detail.get("inProgress"):
+# 2026-12-30: only once the keeper deadline has passed. Before it, full rosters (5 to 19 players in September 2026) are what ESPN really has.
+try:
+    _dl = lg.espn_request.league_get(params={"view": ["mSettings"]})["settings"]["draftSettings"].get("keeperDeadlineDate") or 0
+except Exception:
+    _dl = 0
+if draft_detail and not draft_detail.get("drafted") and not draft_detail.get("inProgress") and datetime.now(timezone.utc).timestamp() * 1000 > _dl:
     KEEPER_CAP_MARGIN = 6   # real cap is 5 keepers/team; a little headroom, not enough to let a bad ~15-19 snapshot through
     bloated = {t["abbrev"]: len(t["roster"]) for t in teams if len(t["roster"]) > KEEPER_CAP_MARGIN}
     if bloated:

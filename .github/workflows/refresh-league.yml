@@ -39,18 +39,19 @@ jobs:
           SWID: ${{ secrets.SWID }}
         run: python research/pull_league_rosters.py
 
-      # Full-season NBA schedule from ESPN's public scoreboard (about 3 minutes; provisional until the NBA finalizes Cup games)
-      - name: Refresh the NBA schedule
-        working-directory: ingest
-        run: python research/pull_nba_schedule.py
-
       # Draft board, keepers and ESPN projections for the Draft tab (ESPN only)
       - name: Refresh the draft data
+        if: ${{ !cancelled() }}
         working-directory: ingest
         env:
           ESPN_S2: ${{ secrets.ESPN_S2 }}
           SWID: ${{ secrets.SWID }}
         run: python research/build_draft_data.py
+
+      # Full-season NBA schedule from ESPN's public scoreboard (about 3 minutes; provisional until the NBA finalizes Cup games)
+      - name: Refresh the NBA schedule
+        working-directory: ingest
+        run: python research/pull_nba_schedule.py
 
       # Late-season motivation: how much each NBA team's core and young players are expected to play in our fantasy playoffs (NBA standings + this season's lottery rules)
       - name: Late-season motivation
@@ -118,14 +119,27 @@ jobs:
             echo "pushed=true" >> "$GITHUB_OUTPUT"
           fi
 
+      # A summer day when the weekly plan has nothing to plan must not hold back the Keepers and Draft tabs (2026-12-30)
+      - name: Keep the draft data when a later step failed
+        id: rescue
+        if: failure()
+        run: |
+          git config user.name "league-refresh-bot"
+          git config user.email "league-refresh-bot@users.noreply.github.com"
+          git add dashboard/draft_data.json dashboard/league_rosters.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Daily league roster refresh (draft data only)"
+            git checkout -- . && git pull --rebase --quiet && git push && echo "pushed=true" >> "$GITHUB_OUTPUT"
+          fi
+
       # Explicit dispatch, since the push above (made with the default token) will not start pages.yml by itself.
       - name: Redeploy the site
-        if: steps.commit.outputs.pushed == 'true'
+        if: ${{ !cancelled() && (steps.commit.outputs.pushed == 'true' || steps.rescue.outputs.pushed == 'true') }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run pages.yml --ref main
       - name: Check alerts against the new plan
-        if: steps.commit.outputs.pushed == 'true'
+        if: ${{ !cancelled() && (steps.commit.outputs.pushed == 'true' || steps.rescue.outputs.pushed == 'true') }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run alerts.yml --ref main -f mode=check || echo "dispatch failed"     # a new move is announced now, not at the next half-hourly check
