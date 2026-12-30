@@ -4,6 +4,8 @@ Pending features/improvements, not yet built. Approve one at a time.
 
 ## CURRENT STATUS (audited against the code, commits and studies 2026-11-05; this section is the source of truth, older sections below are history)
 
+**Injury burden (2026-12-30):** healthy players parked on IR no longer count as injured. It still looks only 7 days ahead; a rest-of-season version is proposed, not approved.
+
 **JULY 2027 LIST (Tommy, 2026-12-30: "anything that's better done in July, add it to the backlog for then").** What moves by itself is in DECISIONS.md, "New season by itself". By hand, in this order:
 1. **July 1-2: check the switch.** The daily run should log `added 2026-27` (roll_season.py) and then rebuild everything. If it says fewer than 1,150 games, fill the gaps in `game_logs/nba_api_2026-27.csv` first. Compare the new next-season numbers with the day before.
 2. **Load the 2027 rookie class** (after the late June NBA draft): college and international stats, pick numbers and birthdates into `rookie_model_dataset_unified.csv` (build_rookie_features.py and friends), their NBA teams into `prospect_teams_2027.csv` (picked up by its name; hand-sourced last year from Hashtag). Until then the new rookies are missing from the board. Also `player_bio.csv` (draft year and number) for the class of 2027.

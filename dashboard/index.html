@@ -6282,7 +6282,7 @@ function injBurden(teamId){
   const t=L.teams.find(x=>x.id===teamId); if(!t) return null;
   if(!RD._byId) RD._byId=new Map(RD.players.map(p=>[p.id,p]));
   const pl=t.roster.map(r=>{ const p=RD._byId.get(r.espn_id); const ppg=p?p.ppg||0:0;
-    const out=r.slot==='IR'||r.injury==='OUT'||(p&&p.games_out>0);
+    const out=r.injury==='OUT'||(p&&p.games_out>0);   // not the IR slot: healthy players get parked there
     let share=0; if(out){ const g7=p&&p.g7?p.g7:3; share=p&&p.games_out!=null&&p.games_out>0?Math.min(1,p.games_out/g7):1; }
     return {ppg,avail:ppg*(1-share)}; });
   const top=a=>a.slice().sort((x,y)=>y-x).slice(0,10).reduce((u,v)=>u+v,0);
