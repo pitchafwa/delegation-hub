@@ -103,8 +103,8 @@ jobs:
             echo "pushed=false" >> "$GITHUB_OUTPUT"
           else
             git commit -m "Game-day plan refresh"
-            git pull --rebase --quiet
-            git push
+            ok=; for i in 1 2 3 4 5; do git pull --rebase --quiet && git push && ok=1 && break; sleep $((i * 3)); done   # someone else may push in the same seconds (2026-12-30)
+            [ -n "$ok" ]
             echo "pushed=true" >> "$GITHUB_OUTPUT"
           fi
 
