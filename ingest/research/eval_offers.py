@@ -8,6 +8,7 @@ PRIVATE like the offers: data/offer_evals/latest.json -> R2 private/offer_evals.
   {generated, evals: {key: {d: day scored, "<team id>": {title: [before, after], made: [...], keep: [...], reg, po, drops: [names]}}}}
   key = the two sides "team:ids" sorted and joined by "|" (the page builds the same one: index.html ofKey)
 Non-critical step in refresh_all.py.   python research/eval_offers.py   (from ingest/)
+--new (alerts.yml, all day): only open offers the watcher sees that have no score yet; touches nothing else.
 """
 import json
 import sys
@@ -31,7 +32,7 @@ def offers():
     src = D / "trade_offers"
     out = [(o["by"], o["give"], o["to"], o["get"], o["how"]) for o in read(src / "latest.json").get("all", []) + read(src / "ended.json").get("offers", [])]
     for o in (read(src / "open.json").get("open") or {}).values():
-        if len(o["teams"]) == 2:
+        if len(o["teams"]) == 2 and not o.get("gone"):
             (a, x), (b, y) = o["teams"].items()
             out.append((int(a), x, int(b), y, "open"))
     return out
@@ -48,12 +49,17 @@ def side(x):
 
 
 def main():
-    W = T.World()
-    inp = T.sim_inputs(W)
-    today = datetime.now(ZoneInfo("America/New_York")).date().isoformat()
     out = D / "offer_evals"
     evals = read(out / "latest.json").get("evals", {})          # what was recorded before: closed offers keep it
     every = offers()
+    if "--new" in sys.argv:
+        every = [o for o in every if o[4] == "open" and key(*o[:4]) not in evals]
+        if not every:
+            print("no new open offers")
+            return
+    W = T.World()
+    inp = T.sim_inputs(W)
+    today = datetime.now(ZoneInfo("America/New_York")).date().isoformat()
     live = {key(a, give, b, get) for a, give, b, get, how in every if how == "open"}
     done, scored, gone, failed = set(), 0, 0, 0
     for a, give, b, get, how in every:

@@ -111,6 +111,30 @@ jobs:
           done
           python research/set_lineup.py --mode today --out live_out || true
 
+      # A trade offer that appeared since the morning gets its scores now (2026-12-31, Trades > Offers). Private files in R2; does nothing when there is nothing new.
+      # The recorded scores must download first: writing without them would lose every closed offer's.
+      - name: Score new trade offers
+        if: github.event_name == 'schedule' || inputs.mode == 'check' || inputs.mode == 'lineup'
+        continue-on-error: true
+        working-directory: ingest
+        env:
+          ESPN_S2: ${{ secrets.ESPN_S2 }}
+          SWID: ${{ secrets.SWID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          R2: https://1f00ed93c4886579cdff70413c48ead4.r2.cloudflarestorage.com
+        run: |
+          d=research/data
+          mkdir -p $d/trade_offers $d/offer_evals
+          aws s3 cp s3://delegation-hub-data/private/open_offers.json $d/trade_offers/open.json --endpoint-url "$R2" --only-show-errors
+          aws s3 cp s3://delegation-hub-data/private/offer_evals.json $d/offer_evals/latest.json --endpoint-url "$R2" --only-show-errors
+          before=$(sha1sum $d/offer_evals/latest.json)
+          python research/eval_offers.py --new
+          if [ "$before" != "$(sha1sum $d/offer_evals/latest.json)" ]; then
+            aws s3 cp $d/offer_evals/latest.json s3://delegation-hub-data/private/offer_evals.json --content-type application/json --endpoint-url "$R2" --only-show-errors
+          fi
+
       # Alert log for the site (More > Alerts): the last 30 days of alerts from the ledger + when this check ran and whether it worked
       - name: Alert log
         if: always()
