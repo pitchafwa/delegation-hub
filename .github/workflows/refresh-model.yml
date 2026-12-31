@@ -60,6 +60,13 @@ jobs:
           # files kept in git (model settings such as kalman_fit_*.json, delco_riser_model.json, the frozen breakout ledger) come from git, never from the stored
           # copy: a refit pushed from the PC must not be put back to the old version (found on the first live run, 2026-12-01)
           git checkout -- ingest/research/data
+          # offers the site's own watcher saw (2026-12-31), so eval_offers.py can check those too
+          mkdir -p ingest/research/data/trade_offers
+          aws s3 cp "s3://$BUCKET/private/ended_offers.json" ingest/research/data/trade_offers/ended.json --endpoint-url "$R2" --only-show-errors || true
+          aws s3 cp "s3://$BUCKET/private/open_offers.json" ingest/research/data/trade_offers/open.json --endpoint-url "$R2" --only-show-errors || true
+          # the scores recorded so far: closed offers keep theirs
+          mkdir -p ingest/research/data/offer_evals
+          aws s3 cp "s3://$BUCKET/private/offer_evals.json" ingest/research/data/offer_evals/latest.json --endpoint-url "$R2" --only-show-errors || true
           du -sh ingest/research/data
 
       - name: Yesterday's Kalshi closing prices (private)
@@ -103,11 +110,11 @@ jobs:
           if [ -f "$f" ]; then aws s3 cp "$f" "s3://$BUCKET/private/trade_odds.json" --content-type application/json --endpoint-url "$R2"; fi
 
       - name: ESPN trade marks and offers for the site (private)
-        # "on the block" / "untouchable" and other owners' offers (2026-12-28): same rule as the trade odds, served at /api/trade-marks, /api/trade-offers and /api/claims. Never committed or printed.
+        # "on the block" / "untouchable" and other owners' offers (2026-12-28): same rule as the trade odds, served at /api/trade-marks, /api/trade-offers, /api/offer-evals and /api/claims. Never committed or printed.
         if: steps.refresh.outcome == 'success'
         continue-on-error: true
         run: |
-          for n in trade_marks trade_offers claims watch_counts; do
+          for n in trade_marks trade_offers claims watch_counts offer_evals; do
             f=ingest/research/data/$n/latest.json
             if [ -f "$f" ]; then aws s3 cp "$f" "s3://$BUCKET/private/$n.json" --content-type application/json --endpoint-url "$R2" --only-show-errors; fi
           done

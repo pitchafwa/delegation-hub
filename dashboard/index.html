@@ -4257,10 +4257,10 @@ const tcTagsOf=p=>{ const m=mkFor(p), o=ofTags(p); return m||o.length?[...(m?[[M
    owners matter more. ESPN hides declined offers between others: the Worker's watcher (src/offer_watch.js) catches the ones left open a
    few minutes (how:'declined'), so no score means nothing seen, not nothing there. OF.proof = the first days it worked, shown for 10 days as a Windows card.
    A waiver claim he lost or canceled (CL, /api/claims) is a try too, worth half: it costs a roster spot, not a player. */
-let OF={offers:[],names:{}}, OF_P=null, OF_IX=null, CL={claims:[],drops:[],names:{}}, CL_P=null;
+let OF={offers:[],names:{}}, OF_EV={}, OF_P=null, OF_IX=null, CL={claims:[],drops:[],names:{}}, CL_P=null;
 const OF_HALF=45, OF_TAG=50, ofPct=w=>Math.round(100*(1-Math.exp(-w/2)));
 function ofLoad(){
-  return OF_P||(OF_P=Promise.all([clLoad(),fetch('/api/trade-offers',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{ if(j&&Array.isArray(j.offers)&&Date.now()-Date.parse(j.generated)<3*864e5) OF=j; })]).then(()=>{ OF_IX=null; TK_IX.clear(); }));
+  return OF_P||(OF_P=Promise.all([clLoad(),fetch('/api/offer-evals',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{ if(j&&j.evals) OF_EV=j.evals; }),fetch('/api/trade-offers',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{ if(j&&Array.isArray(j.offers)&&Date.now()-Date.parse(j.generated)<3*864e5) OF=j; })]).then(()=>{ OF_IX=null; TK_IX.clear(); }));
 }
 function clLoad(){
   return CL_P||(CL_P=fetch('/api/claims',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{ if(j&&Array.isArray(j.claims)&&Date.now()-Date.parse(j.generated)<3*864e5) CL=j; }));
@@ -4317,6 +4317,19 @@ function ofOwner(tid){
     ${!L.length?'':`<details class="ofAll"><summary>Offers they’ve made · ${L.length}</summary>${L.map(o=>`<div class="tcDeal"><span class="lbl">${tkDay(o.d)}</span><span>to ${esc(ofTm(o.to))}${o.how==='declined'?' · declined':''}</span><span class="lbl">Gave</span><span>${o.give.map(i=>esc(nm(i))).join(' + ')||'nothing'}</span><span class="lbl">Asked for</span><span>${o.get.map(i=>esc(nm(i))).join(' + ')||'nothing'}</span></div>`).join('')}</details>`}`;
 }
 /* Trades > Offers (2026-12-28, Tommy): every offer whose players we know, his own and completed trades too, open ones first. OF.list comes ready from the Worker. */
+/* what each side would get if it went through (eval_offers.py): an open offer as of this morning, a closed one as last recorded. No entry: it could never be scored. */
+const ofKey=o=>[[o.by,o.give],[o.to,o.get]].map(([t,l])=>t+':'+l.slice().sort((a,b)=>a-b).join(',')).sort().join('|');
+function ofEval(o,nmT){
+  const e=OF_EV[ofKey(o)]; if(!e) return '';
+  const S=[e[o.by],e[o.to]], cl=(x,th)=>x>th?'up':(x<-th?'down':''), sg=x=>(x>0?'+':'')+x;
+  const pc=([a,b])=>{ const d=Math.round(1000*(b-a))/10; return `${(100*a).toFixed(1)}% → <b>${(100*b).toFixed(1)}%</b> <em class="${cl(d,0.05)}">${sg(d.toFixed(1)*1)}</em>`; };
+  const ks=([a,b])=>`${a.toFixed(0)} → <b>${b.toFixed(0)}</b> <em class="${cl(b-a,0.5)}">${sg(Math.round(b-a))}</em>`;
+  const pts=x=>`<em class="${cl(x.reg,0)}">${sg(x.reg)}</em> <small>reg</small> <em class="${cl(x.po,0)}">${sg(x.po)}</em> <small>PO</small>`;
+  const row=(l,f)=>`<span class="l">${l}</span>${S.map(x=>`<span>${f(x)}</span>`).join('')}`;
+  return `<details class="ofAll ofIf"><summary>If it went through · as of ${tkDay(e.d)}</summary><div class="taCmp"><span></span><span class="h">${esc(nmT(o.by))}</span><span class="h">${esc(nmT(o.to))}</span>
+    ${row('Title odds',x=>pc(x.title))}${row('Playoff odds',x=>pc(x.made))}${row('Season points',pts)}${row('Keeper strength '+ib('Keeper value'),x=>ks(x.keep))}
+    ${S.some(x=>x.drops.length)?row('Forced drops',x=>x.drops.map(esc).join(', ')||'—'):''}</div></details>`;
+}
 const OF_ST=[['open','Open'],['accepted','Accepted'],['declined','Declined'],['withdrawn','Withdrawn'],['expired','Expired']], OFV={st:'all',tm:'all'};
 function ofView(body){
   const all=OF.list||[]; if(!all.length){ body.innerHTML='<div class="hint" style="padding:1rem;text-align:center">No offers to show.</div>'; return; }
@@ -4328,7 +4341,7 @@ function ofView(body){
   body.innerHTML=`<div class="ofCtl"><div class="tcChips">${[['all','All'],...OF_ST].filter(([k])=>k==='all'||n(k)).map(([k,l])=>`<button type="button" class="tcF" data-ofst="${k}" aria-pressed="${OFV.st===k}">${l} ${n(k)}</button>`).join('')}</div>
       <select id="ofTm" aria-label="Team"><option value="all">All teams</option>${T.map(t=>`<option value="${t}"${String(t)===OFV.tm?' selected':''}>${esc(nmT(t))}</option>`).join('')}</select></div>
     <div class="owList">${L.map(o=>`<article class="owCard ofCard"><div class="owHd"><b>${esc(nmT(o.by))} ${o.unk?'and':'to'} ${esc(o.to===me&&!o.unk?'you':nmT(o.to))}</b><span><span class="wnKind ofSt s-${o.how}">${lab[o.how]||esc(o.how)}</span> <span class="hint">${o.how==='open'?'since ':''}${tkDay(o.how==='open'?o.d:o.end||o.d)}</span></span></div>
-      <div class="tcDeal"><span class="lbl">${o.unk?esc(nmT(o.by)):'Gave'}</span><span>${pl(o.give)}</span><span class="lbl">${o.unk?esc(nmT(o.to)):'Asked for'}</span><span>${pl(o.get)}</span></div></article>`).join('')}</div>`;
+      <div class="tcDeal"><span class="lbl">${o.unk?esc(nmT(o.by)):'Gave'}</span><span>${pl(o.give)}</span><span class="lbl">${o.unk?esc(nmT(o.to)):'Asked for'}</span><span>${pl(o.get)}</span></div>${ofEval(o,nmT)}</article>`).join('')}</div>`;
   body.querySelectorAll('[data-ofst]').forEach(b=>b.addEventListener('click',()=>{ OFV.st=b.dataset.ofst; ofView(body); const f=body.querySelector(`[data-ofst="${OFV.st}"]`); if(f) f.focus(); }));
   body.querySelector('#ofTm').addEventListener('change',e=>{ OFV.tm=e.target.value; ofView(body); body.querySelector('#ofTm').focus(); });
 }

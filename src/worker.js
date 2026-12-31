@@ -371,6 +371,7 @@ export default {
     if (url.pathname === '/api/watch/read') return watchRead(request, env);
     if (url.pathname === '/api/trade-odds') return privateFile(request, env, 'private/trade_odds.json');
     if (url.pathname === '/api/trade-offers') return offers(request, env);
+    if (url.pathname === '/api/offer-evals') return privateFile(request, env, 'private/offer_evals.json');
     if (url.pathname === '/api/watch-counts') return privateFile(request, env, 'private/watch_counts.json');
     if (url.pathname === '/api/injuries') return injuries(request);
     if (url.pathname === '/api/draft-tags') return draftTags(request, env);

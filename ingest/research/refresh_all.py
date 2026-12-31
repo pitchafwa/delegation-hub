@@ -186,6 +186,7 @@ try:
     # 4b'. Trades Command Center (2026-11-09; replaces the weekly find_trades.py ideas): tags, Target scores, the page's quick-estimate weights re-fit against the full
     # analyzer, and the day's best ideas through the full analyzer -> dashboard/trade_board.json. Daily, on the laptop and in the cloud test. Non-critical.
     run("trade_board", "build_trade_board.py")
+    run("offer_evals", "eval_offers.py")          # both sides of every trade offer (2026-12-31): private data/offer_evals/, same route as the offers; non-critical
     # 4c. a heartbeat the alerts and the site can see: they warn when the daily refresh has stopped running (written by the cloud run too since 2026-12-01)
     if True:
         (REPO / "dashboard" / "local_refresh_status.json").write_text(json.dumps({"finished": datetime.now(ET).isoformat(timespec="seconds"),

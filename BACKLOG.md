@@ -4,6 +4,10 @@ Pending features/improvements, not yet built. Approve one at a time.
 
 ## CURRENT STATUS (audited against the code, commits and studies 2026-11-05; this section is the source of truth, older sections below are history)
 
+**TRADE OFFERS: BOTH SIDES (BUILT 2026-12-31, Tommy).** Trades > Offers cards open to "If it went through": title and playoff odds, season points, keeper strength, forced drops for each team (`eval_offers.py`, the Analyzer's engine; daily in refresh_all; private R2 `private/offer_evals.json` -> `/api/offer-evals`). Open offers are rescored each morning; a closed one keeps its last scores (Tommy). Closed before this began and players since moved: no scores, for good. An offer made during the day is scored the next morning.
+
+**LEAGUE RECORDS PAGE (Tommy 2026-12-31: backlog, "interested in" the extras; not built).** A page on the hub that updates itself: best and lowest matchup scores (one-week and two-week kept apart), most points in a season, best and worst regular season, longest win and losing streaks, blowouts and closest games, champions. Also wanted: all-time standings, head-to-head records between owners, best single-player games. ESPN has 2020-21 on (nothing earlier); one `mMatchupScore` + `mTeam` + `mSettings` call per season gives all the team records (owner = `primaryOwner`; skip 0-point consolation games). Single-player games need the day-by-day box scores (`pull_league_days.py`; 2023-24 on is stored, earlier seasons still to check).
+
 **Injury burden (2026-12-30):** healthy players parked on IR no longer count as injured. A second number, built the same day, averages the loss per week over the rest of the season using expected return dates (Teams cards and League Standings).
 
 **JULY 2027 LIST (Tommy, 2026-12-30: "anything that's better done in July, add it to the backlog for then").** What moves by itself is in DECISIONS.md, "New season by itself". By hand, in this order:
