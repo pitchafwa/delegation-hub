@@ -85,7 +85,7 @@
   "4566434": {
    "date": "2027-01-01",
    "espn": "OUT",
-   "official": null
+   "official": "Out"
   },
   "4683771": {
    "date": "2027-01-01",
@@ -135,11 +135,11 @@
   "5211175:2027-01-01::today": "2027-01-01"
  },
  "plan_rebuild": {
-  "at": "2027-01-01T05:13:30+00:00",
+  "at": "2027-01-01T18:00:42+00:00",
   "sig": "3978,6430,2991350,3133626,3135045,3907497,4065648,4065733,4066328,4277905,4395724,4431680,4432194,4433083,4433134,4683771,5041939,5041955,5144091",
-  "why": "new free agent(s) to evaluate: Malcolm Brogdon"
+  "why": "NBA injury report: Franz Wagner not listed to Out"
  },
- "report_rebuild_sig": "2026-12-30:Tolu Smith Questionable to Available",
+ "report_rebuild_sig": "2027-01-01:Franz Wagner not listed to Out",
  "rosterfix_sent": {},
  "sent": {
   "daily": "2026-10-23",
