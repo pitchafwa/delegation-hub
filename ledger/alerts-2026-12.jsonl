@@ -67,3 +67,5 @@
 {"kind":"late_scratch","ts":"2026-12-30T18:00:48-05:00","player":"Immanuel Quickley","stage":1,"mins_to_tip":89,"swap":null}
 {"kind":"alert","ts":"2026-12-31T20:15:38-05:00","title":"Swap out Dejounte Murray by 9pm","body":"Dejounte Murray (G) is out (injury report).\nNo bench fit (adds now only count from tomorrow): leave it empty.","priority":5,"ok":true}
 {"kind":"late_scratch","ts":"2026-12-31T20:15:38-05:00","player":"Dejounte Murray","stage":1,"mins_to_tip":44,"swap":null}
+{"kind":"alert","ts":"2026-12-31T20:25:57-05:00","title":"Still starting Dejounte Murray (out)","body":"Dejounte Murray (G) is out (injury report).\nNo bench fit (adds now only count from tomorrow): leave it empty.","priority":5,"ok":true}
+{"kind":"late_scratch","ts":"2026-12-31T20:25:57-05:00","player":"Dejounte Murray","stage":2,"mins_to_tip":34,"swap":null}
